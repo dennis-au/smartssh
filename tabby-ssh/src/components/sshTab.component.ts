@@ -11,6 +11,7 @@ import { SSHPortForwardingModalComponent } from './sshPortForwardingModal.compon
 import { SSHProfile } from '../api'
 import { SSHShellSession } from '../session/shell'
 import { SSHMultiplexerService } from '../services/sshMultiplexer.service'
+import { ALLOWLIST_ENV, checkTarget } from '../../../smartssh/core/allowlist.mjs'
 
 /** @hidden */
 @Component({
@@ -74,6 +75,9 @@ export class SSHTabComponent extends ConnectableTerminalTabComponent<SSHProfile>
     }
 
     async setupOneSession (injector: Injector, profile: SSHProfile, multiplex = true): Promise<SSHSession> {
+        // SmartSSH allowlist gate: a target the operator did not list never gets a session — not
+        // the tab's own host and not a jump host, because this runs for every nested profile too.
+        this.assertSmartSSHTargetAllowed(profile)
         let session = await this.sshMultiplexer.getSession(profile)
         if (!multiplex || !session || !profile.options.reuseSession) {
             session = new SSHSession(injector, profile)
@@ -152,6 +156,28 @@ export class SSHTabComponent extends ConnectableTerminalTabComponent<SSHProfile>
         return session
     }
 
+    /**
+     * The SmartSSH allowlist gate for opening a tab (`SMARTSSH_ALLOWED_TARGETS`).
+     *
+     * An SSH target is only reachable when the operator listed it — host, port and (when the list
+     * names one) user. Nothing configured means nothing allowed, so a fresh install connects
+     * nowhere until the user writes the list. The sentence is thrown with the target and the
+     * variable name in it, and initializeSession() renders it in the terminal plus a notification,
+     * so a refused target is loud instead of a tab that quietly never connects.
+     */
+    private assertSmartSSHTargetAllowed (profile: SSHProfile): void {
+        const env = (((globalThis as any).process?.env ?? {}) as Record<string, string|undefined>)
+        const options: any = (profile as any)?.options ?? {}
+        const verdict = checkTarget(env[ALLOWLIST_ENV] ?? '', {
+            host: options.host,
+            port: options.port,
+            user: options.user,
+        })
+        if (!verdict.allowed) {
+            throw new Error(verdict.message)
+        }
+    }
+
     protected onSessionDestroyed (): void {
         if (this.frontend) {
             // Session was closed abruptly
@@ -186,7 +212,11 @@ export class SSHTabComponent extends ConnectableTerminalTabComponent<SSHProfile>
                 await this.initializeSessionMaybeMultiplex(false)
             } catch (e) {
                 console.error('SSH session initialization failed', e)
-                this.write(colors.black.bgRed(' X ') + ' ' + colors.red(e.message) + '\r\n')
+                const message = (e as any)?.message ?? String(e)
+                this.write(colors.black.bgRed(' X ') + ' ' + colors.red(message) + '\r\n')
+                // A refused allowlist target (or any setup failure) must also reach the person
+                // outside the terminal scrollback: one notification, same sentence.
+                this.notifications.error(message)
                 return
             }
         }

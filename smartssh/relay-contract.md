@@ -34,6 +34,7 @@ desktop client; **it never executes a shell command**. All state is in process m
 | Method | Path | Success | Errors |
 | --- | --- | --- | --- |
 | POST | `/v1/context.request` | `200` `{request_id, expires_at, want_text}` | `400 bad_request` |
+| GET | `/v1/profiles` | `200` `{profiles: [<name>, …]}` — names only, sorted | — (an unreadable profiles dir answers `200` with `{"profiles":[]}`) |
 | POST | `/v1/context.push` | `200` push result (`+ retained` on a retention push) | `400 bad_request`, `400 retention_requires_default_rules`, `409 retain_not_requested`, `413 truncation_refused` |
 | GET | `/v1/tabs/:tab_id/context` | `200` stored metadata (`+ text_state`) | `404 not_found` (tab never pushed) |
 | GET | `/v1/tabs/:tab_id/context?include=text` | `200` metadata + `terminal_text`, then wiped | `404 not_found`, `409 context_text_declined`, `410 context_text_burned`, `410 context_text_expired` |
@@ -75,6 +76,30 @@ All errors share one shape, with a stable machine `error` code and a human `mess
 | 413 | `truncation_refused` | — |
 | 422 | `confirm_mismatch` | `attempts_left` |
 | 500 / 503 | `internal_error` | — |
+
+## `GET /v1/profiles` (additive) — the app's Hermes profile picker
+
+The SmartSSH app lets the operator choose **which existing Hermes profile** it talks to. There is no
+profile created for the app and no default profile anywhere in the chain; the app has to be told a
+name. This route is how it is told what the choices are.
+
+```
+GET /v1/profiles
+Authorization: Bearer <token>
+→ 200 {"profiles": ["code-guy", "product-tester", "project-manager"]}
+```
+
+- **Names only.** No path, no per-profile metadata, no token, no file content. The response is safe to
+  display and safe to commit in a screenshot; it carries nothing that is not already a directory name.
+- The list is the **directories** under the Hermes profiles root — `$SMARTSSH_HERMES_PROFILES_DIR`,
+  else `~/.hermes/profiles` — filtered to names matching `^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$` and
+  sorted. Nothing is invented: if the directory does not exist or cannot be read, the answer is
+  `200 {"profiles": []}` and the app says the relay reports 0 profiles.
+- Behind the normal bearer check, so a wrong or missing token is the usual `401 token_invalid`. The
+  picker necessarily has the token *before* it has a profile; that is the order the two are entered in.
+- Additive: it changes no existing body and no existing route, so a v2/v3 client is unaffected.
+  `smartssh/verify/profile-select.test.mjs` drives the route on a live server and
+  `smartssh/relay/profiles.test.mjs` pins the wire shape.
 
 ## `POST /v1/context.push`
 

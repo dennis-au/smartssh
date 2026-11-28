@@ -1,4 +1,5 @@
 // contract: v59
+import { checkTarget, rejectReasonFor } from '../core/allowlist.mjs'
 import { RELAY_ERROR_CODES, RelayError } from './relayClient.mjs'
 
 /**
@@ -70,13 +71,44 @@ function validWindow (win) {
 
 export function createRelayWork ({
   client, service, apply, tabId, sessionId, host, capture, sample, onProposal, pollMs = 1000, clock = Date.now, onEvent,
-  confirmText,
+  confirmText, target, allowlist,
 } = {}) {
   if (typeof client?.inbox !== 'function' || typeof client?.pushContext !== 'function' || !service) {
     throw new Error('createRelayWork requires an inbox/pushContext client and a proposal service')
   }
 
   const promptTarget = typeof apply === 'function' ? apply : service
+  const nonempty = value => typeof value === 'string' && value.trim().length > 0
+
+  /**
+   * The target this tab actually is: host/port/user of the SSH profile it opened, or just the
+   * registered host name for a local tab. A reader that throws must not become a wildcard, so a
+   * failure falls back to the plain host (and the allowlist still has to name it).
+   */
+  function currentTarget () {
+    try {
+      const asked = read(target)
+      if (asked !== null && typeof asked === 'object') return asked
+    } catch { /* fall through to the host-only form */ }
+    try {
+      return { host: read(host) }
+    } catch {
+      return { host: '' }
+    }
+  }
+
+  /**
+   * SMARTSSH_ALLOWED_TARGETS. Nothing configured is the empty string, which the allowlist reads as
+   * "deny every target" — the switch has no allow-all default, on purpose.
+   */
+  function currentAllowlist () {
+    try {
+      const value = read(allowlist)
+      return typeof value === 'string' ? value : ''
+    } catch {
+      return ''
+    }
+  }
   let pollsSinceRegister = 0
   let inFlight = false
   let started = false
@@ -204,6 +236,29 @@ export function createRelayWork ({
             emit(pushed)
           } else if (kind === 'proposal') {
             where = 'proposal'
+            // The operator's allowlist decides whether a proposal may act on THIS tab's target.
+            // A target outside the list is refused here, never handed to the bar, and the refusal
+            // is sent back to the relay so the proposer learns why (fail-closed: an empty list
+            // refuses everything).
+            const verdict = checkTarget(currentAllowlist(), currentTarget())
+            if (!verdict.allowed) {
+              const reason = rejectReasonFor(verdict)
+              let rejected = false
+              try {
+                if (typeof client.rejectProposal === 'function' && nonempty(item?.proposal_id)) {
+                  await client.rejectProposal(item.proposal_id, { reason })
+                  rejected = true
+                }
+              } catch (error) {
+                // The relay being unreachable must not turn a denial into an execution.
+                if (!stopped) routeFailure('reject', error)
+              }
+              emit({
+                type: 'proposal_rejected', proposalId: item?.proposal_id, reason: verdict.reason,
+                target: verdict.target, message: verdict.message, relayReason: reason, rejected,
+              })
+              continue
+            }
             // The relay owns the target: hand the polled tab identity to the app so an approval can
             // check the proposal is addressed to THIS tab before it runs anything (t_d2f53aeb).
             if (typeof onProposal === 'function') await onProposal(item, { tabId: tab, sessionId: read(sessionId) })

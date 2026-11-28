@@ -4,7 +4,27 @@ import { SettingsTabProvider } from 'tabby-settings'
 import { AppearanceSettingsTabComponent } from './components/appearanceSettingsTab.component'
 import { TerminalSettingsTabComponent } from './components/terminalSettingsTab.component'
 import { ColorSchemeSettingsTabComponent } from './components/colorSchemeSettingsTab.component'
+import { HermesConnectionSettingsTabComponent } from './components/hermesConnectionSettingsTab.component'
 import { TranslateService } from 'tabby-core'
+
+/**
+ * Settings → 「Hermes 連線」: which existing Hermes profile this app talks to, over the HTTP relay.
+ * Kept in its own tab so the connection choice is one screen, not buried in Terminal's options.
+ */
+/** @hidden */
+@Injectable()
+export class HermesConnectionSettingsTabProvider extends SettingsTabProvider {
+    id = 'smartssh-hermes'
+    icon = 'plug'
+    title = this.translate.instant('Hermes 連線')
+    weight = -10
+
+    constructor (private translate: TranslateService) { super() }
+
+    getComponentType (): any {
+        return HermesConnectionSettingsTabComponent
+    }
+}
 
 /** @hidden */
 @Injectable()

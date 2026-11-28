@@ -168,6 +168,8 @@ test('wired armed path: relay pushes arm the session, arm the metrics and delive
     tabId: TAB,
     sessionId: SESSION,
     host: 'local',
+    // SMARTSSH_ALLOWED_TARGETS is deny-by-default: this fixture's tab is the local target.
+    allowlist: 'local',
     capture: () => windowFrom(term),
     sample: () => (sampleEligible ? sampleFrom(term) : null),
     onEvent: event => events.push(event),
@@ -252,6 +254,8 @@ test('wired armed path: relay pushes arm the session, arm the metrics and delive
     tabId: TAB,
     sessionId: SESSION,
     host: 'local',
+    // SMARTSSH_ALLOWED_TARGETS is deny-by-default: this fixture's tab is the local target.
+    allowlist: 'local',
     capture: () => windowFrom(term),
     sample: () => null,
     onProposal: item => {
