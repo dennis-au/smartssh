@@ -15,7 +15,10 @@ import test from 'node:test'
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 
-const read = path => readFileSync(join(REPO_ROOT, path), 'utf8')
+// The Windows runner checks the repo out with CRLF, and every mutation below is line-based, so the
+// source is normalised on read: a mutant that silently fails to apply would make its assertion
+// vacuous (and did — run 55 red on Windows only).
+const read = path => readFileSync(join(REPO_ROOT, path), 'utf8').replace(/\r\n/g, '\n')
 const stripComments = text => text
     .replace(/\/\*[\s\S]*?\*\//g, '')
     .replace(/^\s*\/\/.*$/gm, '')
