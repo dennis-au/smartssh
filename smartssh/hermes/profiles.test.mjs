@@ -6,7 +6,7 @@ import { mkdirSync, mkdtempSync, writeFileSync, chmodSync, symlinkSync, existsSy
 import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { readProfile, describe, requireProfileName, profileConfigPath, defaultConfigDir, modePolicy } from './profiles.mjs'
+import { readProfile, readTokenFile, describe, requireProfileName, profileConfigPath, defaultConfigDir, modePolicy } from './profiles.mjs'
 
 function sandbox () {
   const dir = mkdtempSync(join(tmpdir(), 'smartssh-hermes-profiles-'))
@@ -112,11 +112,12 @@ test('the mode check is platform-aware: win32 accepts an ACL-private file, POSIX
   assert.equal(readProfile({ profile: 'acl', env, platform: 'win32' }).token, 'tok-acl')
   expectCode(() => readProfile({ profile: 'acl', env, platform: 'linux' }), 'profile_config_permissions')
 
-  // A 0644 token: accepted on win32, refused on POSIX (token check).
-  writeConfig(dir, 'acl', { relay_url: 'http://127.0.0.1:8787' })
-  writeToken(dir, 'relay_token', 'tok-acl', 0o644)
-  assert.equal(readProfile({ profile: 'acl', env, platform: 'win32' }).token, 'tok-acl')
-  expectCode(() => readProfile({ profile: 'acl', env, platform: 'linux' }), 'token_permissions')
+  // A 0644 token: accepted on win32, refused on POSIX. Tested through readTokenFile directly, because
+  // on a Windows host even a "0600" config file reads back as synthetic 0666, so readProfile() would
+  // always stop at the config check and the token branch would never be exercised there.
+  const tokenPath = writeToken(dir, 'tokens/t1.token', 'tok-acl', 0o644)
+  assert.equal(readTokenFile(tokenPath, { platform: 'win32' }), 'tok-acl')
+  expectCode(() => readTokenFile(tokenPath, { platform: 'linux' }), 'token_permissions')
 })
 
 test('an empty or malformed token is refused, and the token never appears in a message', () => {
