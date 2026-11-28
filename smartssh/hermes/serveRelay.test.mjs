@@ -79,7 +79,7 @@ test('starting without a token is refused instead of running an open relay', asy
   assert.match(stderr.join('\n'), /--token-file/)
 })
 
-test('a token file that is not 0600 is refused with the chmod hint', async () => {
+test('a token file that is not 0600 is refused with the chmod hint', { skip: process.platform === 'win32' ? 'win32 has no POSIX mode bits (see modePolicy in profiles.mjs)' : false }, async () => {
   const { code, stderr } = await runToExit(['--port', '0', '--token-file', tokenFile(TOKEN, 0o644)])
   assert.equal(code, 2)
   assert.match(stderr.join('\n'), /token_permissions/)

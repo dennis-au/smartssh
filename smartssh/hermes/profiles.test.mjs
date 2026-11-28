@@ -3,10 +3,10 @@
 // no default, HTTP-only, and never two profiles' endpoints or tokens in one call.
 import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, writeFileSync, chmodSync, symlinkSync, existsSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { readProfile, describe, requireProfileName, profileConfigPath, defaultConfigDir } from './profiles.mjs'
+import { readProfile, describe, requireProfileName, profileConfigPath, defaultConfigDir, modePolicy } from './profiles.mjs'
 
 function sandbox () {
   const dir = mkdtempSync(join(tmpdir(), 'smartssh-hermes-profiles-'))
@@ -74,7 +74,7 @@ test('an unconfigured profile names the file to create', () => {
   assert.ok(error.message.includes(expected))
 })
 
-test('the config and token files must be regular 0600 files', () => {
+test('the config and token files must be regular 0600 files (POSIX mode bits)', { skip: process.platform === 'win32' ? 'win32 has no POSIX mode bits; the platform-aware branch is covered by the next test' : false }, () => {
   const dir = sandbox()
   const env = { SMARTSSH_CONFIG_DIR: dir }
   writeConfig(dir, 'work', { relay_url: 'http://127.0.0.1:8787' }, 0o644)
@@ -93,6 +93,30 @@ test('the config and token files must be regular 0600 files', () => {
   symlinkSync(real, link)
   writeConfig(dir, 'symlinked', { relay_url: 'http://127.0.0.1:8787', token_file: 'link.token' })
   expectCode(() => readProfile({ profile: 'symlinked', env }), 'token_symlink')
+})
+
+test('the mode check is platform-aware: win32 accepts an ACL-private file, POSIX refuses the same bits', () => {
+  const dir = sandbox()
+  const env = { SMARTSSH_CONFIG_DIR: dir }
+
+  // Windows reports a synthetic 0666 for any readable file, so a POSIX check there would refuse a
+  // perfectly private token file. The policy says so out loud instead of failing silently.
+  assert.equal(modePolicy('win32').enforced, false)
+  assert.match(modePolicy('win32').reason, /ACL/)
+  assert.equal(modePolicy('linux').enforced, true)
+  assert.equal(modePolicy().enforced, process.platform !== 'win32', 'policy must follow the real platform')
+
+  // A 0644 config: accepted on win32, refused on POSIX (config check).
+  writeConfig(dir, 'acl', { relay_url: 'http://127.0.0.1:8787' }, 0o644)
+  writeToken(dir, 'relay_token', 'tok-acl', 0o600)
+  assert.equal(readProfile({ profile: 'acl', env, platform: 'win32' }).token, 'tok-acl')
+  expectCode(() => readProfile({ profile: 'acl', env, platform: 'linux' }), 'profile_config_permissions')
+
+  // A 0644 token: accepted on win32, refused on POSIX (token check).
+  writeConfig(dir, 'acl', { relay_url: 'http://127.0.0.1:8787' })
+  writeToken(dir, 'relay_token', 'tok-acl', 0o644)
+  assert.equal(readProfile({ profile: 'acl', env, platform: 'win32' }).token, 'tok-acl')
+  expectCode(() => readProfile({ profile: 'acl', env, platform: 'linux' }), 'token_permissions')
 })
 
 test('an empty or malformed token is refused, and the token never appears in a message', () => {
@@ -164,7 +188,9 @@ test('two profiles resolve to their own endpoint and token, and describe() leaks
 test('SMARTSSH_CONFIG_DIR moves the whole layout (tests and non-default homes)', () => {
   const dir = sandbox()
   assert.equal(defaultConfigDir({ SMARTSSH_CONFIG_DIR: dir }), dir)
-  assert.equal(defaultConfigDir({}), join(process.env.HOME ?? '', '.config', 'smartssh'))
+  // An env with no override resolves against the real home directory (platform-independent: ask
+  // os.homedir(), never process.env.HOME — Windows has USERPROFILE and no HOME).
+  assert.equal(defaultConfigDir({}), join(homedir(), '.config', 'smartssh'))
   writeConfig(dir, 'work', { relay_url: 'http://127.0.0.1:9000' })
   writeToken(dir, 'relay_token', 'tok-work')
   const resolved = readProfile({ profile: 'work', env: { SMARTSSH_CONFIG_DIR: dir } })

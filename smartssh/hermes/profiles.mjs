@@ -29,6 +29,22 @@ const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]', '::1', '0:0:0
 const MAX_TOKEN_BYTES = 4096
 const OWN_BITS = 0o077
 
+/**
+ * Can `st.mode` tell us whether a secret file is private?
+ *
+ * On POSIX, yes: `0600` is the rule and anything with group/other bits is refused.
+ * On Windows, **no**: NTFS has no POSIX permission bits, Node synthesises `0666` for a readable
+ * regular file, and `chmod` is a no-op. Enforcing the POSIX check there would refuse every correct
+ * token file (measured: the Windows CI gate failed 3 suites exactly this way), so the mode check is
+ * POSIX-only and the Windows guarantee is ACL inheritance from the user profile directory. Say that
+ * out loud instead of pretending the check ran.
+ */
+export function modePolicy (platform = process.platform) {
+  return platform === 'win32'
+    ? { enforced: false, reason: 'win32 has no POSIX mode bits (Node reports a synthetic 0666); privacy comes from the ACLs inherited from the user profile directory' }
+    : { enforced: true, reason: 'POSIX mode bits are authoritative: group/other access is refused' }
+}
+
 export class RelayConfigError extends Error {
   constructor (code, message, fields = {}) {
     super(message)
@@ -96,7 +112,7 @@ function relayOrigin (raw) {
   return url.origin
 }
 
-function privateFile (path, prefix) {
+function privateFile (path, prefix, { platform = process.platform } = {}) {
   const label = prefix.replaceAll('_', ' ')
   let stat
   try {
@@ -110,7 +126,7 @@ function privateFile (path, prefix) {
   if (!stat.isFile()) {
     throw new RelayConfigError(`${prefix}_not_file`, `${label} at ${path} is not a regular file.`, { path })
   }
-  if ((stat.mode & OWN_BITS) !== 0) {
+  if (modePolicy(platform).enforced && (stat.mode & OWN_BITS) !== 0) {
     throw new RelayConfigError(`${prefix}_permissions`,
       `${label} at ${path} is mode ${(stat.mode & 0o777).toString(8)}; it must be 0600 ` +
       `(run: chmod 600 ${path}).`, { path })
@@ -122,8 +138,8 @@ function privateFile (path, prefix) {
  * Read a secret from a 0600 regular file. Exported because the relay launcher
  * (`serveRelay.mjs`) needs the same rule as the client: one 0600 implementation, not two.
  */
-export function readTokenFile (path) {
-  privateFile(path, 'token')
+export function readTokenFile (path, { platform = process.platform } = {}) {
+  privateFile(path, 'token', { platform })
   let raw
   try {
     raw = readFileSync(path, 'utf8')
@@ -152,10 +168,10 @@ export function readTokenFile (path) {
  * @returns {{profile: string, relayUrl: string, token: string, tokenFile: string, configFile: string}}
  * The returned object carries the token, so it must never be logged or serialised; use describe().
  */
-export function readProfile ({ profile, env = process.env } = {}) {
+export function readProfile ({ profile, env = process.env, platform = process.platform } = {}) {
   const name = requireProfileName(profile)
   const configFile = profileConfigPath(name, env)
-  privateFile(configFile, 'profile_config')
+  privateFile(configFile, 'profile_config', { platform })
 
   let config
   try {
@@ -180,7 +196,7 @@ export function readProfile ({ profile, env = process.env } = {}) {
     tokenFile = join(defaultConfigDir(env), 'relay_token')
   }
 
-  return { profile: name, relayUrl, token: readTokenFile(tokenFile), tokenFile, configFile }
+  return { profile: name, relayUrl, token: readTokenFile(tokenFile, { platform }), tokenFile, configFile }
 }
 
 /** Safe identity for logs, tool output and ADR examples: never the token, never a header. */
