@@ -13,6 +13,12 @@
 //  * Failures are typed (`RelayError.code`) so the caller can map them onto bar states without
 //    re-parsing messages: `relay_token_invalid` -> offline(token), `network`/`timeout` ->
 //    offline(network), `expired` -> expired, `stale_approval`/`confirm_mismatch` -> aborted.
+//  * Contract v3 text retention is consent-only. `pushContext(input, options)` carries the human's
+//    per-read decision (`retain_text`/`request_id`/`declined`) and nothing else about consent: with no
+//    options the body is byte-equal v2, and the retention path drops `enabledRules` so redaction can
+//    only ever run wider. The v3 refusal codes stay distinct (`retain_not_requested`,
+//    `retention_requires_default_rules`, `context_text_declined`, `context_text_burned`,
+//    `context_text_expired`) instead of collapsing into `bad_request`.
 //  * No new dependency: `globalThis.fetch` (injectable) plus an AbortController per request, so a
 //    dead relay rejects instead of hanging the UI.
 import { buildContextPush } from '../core/pushPayload.mjs'
@@ -26,6 +32,21 @@ export const RELAY_ERROR_CODES = Object.freeze([
   'stale_approval', 'confirm_mismatch', 'bad_request', 'not_found',
   'truncation_refused', 'unavailable', 'internal_error', 'redaction_incomplete',
   'context_line_mismatch',
+  // contract v3 (consent-gated text retention). Each keeps its own code: folding any of these
+  // into `bad_request` would hide the difference between "the relay refused to keep text",
+  // "the human declined", "the single read was already used" and "the 120 s window closed".
+  'retain_not_requested', 'retention_requires_default_rules',
+  'context_text_declined', 'context_text_burned', 'context_text_expired',
+])
+
+/**
+ * v3 refusal codes, mapped 1:1 from the relay's `error` field. Status alone cannot separate them —
+ * `context_text_burned` and `context_text_expired` are both 410 — so the wire code is the source
+ * and the status is only a fallback.
+ */
+const RETENTION_CODES = Object.freeze([
+  'retain_not_requested', 'retention_requires_default_rules',
+  'context_text_declined', 'context_text_burned', 'context_text_expired',
 ])
 
 export class RelayError extends Error {
@@ -63,6 +84,7 @@ function relayErrorFromResponse (status, body) {
     internal_error: 'internal_error',
   }
   if (byRelayCode[relayCode]) return new RelayError(byRelayCode[relayCode], { status, relayCode, fields })
+  if (RETENTION_CODES.includes(relayCode)) return new RelayError(relayCode, { status, relayCode, fields })
   const byStatus = {
     400: 'bad_request',
     404: 'not_found',
@@ -148,16 +170,39 @@ export function createRelayClient ({ baseUrl, token, fetchImpl, now, timeoutMs }
   /**
    * Push the terminal window. `input` is the buildContextPush() input plus `session_id`:
    * `{ session_id, trigger, tab_id, host, lines, range: {fromLine, toLine, at?}, enabledRules?, prompt_sample? }`.
+   *
+   * `options` is the contract v3 retention consent of the human reading this request:
+   *   `{ retain_text: true, request_id }` — the person allowed the relay to keep the redacted
+   *                                        window for one 120 s read;
+   *   `{ retain_text: false, request_id, declined: true }` — the person declined (or no UI was
+   *                                        available): counters only, the request is consumed, and
+   *                                        the relay records `text_declined` instead of text.
+   * With no options the request body is byte-equal v2: no `retain_text`, `request_id` or `declined`
+   * field is serialised at all, so an unconsented push cannot be distinguished from v2 on the wire.
+   *
+   * Retention never narrows redaction: `enabledRules` is dropped from the build input whenever
+   * `retain_text` is true (the relay answers `400 retention_requires_default_rules` otherwise, and
+   * the app side must not ask for a narrower allowlist either). Dropping it runs every rule.
    */
-  async function pushContext (input = {}) {
+  async function pushContext (input = {}, options = {}) {
     if (!nonempty(input.session_id)) {
       throw new RelayError('bad_request', { relayCode: 'session_id_missing' })
+    }
+    const retain = options?.retain_text === true
+    const declined = options?.declined === true
+    const requestId = nonempty(options?.request_id) ? options.request_id : undefined
+    if (retain && declined) throw new RelayError('bad_request', { relayCode: 'retain_and_declined' })
+    // A retention push without the request it belongs to can never be accepted by the relay and,
+    // worse, would store text against the wrong consent. Refuse locally; nothing is sent.
+    if ((retain || declined) && requestId === undefined) {
+      throw new RelayError('bad_request', { relayCode: 'request_id_missing' })
     }
     const range = { at: clock(), ...(input.range ?? {}) }
     // buildContextPush() is the producer contract: trigger/range/truncation + redact().
     let payload
     try {
-      payload = buildContextPush({ ...input, range })
+      const source = retain ? { ...input, enabledRules: undefined } : input
+      payload = buildContextPush({ ...source, range })
     } catch (error) {
       // Core error messages can quote terminal text; replace them before they can reach a log.
       throw new RelayError('bad_request', {
@@ -180,12 +225,35 @@ export function createRelayClient ({ baseUrl, token, fetchImpl, now, timeoutMs }
       throw new RelayError('context_line_mismatch', { relayCode: 'context_line_mismatch' })
     }
     const { prompt_sample } = input
-    const { body } = await send('POST', '/v1/context.push', {
-      body: {
-        ...payload,
-        session_id: input.session_id,
-        ...(typeof prompt_sample === 'string' && prompt_sample.length ? { prompt_sample } : {}),
-      },
+    const body = {
+      ...payload,
+      session_id: input.session_id,
+      ...(typeof prompt_sample === 'string' && prompt_sample.length ? { prompt_sample } : {}),
+    }
+    // Explicit fields only on the consent path — an unconsented push stays byte-equal v2.
+    if (retain) {
+      body.retain_text = true
+      body.request_id = requestId
+    } else if (declined) {
+      body.retain_text = false
+      body.request_id = requestId
+      body.declined = true
+    }
+    const { body: responseBody } = await send('POST', '/v1/context.push', { body })
+    return responseBody
+  }
+
+  /**
+   * POST /v1/context.request -> asks the app to push a fresh window on its next poll.
+   * `wantText` (default false) is forwarded verbatim as `want_text`; the relay only stores text for
+   * a request that carried it, and only after the person in the app allows that one read.
+   */
+  async function requestContext ({ tabId, sessionId, wantText } = {}) {
+    if (!nonempty(tabId) || !nonempty(sessionId)) {
+      throw new RelayError('bad_request', { relayCode: 'context_request_fields_missing' })
+    }
+    const { body } = await send('POST', '/v1/context.request', {
+      body: { tab_id: tabId, session_id: sessionId, want_text: wantText === true },
     })
     return body
   }
@@ -245,6 +313,7 @@ export function createRelayClient ({ baseUrl, token, fetchImpl, now, timeoutMs }
     pushContext,
     registerTab,
     inbox,
+    requestContext,
     getProposal,
     rejectProposal,
     dispatch,

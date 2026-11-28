@@ -1,6 +1,35 @@
 // contract: v56
 import { RELAY_ERROR_CODES, RelayError } from './relayClient.mjs'
 
+/**
+ * The words the human actually reads before a terminal window may be retained. Contract v3 makes
+ * this the only gate on text egress, so the copy is data a test can assert on rather than a string
+ * buried in a template:
+ *   - how much is read (the last 200 lines, the same cap buildContextPush applies),
+ *   - that sensitive data was masked automatically,
+ *   - that the content leaves this machine for the model provider and stays in the bot transcript,
+ *   - that it can be read only once (120 s, then burned),
+ *   - that redaction only covers known formats and residual data may remain.
+ * No default is offered and there is no "remember this" — every request asks again.
+ */
+export const CONSENT_LINES = 200
+
+export function consentPrompt ({ lines = CONSENT_LINES } = {}) {
+  return Object.freeze({
+    title: 'Hermes 想讀取此 terminal 的內容',
+    body: [
+      `會讀取此 terminal 的最後 ${lines} 行（已自動遮蓋敏感資料：token、密碼、私鑰等已知格式）。`,
+      '允許之後，這些已遮蓋的內容會離開本機、送到模型供應商，並留在 bot 的對話記錄。',
+      'relay 只保留 120 秒，且只能讀一次：讀完即焚，之後無法再讀。',
+      '注意：遮罩只覆蓋已知格式，仍可能殘留未識別的敏感資料。',
+    ].join('\n'),
+    allow: '允許讀取一次',
+    decline: '拒絕',
+    lines,
+    singleUse: true,
+  })
+}
+
 export function applyPromptEcho (target, prompt) {
   let token = ''
   let tokenTrusted = false
@@ -41,6 +70,7 @@ function validWindow (win) {
 
 export function createRelayWork ({
   client, service, apply, tabId, sessionId, host, capture, sample, onProposal, pollMs = 1000, clock = Date.now, onEvent,
+  confirmText,
 } = {}) {
   if (typeof client?.inbox !== 'function' || typeof client?.pushContext !== 'function' || !service) {
     throw new Error('createRelayWork requires an inbox/pushContext client and a proposal service')
@@ -54,6 +84,26 @@ export function createRelayWork ({
   let timer
   let lastTrusted
   let lastSamples
+
+  /**
+   * Ask the human who owns this terminal, and count only a literal `true` as consent.
+   *
+   * `confirmText` is the app UI port (a dialog the person clicks). No port at all — headless, a
+   * test harness, a window that failed to open — is a decline, never an implicit allow. A thrown
+   * or dismissed dialog is a decline for the same reason: silence must never be read as permission.
+   */
+  async function askConsent (requestId, lines) {
+    if (typeof confirmText !== 'function') return { allowed: false, reason: 'no_ui' }
+    let answer
+    try {
+      answer = await confirmText({ request_id: requestId, prompt: consentPrompt({ lines }) })
+    } catch {
+      return { allowed: false, reason: 'ui_failed' }
+    }
+    return answer === true
+      ? { allowed: true, reason: 'allowed' }
+      : { allowed: false, reason: 'declined' }
+  }
 
   function emit (event) {
     try { onEvent?.(event) } catch { /* observers must not break the work loop */ }
@@ -107,18 +157,51 @@ export function createRelayWork ({
               emit({ type: 'skipped', reason: win === null ? 'no_window' : 'bad_window' })
               continue
             }
+            // Contract v3: text may only be retained when the person in the app allows this one read.
+            const wantText = item?.want_text === true
+            const requestId = typeof item?.request_id === 'string' && item.request_id.trim().length > 0
+              ? item.request_id : undefined
+            if (wantText && requestId === undefined) {
+              // Without its request the consent can be neither granted nor declined on the wire.
+              emit({ type: 'skipped', reason: 'request_id_missing' })
+              continue
+            }
+            let consent
+            if (wantText) {
+              consent = await askConsent(requestId, Math.min(win.lines.length, CONSENT_LINES))
+              if (stopped) return
+              // Audit trail for the UI: which request was allowed/declined, and why. No text.
+              emit({
+                type: 'consent', requestId,
+                decision: consent.allowed ? 'allowed' : 'declined', reason: consent.reason,
+              })
+            }
             const s = typeof sample === 'function' ? sample() : null
             const input = {
               session_id: read(sessionId), trigger: 'hermes_request', tab_id: tab, host: read(host),
               lines: win.lines, range: { fromLine: win.fromLine, toLine: win.toLine, at: clock() },
               ...(typeof s === 'string' && s.length ? { prompt_sample: s } : {}),
             }
+            // Only a consented request carries the v3 fields; everything else stays byte-equal v2.
+            const options = wantText
+              ? (consent.allowed
+                  ? { retain_text: true, request_id: requestId }
+                  : { retain_text: false, request_id: requestId, declined: true })
+              : undefined
             if (stopped) return
-            const res = await client.pushContext(input)
+            const res = options
+              ? await client.pushContext(input, options)
+              : await client.pushContext(input)
             if (stopped) return
             const trusted = applyPromptEcho(promptTarget, res?.prompt ?? null)
-            emit({ type: 'push', requestId: item.request_id, lines: win.lines.length, trusted,
-              samples: sampleCount(res?.prompt) })
+            const pushed = { type: 'push', requestId: item.request_id, lines: win.lines.length, trusted,
+              samples: sampleCount(res?.prompt) }
+            if (wantText) {
+              pushed.decision = consent.allowed ? 'allowed' : 'declined'
+              // The relay's own verdict (booleans only — a push response never echoes text).
+              pushed.retained = res?.retained?.text === true
+            }
+            emit(pushed)
           } else if (kind === 'proposal') {
             where = 'proposal'
             // The relay owns the target: hand the polled tab identity to the app so an approval can

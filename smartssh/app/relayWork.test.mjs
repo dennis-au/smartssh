@@ -8,7 +8,7 @@ import { isDeepStrictEqual } from 'node:util'
 import { createStore } from '../relay/state.mjs'
 import { createProposalService } from './proposalService.mjs'
 import { createRelayClient, RelayError } from './relayClient.mjs'
-import { applyPromptEcho, createRelayWork } from './relayWork.mjs'
+import { applyPromptEcho, CONSENT_LINES, consentPrompt, createRelayWork } from './relayWork.mjs'
 
 const promptToken = String.fromCharCode(62, 32)
 const echo = (trusted = true, samples = 2) => ({ token: promptToken, trusted, samples })
@@ -20,17 +20,18 @@ const win = { lines: ['echo hello', 'hello'], fromLine: 11, toLine: 12 }
 function fixture ({ inbox = () => box(), pushContext = () => ({}), ...options } = {}) {
   const inboxes = []
   const pushes = []
+  const pushOptions = []
   const events = []
   const service = createProposalService({ buffer: {}, schedule: false, metrics: false })
   const client = {
     async inbox (tab) { inboxes.push(tab); return inbox(tab) },
-    async pushContext (input) { pushes.push(input); return pushContext(input) },
+    async pushContext (input, options) { pushes.push(input); pushOptions.push(options); return pushContext(input) },
   }
   const work = createRelayWork({
     client, service, tabId: 'tab-1', sessionId: 'session-1', host: 'host.test',
     capture: () => win, clock: () => 1234, onEvent: event => events.push(event), ...options,
   })
-  return { work, client, service, inboxes, pushes, events }
+  return { work, client, service, inboxes, pushes, pushOptions, events }
 }
 
 const ofType = (events, type) => events.filter(event => event.type === type)
@@ -342,4 +343,129 @@ test('the real client forwards requested samples to the relay ledger, which deci
     ['GET', '/v1/inbox/tab-1'], ['POST', '/v1/context.push'],
     ['GET', '/v1/inbox/tab-1'], ['POST', '/v1/context.push'],
   ])
+})
+
+// ---------------------------------------------------------------------------------------------
+// contract v3: a retained window needs the human's explicit consent, every single read
+// ---------------------------------------------------------------------------------------------
+const textRequest = { kind: 'context_request', request_id: 'req-text', want_text: true }
+const canary = 'CANARY-TERMINAL-TEXT-DO-NOT-LOG'
+const canaryWin = { lines: [canary, 'echo hello'], fromLine: 1, toLine: 2 }
+
+test('the consent copy states amount, masking, egress, single use and residual risk', () => {
+  const prompt = consentPrompt()
+  assert.equal(prompt.lines, CONSENT_LINES)
+  for (const phrase of ['最後 200 行', '已自動遮蓋敏感資料', '離開本機', '模型供應商',
+    'bot 的對話記錄', '只能讀一次', '殘留']) {
+    assert.ok(prompt.body.includes(phrase), `consent copy must mention: ${phrase}`)
+  }
+  assert.equal(prompt.allow, '允許讀取一次')
+  assert.equal(prompt.decline, '拒絕')
+  assert.equal(prompt.singleUse, true)
+})
+
+test('an explicit allow retains the window against its request id', async () => {
+  const asks = []
+  const { work, pushes, pushOptions, events } = fixture({
+    inbox: () => box([textRequest]),
+    confirmText: async arg => { asks.push(arg); return true },
+    pushContext: () => ({ retained: { text: true } }),
+  })
+  await work.poll()
+  assert.equal(asks.length, 1, 'the person is asked exactly once per request')
+  assert.equal(asks[0].request_id, 'req-text')
+  assert.equal(asks[0].prompt.lines, win.lines.length, 'the copy names the window actually read')
+  assert.deepEqual(pushOptions, [{ retain_text: true, request_id: 'req-text' }])
+  assert.equal(pushes.length, 1)
+  assert.deepEqual(ofType(events, 'consent'), [
+    { type: 'consent', requestId: 'req-text', decision: 'allowed', reason: 'allowed' },
+  ])
+  assert.deepEqual(ofType(events, 'push'), [
+    { type: 'push', requestId: 'req-text', lines: 2, trusted: false, samples: 0,
+      decision: 'allowed', retained: true },
+  ])
+})
+
+test('a human decline pushes counters only, with declined:true and retain_text:false', async () => {
+  const { work, pushes, pushOptions, events } = fixture({
+    inbox: () => box([textRequest]),
+    confirmText: async () => false,
+    pushContext: () => ({ retained: { text: false, reason: 'declined' } }),
+  })
+  await work.poll()
+  assert.deepEqual(pushOptions, [{ retain_text: false, request_id: 'req-text', declined: true }])
+  assert.equal(pushes.length, 1, 'a decline still sends the counters window (v2 behaviour)')
+  assert.equal(pushes[0].lines, win.lines)
+  assert.deepEqual(ofType(events, 'consent'), [
+    { type: 'consent', requestId: 'req-text', decision: 'declined', reason: 'declined' },
+  ])
+  assert.equal(ofType(events, 'push')[0].retained, false)
+})
+
+test('no UI available is a decline, never an implicit allow (fail-closed)', async () => {
+  const { work, pushes, pushOptions, events } = fixture({
+    inbox: () => box([textRequest]),
+    pushContext: () => ({ retained: { text: false, reason: 'declined' } }),
+  })
+  await work.poll()
+  assert.deepEqual(pushOptions, [{ retain_text: false, request_id: 'req-text', declined: true }],
+    'headless must not turn into consent')
+  assert.equal(pushes.length, 1)
+  assert.deepEqual(ofType(events, 'consent'), [
+    { type: 'consent', requestId: 'req-text', decision: 'declined', reason: 'no_ui' },
+  ])
+})
+
+test('only a literal true allows: a thrown dialog or any truthy value is a decline', async () => {
+  for (const answer of ['true', 'yes', 1, {}, [], undefined, null]) {
+    const { work, pushOptions } = fixture({
+      inbox: () => box([textRequest]), confirmText: async () => answer,
+    })
+    await work.poll()
+    assert.deepEqual(pushOptions, [{ retain_text: false, request_id: 'req-text', declined: true }],
+      `answer ${JSON.stringify(answer)} must not be consent`)
+  }
+  const { work, pushOptions, events } = fixture({
+    inbox: () => box([textRequest]),
+    confirmText: async () => { throw new Error('dialog closed') },
+  })
+  await work.poll()
+  assert.deepEqual(pushOptions, [{ retain_text: false, request_id: 'req-text', declined: true }])
+  assert.equal(ofType(events, 'consent')[0].reason, 'ui_failed')
+})
+
+test('a request without want_text stays byte-equal v2: no consent fields, no dialog', async () => {
+  let asked = 0
+  const { work, pushOptions, events } = fixture({
+    inbox: () => box([{ kind: 'context_request', request_id: 'req-plain' }]),
+    confirmText: async () => { asked++; return true },
+    pushContext: () => ({ prompt: echo() }),
+  })
+  await work.poll()
+  assert.equal(asked, 0)
+  assert.deepEqual(pushOptions, [undefined], 'an unconsented push carries no retention options')
+  assert.equal(ofType(events, 'consent').length, 0)
+  assert.equal(Object.hasOwn(ofType(events, 'push')[0], 'decision'), false)
+})
+
+test('a want_text request with no request_id is skipped before any push or prompt', async () => {
+  let asked = 0
+  const { work, pushes, events } = fixture({
+    inbox: () => box([{ kind: 'context_request', want_text: true }, { ...textRequest, request_id: '  ' }]),
+    confirmText: async () => { asked++; return true },
+  })
+  await work.poll()
+  assert.equal(asked, 0)
+  assert.equal(pushes.length, 0)
+  assert.deepEqual(ofType(events, 'skipped').map(event => event.reason), ['request_id_missing', 'request_id_missing'])
+})
+
+test('consent and push events never carry terminal text', async () => {
+  const { work, events } = fixture({
+    inbox: () => box([textRequest]), capture: () => canaryWin,
+    confirmText: async () => true, pushContext: () => ({ retained: { text: true } }),
+  })
+  await work.poll()
+  assert.equal(events.length > 0, true)
+  assert.equal(JSON.stringify(events).includes(canary), false, 'audit events must never quote the window')
 })
