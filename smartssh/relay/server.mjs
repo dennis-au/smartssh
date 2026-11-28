@@ -1,5 +1,6 @@
 import { timingSafeEqual } from 'node:crypto'
 import { createServer } from 'node:http'
+import { listHermesProfiles, profilesResult } from './profileList.mjs'
 import { badRequest, error } from './response.mjs'
 import { createStore } from './state.mjs'
 
@@ -65,6 +66,10 @@ export function createRelay ({ store = createStore() } = {}) {
       const proposal = /^\/v1\/proposal\/([^/]+)$/.exec(path)
       const reject = /^\/v1\/proposal\/([^/]+)\/reject$/.exec(path)
       if (req.method === 'GET' && path === '/v1/tabs') return send(res, store.listTabs())
+      // The app's profile picker asks the relay which Hermes profiles exist. Names only, and it is
+      // behind the same bearer check as every other route: the picker holds the token before it holds
+      // a profile (that is the order the two are entered in).
+      if (req.method === 'GET' && path === '/v1/profiles') return send(res, profilesResult(listHermesProfiles()))
       if (req.method === 'GET' && tab) {
         // `include=text` is the only route allowed to carry terminal text; everything else is
         // counters. A body that carries text is never cached, so the header is explicit here.

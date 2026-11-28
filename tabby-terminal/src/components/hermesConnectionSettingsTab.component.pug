@@ -1,0 +1,56 @@
+div
+    h3.mb-3 Hermes 連線
+
+    //- Fail-closed is stated out loud: without a profile the app does not talk to the relay at all.
+    .alert.alert-warning.d-block(*ngIf='!configured')
+        strong Hermes 連線未啟用。
+        span.ms-1 {{status.message || '尚未選擇 profile。'}}
+
+    .form-line
+        .header
+            .title Hermes profile
+            .description 從 relay 回報的已存在 profile 中選擇（不會為這個 app 建立新 profile）
+        .d-flex
+            select.form-control([(ngModel)]='profile')
+                option(value='') （未選擇 — Hermes 連線停用）
+                option(*ngFor='let name of profiles', [value]='name') {{name}}
+            button.btn.btn-secondary.ms-2.flex-shrink-0((click)='refreshProfiles()', [disabled]='busy') 重新載入清單
+        .text-muted.small.mt-1(*ngIf='profilesMessage') {{profilesMessage}}
+
+    .form-line
+        .header
+            .title relay 端點
+            .description 只走 HTTP：預設 loopback。ssh:// 與 ssh 隧道都不是傳輸方式，會被拒絕。
+        input.form-control(
+            type='text',
+            [(ngModel)]='relayUrl',
+            placeholder=DEFAULT_RELAY_URL,
+            spellcheck='false',
+        )
+
+    .form-line
+        .header
+            .title relay token
+            .description 只存放在 0600 檔案，不會寫入設定檔、日誌或截圖；儲存後欄位不會再顯示。
+        input.form-control(
+            type='password',
+            [(ngModel)]='tokenInput',
+            [placeholder]='hasToken ? "已設定（留空＝保留現有 token）" : "貼上 relay token"',
+            autocomplete='off',
+            spellcheck='false',
+        )
+        .mt-2(*ngIf='hasToken')
+            button.btn.btn-outline-danger.btn-sm((click)='clearToken()') 清除已儲存的 token
+
+    .form-line
+        .btn-group
+            button.btn.btn-primary((click)='save()', [disabled]='busy') 儲存
+            button.btn.btn-secondary((click)='test()', [disabled]='busy') 測試連線
+
+    .alert.mt-3(
+        *ngIf='status.message',
+        [class.alert-success]="status.tone === 'success'",
+        [class.alert-warning]="status.tone === 'warning'",
+        [class.alert-danger]="status.tone === 'danger'",
+        [attr.data-hermes-status]='status.code',
+    ) {{status.message}}

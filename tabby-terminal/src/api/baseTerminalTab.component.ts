@@ -21,6 +21,7 @@ import { createProposalService } from '../../../smartssh/app/proposalService.mjs
 import { createProposalActions } from '../../../smartssh/app/barActions.mjs'
 import { isMeasureEnabled } from '../../../smartssh/app/metricsPath.mjs'
 import { createRelayBridgeFromEnv } from '../../../smartssh/app/relayBridge.mjs'
+import { readHermesSettings, relayOverrideFromSettings } from '../../../smartssh/app/hermesSettings.mjs'
 import { createConfirmText } from '../../../smartssh/app/consentDialog.mjs'
 import { createRelayWork } from '../../../smartssh/app/relayWork.mjs'
 import { ALLOWLIST_ENV } from '../../../smartssh/core/allowlist.mjs'
@@ -600,12 +601,22 @@ export class BaseTerminalTabComponent<P extends BaseTerminalProfile> extends Bas
                 this.syncSmartSSHChip()
             })
         })
-        // Relay transport for the same model events. A missing SMARTSSH_RELAY_URL/RELAY_TOKEN, or
-        // any construction failure, leaves the bridge null/offline: the terminal keeps working.
+        // Relay transport for the same model events. The operator's saved selection (Settings →
+        // 「Hermes 連線」) decides the endpoint and token; when nothing is selected the explicit
+        // SMARTSSH_RELAY_URL/RELAY_TOKEN switches still apply, and with neither the bridge is null
+        // and offline. The terminal keeps working in every one of those cases.
+        let hermesConnectionOverrides: any = {}
+        try {
+            hermesConnectionOverrides = relayOverrideFromSettings({ settings: readHermesSettings({}) })
+        } catch (error) {
+            // A settings file the renderer cannot read must leave the env path intact, not throw.
+            hermesConnectionOverrides = {}
+        }
         try {
             this.smartsshRelayBridge = createRelayBridgeFromEnv({
                 service: this.smartsshProposalService,
                 env: (globalThis as any).process?.env ?? {},
+                override: hermesConnectionOverrides,
                 proposalId: () => this.smartsshRelayContext.proposalId,
                 tabId: () => this.smartsshRelayContext.tabId || this.smartsshRelayLocalId,
                 sessionId: () => this.smartsshRelayContext.sessionId || this.smartsshRelayLocalId,

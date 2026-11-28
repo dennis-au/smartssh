@@ -18,6 +18,7 @@ import { StreamProcessingSettingsComponent } from './components/streamProcessing
 import { LoginScriptsSettingsComponent } from './components/loginScriptsSettings.component'
 import { TerminalToolbarComponent } from './components/terminalToolbar.component'
 import { SmartSSHBarComponent } from './components/smartsshBar.component'
+import { HermesConnectionSettingsTabComponent } from './components/hermesConnectionSettingsTab.component'
 import { SmartSSHConsentComponent } from './components/smartsshConsent.component'
 import { ColorSchemeSelectorComponent } from './components/colorSchemeSelector.component'
 import { InputProcessingSettingsComponent } from './components/inputProcessingSettings.component'
@@ -26,7 +27,7 @@ import { ColorSchemeSettingsForModeComponent } from './components/colorSchemeSet
 import { TerminalDecorator } from './api/decorator'
 import { TerminalContextMenuItemProvider } from './api/contextMenuProvider'
 import { TerminalColorSchemeProvider } from './api/colorSchemeProvider'
-import { TerminalSettingsTabProvider, AppearanceSettingsTabProvider, ColorSchemeSettingsTabProvider } from './settings'
+import { TerminalSettingsTabProvider, AppearanceSettingsTabProvider, ColorSchemeSettingsTabProvider, HermesConnectionSettingsTabProvider } from './settings'
 import { DebugDecorator } from './features/debug'
 import { ZModemDecorator } from './features/zmodem'
 import { TerminalConfigProvider } from './config'
@@ -52,6 +53,7 @@ import { DefaultColorSchemes } from './colorSchemes'
         { provide: SettingsTabProvider, useClass: AppearanceSettingsTabProvider, multi: true },
         { provide: SettingsTabProvider, useClass: ColorSchemeSettingsTabProvider, multi: true },
         { provide: SettingsTabProvider, useClass: TerminalSettingsTabProvider, multi: true },
+        { provide: SettingsTabProvider, useClass: HermesConnectionSettingsTabProvider, multi: true },
 
         { provide: ConfigProvider, useClass: TerminalConfigProvider, multi: true },
         { provide: HotkeyProvider, useClass: TerminalHotkeyProvider, multi: true },
@@ -77,6 +79,7 @@ import { DefaultColorSchemes } from './colorSchemes'
         SearchPanelComponent,
         SmartSSHBarComponent,
         SmartSSHConsentComponent,
+        HermesConnectionSettingsTabComponent,
         StreamProcessingSettingsComponent,
         LoginScriptsSettingsComponent,
         TerminalToolbarComponent,
