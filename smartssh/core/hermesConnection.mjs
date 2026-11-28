@@ -25,7 +25,10 @@
 // relay *before* a profile exists, so it requires only the endpoint + token. Everything operational
 // (testing the connection, resolving the live configuration) requires the whole selection.
 
-export const DEFAULT_RELAY_URL = 'http://127.0.0.1:8791'
+// The relay's own default port (`serveRelay.mjs`, `smartssh/README.md`): the field is free text,
+// but a fresh install must point at the relay the repo actually ships, or the first test is red for
+// a reason that has nothing to do with the operator.
+export const DEFAULT_RELAY_URL = 'http://127.0.0.1:8787'
 export const PROFILES_PATH = '/v1/profiles'
 export const TABS_PATH = '/v1/tabs'
 export const DEFAULT_TIMEOUT_MS = 3000
@@ -68,12 +71,12 @@ export function statusMessage (code, detail = {}) {
     case CODES.profile_invalid:
       return `profile 名稱 ${JSON.stringify(detail.profile ?? '')} 不合法：只可用字母、數字、點、底線、減號（不可有路徑分隔符）。`
     case CODES.relay_url_missing:
-      return '尚未填寫 relay 端點（例如 http://127.0.0.1:8791）；Hermes 連線功能已停用。'
+      return '尚未填寫 relay 端點（例如 http://127.0.0.1:8787）；Hermes 連線功能已停用。'
     case CODES.relay_url_invalid:
-      return `relay 端點 ${JSON.stringify(String(detail.relayUrl ?? ''))} 不是絕對 http(s) URL，例如 http://127.0.0.1:8791。`
+      return `relay 端點 ${JSON.stringify(String(detail.relayUrl ?? ''))} 不是絕對 http(s) URL，例如 http://127.0.0.1:8787。`
     case CODES.relay_url_not_http:
       return `relay 端點用了 ${detail.protocol ?? '非 http'} —— Hermes 與 SmartSSH 只走 HTTP，ssh:// 及 ssh 隧道都不是傳輸方式。` +
-        '請填 http://127.0.0.1:8791 這類 loopback 位址，或遠端 relay 的 https:// URL。'
+        '請填 http://127.0.0.1:8787 這類 loopback 位址，或遠端 relay 的 https:// URL。'
     case CODES.relay_url_insecure:
       return `relay 端點 ${where} 是非 loopback 的明文 http；遠端 relay 必須用 https://。`
     case CODES.token_missing:

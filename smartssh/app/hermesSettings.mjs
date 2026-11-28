@@ -3,7 +3,7 @@
 //
 // Two files, and the split is the whole security design:
 //
-//   <config>/hermes-connection.json   {"profile": "<name>", "relay_url": "http://127.0.0.1:8791"}
+//   <config>/hermes-connection.json   {"profile": "<name>", "relay_url": "http://127.0.0.1:8787"}
 //   <config>/hermes-relay-token       0600, the bearer token and nothing else
 //
 // The token is **never** in the JSON, never in a returned enumerable field, never in a message and

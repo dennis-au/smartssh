@@ -105,7 +105,7 @@ async function assertProfileListComesFromRelay (module, baseUrl) {
 async function assertEmptyProfileFailsClosed (module) {
   // 1. the pure decision: no name is not "some name"
   for (const profile of [undefined, null, '', '   ']) {
-    const selection = module.resolveSelection({ profile, relayUrl: 'http://127.0.0.1:8791', hasToken: true })
+    const selection = module.resolveSelection({ profile, relayUrl: 'http://127.0.0.1:8787', hasToken: true })
     assert.equal(selection.configured, false, `an empty profile must not configure anything (${JSON.stringify(profile)})`)
     assert.equal(selection.code, CODES.profile_missing)
     assert.match(selection.message, /尚未選擇 Hermes profile|profile/)
@@ -114,7 +114,7 @@ async function assertEmptyProfileFailsClosed (module) {
   // 2. the operational path: fail-closed means fetch is NEVER called
   let calls = 0
   const result = await module.testConnection({
-    profile: '', relayUrl: 'http://127.0.0.1:8791', token: RELAY_TOKEN,
+    profile: '', relayUrl: 'http://127.0.0.1:8787', token: RELAY_TOKEN,
     fetchImpl: async () => { calls += 1; throw new Error('must not be called') },
   })
   assert.equal(result.ok, false)
@@ -154,9 +154,9 @@ async function assertSuccessIsReported (module, baseUrl) {
 }
 
 function assertSettingsRoundTrip (module, dir) {
-  const written = module.writeHermesSettings({ dir, profile: 'project-manager', relayUrl: 'http://127.0.0.1:8791', token: 'round-trip-token' })
+  const written = module.writeHermesSettings({ dir, profile: 'project-manager', relayUrl: 'http://127.0.0.1:8787', token: 'round-trip-token' })
   assert.equal(written.profile, 'project-manager')
-  assert.equal(written.relayUrl, 'http://127.0.0.1:8791')
+  assert.equal(written.relayUrl, 'http://127.0.0.1:8787')
   assert.equal(written.configured, true)
   // A fresh read is what a restart does: no cache, no carried-over state.
   const reread = module.readHermesSettings({ dir })
@@ -181,6 +181,10 @@ test('the profile picker offers exactly what the relay reports (names only, sort
 
 test('the relay route is the contract route, and the app asks for it there', () => {
   assert.equal(new URL(TABS_PATH, DEFAULT_RELAY_URL).pathname, '/v1/tabs')
+  // The default endpoint has to be the relay the repo actually ships, or a fresh install's first
+  // "測試連線" is red for a reason that has nothing to do with the operator.
+  assert.equal(DEFAULT_RELAY_URL, 'http://127.0.0.1:8787')
+  assert.match(readRepo('smartssh/hermes/serveRelay.mjs'), /port: 8787/, 'serveRelay ships 8787')
   const module = readRepo('smartssh/core/hermesConnection.mjs')
   assert.equal(PROFILES_PATH_OF(module), '/v1/profiles')
   const server = readRepo('smartssh/relay/server.mjs')
@@ -205,7 +209,7 @@ test('no profile selected: nothing is configured, nothing is fetched, and the re
 test('a settings file with no profile stays unconfigured (a restart cannot invent one)', () => {
   const dir = tempDir('smartssh-profile-select-unset-')
   // Hand-written, because writeHermesSettings refuses to persist an empty selection.
-  writeFileSync(settingsPath({ dir }), JSON.stringify({ profile: '', relay_url: 'http://127.0.0.1:8791' }))
+  writeFileSync(settingsPath({ dir }), JSON.stringify({ profile: '', relay_url: 'http://127.0.0.1:8787' }))
   writeFileSync(tokenPath({ dir }), 'saved-token', { mode: 0o600 })
   chmodSync(tokenPath({ dir }), 0o600)
   const settings = readHermesSettings({ dir })
@@ -242,7 +246,7 @@ test('a live relay with the right token reports success, so the three branches a
 
 test('a timeout is its own code, not "unreachable"', async () => {
   const result = await testConnection({
-    profile: 'code-guy', relayUrl: 'http://127.0.0.1:8791', token: RELAY_TOKEN, timeoutMs: 5,
+    profile: 'code-guy', relayUrl: 'http://127.0.0.1:8787', token: RELAY_TOKEN, timeoutMs: 5,
     fetchImpl: async () => { const error = new Error('aborted'); error.name = 'TimeoutError'; throw error },
   })
   assert.equal(result.ok, false)
@@ -253,24 +257,24 @@ test('a timeout is its own code, not "unreachable"', async () => {
 /* ================================================================== 4. transport: HTTP only */
 
 test('ssh:// (and every non-http scheme) is refused as a transport, not tunnelled', () => {
-  for (const raw of ['ssh://127.0.0.1:8791', 'ftp://relay.example', 'ws://127.0.0.1:8791', 'relay:8791']) {
+  for (const raw of ['ssh://127.0.0.1:8787', 'ftp://relay.example', 'ws://127.0.0.1:8787', 'relay:8787']) {
     const verdict = normalizeRelayUrl(raw)
     assert.equal(verdict.ok, false, `${raw} must not be accepted`)
     assert.ok([CODES.relay_url_not_http, CODES.relay_url_invalid].includes(verdict.code), `${raw} → ${verdict.code}`)
   }
-  const ssh = normalizeRelayUrl('ssh://127.0.0.1:8791')
+  const ssh = normalizeRelayUrl('ssh://127.0.0.1:8787')
   assert.equal(ssh.code, CODES.relay_url_not_http)
   assert.match(ssh.message, /ssh/)
   assert.match(ssh.message, /HTTP/)
   // loopback plain http is the documented default; a remote plain-http relay is refused
-  assert.equal(normalizeRelayUrl('http://127.0.0.1:8791').ok, true)
-  assert.equal(normalizeRelayUrl('http://localhost:8791').ok, true)
-  const remote = normalizeRelayUrl('http://relay.example.com:8791')
+  assert.equal(normalizeRelayUrl('http://127.0.0.1:8787').ok, true)
+  assert.equal(normalizeRelayUrl('http://localhost:8787').ok, true)
+  const remote = normalizeRelayUrl('http://relay.example.com:8787')
   assert.equal(remote.ok, false)
   assert.equal(remote.code, CODES.relay_url_insecure)
   assert.equal(normalizeRelayUrl('https://relay.example.com').ok, true)
   // credentials belong in the 0600 token file, never in the URL
-  assert.equal(normalizeRelayUrl('http://user:pw@127.0.0.1:8791').ok, false)
+  assert.equal(normalizeRelayUrl('http://user:pw@127.0.0.1:8787').ok, false)
 })
 
 test('nothing in the connection path spawns a process or opens an ssh transport', () => {
@@ -317,11 +321,11 @@ test('the selection round-trips: write → read → same values, token only in i
 test('an invalid selection is refused BEFORE it reaches the disk', () => {
   const dir = tempDir('smartssh-profile-select-invalid-')
   for (const [payload, code] of [
-    [{ profile: '', relayUrl: 'http://127.0.0.1:8791', token: 't' }, CODES.profile_missing],
-    [{ profile: '../escape', relayUrl: 'http://127.0.0.1:8791', token: 't' }, CODES.profile_invalid],
-    [{ profile: 'netshape/x', relayUrl: 'http://127.0.0.1:8791', token: 't' }, CODES.profile_invalid],
-    [{ profile: 'code-guy', relayUrl: 'ssh://127.0.0.1:8791', token: 't' }, CODES.relay_url_not_http],
-    [{ profile: 'code-guy', relayUrl: 'http://127.0.0.1:8791', token: '' }, CODES.token_missing],
+    [{ profile: '', relayUrl: 'http://127.0.0.1:8787', token: 't' }, CODES.profile_missing],
+    [{ profile: '../escape', relayUrl: 'http://127.0.0.1:8787', token: 't' }, CODES.profile_invalid],
+    [{ profile: 'netshape/x', relayUrl: 'http://127.0.0.1:8787', token: 't' }, CODES.profile_invalid],
+    [{ profile: 'code-guy', relayUrl: 'ssh://127.0.0.1:8787', token: 't' }, CODES.relay_url_not_http],
+    [{ profile: 'code-guy', relayUrl: 'http://127.0.0.1:8787', token: '' }, CODES.token_missing],
   ]) {
     assert.throws(() => writeHermesSettings({ dir, ...payload }), (error) => {
       assert.ok(error instanceof HermesSettingsError, `expected HermesSettingsError, got ${error}`)
@@ -343,6 +347,8 @@ test('the Settings page carries a "Hermes 連線" section with all four controls
   assert.match(pug, /profile/i, 'a profile selector')
   assert.match(pug, /relay/i, 'a relay endpoint field')
   assert.match(pug, /type='password'/, 'the token field is masked')
+  assert.match(pug, /\[placeholder\]='DEFAULT_RELAY_URL'/,
+    'the default endpoint is a bound value; a bare placeholder renders the literal field name')
   assert.match(pug, /測試連線/, 'a test-connection button')
   // the three outcomes are rendered from the machine code, not from a truthy check: the template
   // publishes the code and the copy comes from the core module (one wording, not two)
@@ -409,7 +415,7 @@ test('mutant: an empty profile that becomes "allow" turns the fail-closed assert
   )
   const mutant = await freshImport(file)
   // the mutation really did invent a profile...
-  assert.equal(mutant.resolveSelection({ profile: '', relayUrl: 'http://127.0.0.1:8791', hasToken: true }).configured, true,
+  assert.equal(mutant.resolveSelection({ profile: '', relayUrl: 'http://127.0.0.1:8787', hasToken: true }).configured, true,
     'the mutant now configures a connection with no profile selected')
   // ...so the assertion that protects the fail-closed branch must now fail
   await assert.rejects(
@@ -428,7 +434,7 @@ test('mutant: a settings reader that fills in a default profile turns the unconf
   )
   const mutant = await freshImport(file)
   const dir = tempDir('smartssh-profile-select-mutant-settings-')
-  writeFileSync(join(dir, 'hermes-connection.json'), JSON.stringify({ profile: '', relay_url: 'http://127.0.0.1:8791' }))
+  writeFileSync(join(dir, 'hermes-connection.json'), JSON.stringify({ profile: '', relay_url: 'http://127.0.0.1:8787' }))
   writeFileSync(join(dir, 'hermes-relay-token'), 'mutant-token', { mode: 0o600 })
   chmodSync(join(dir, 'hermes-relay-token'), 0o600)
 
