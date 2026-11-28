@@ -34,6 +34,13 @@ const OSC_FOCUS_IN = Buffer.from('\x1b[I')
 const OSC_FOCUS_OUT = Buffer.from('\x1b[O')
 
 /**
+ * SMARTSSH_MEASURE=1: the measurement sweep is requested once per app, from the first terminal tab
+ * that can actually read a viewport. Requesting it earlier would resize a window nothing is
+ * measuring yet; requesting it per tab would flash the window for every new tab.
+ */
+let smartSSHMeasureSweepRequested = false
+
+/**
  * A class to base your custom terminal tabs on
  */
 @Component({ template: '' })
@@ -743,6 +750,17 @@ export class BaseTerminalTabComponent<P extends BaseTerminalProfile> extends Bas
         this.smartsshArmed = chip.armedClass
         this.smartsshTrust = chip.trust
         this.smartsshTrustLabel = chip.label
+        // SMARTSSH_MEASURE=1: one sweep per app start, and only now that a tab is capturing. The
+        // window used to be one fixed case geometry, so at most one of the three cases could ever
+        // be measured (the v1.0.246 gate read 1/3 for exactly that reason).
+        if (isMeasureEnabled((globalThis as any).process?.env ?? {}) && !smartSSHMeasureSweepRequested) {
+            smartSSHMeasureSweepRequested = true
+            try {
+                this.hostApp.requestMeasurementSweep()
+            } catch (error) {
+                this.logger.warn('SmartSSH measurement sweep request failed', error)
+            }
+        }
     }
 
     /** The injectable buffer reader: a live view over this tab's xterm buffer. */

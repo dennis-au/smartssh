@@ -68,10 +68,17 @@ SmartSSH 的 portable build 由 electron-builder 的 `portable` target 產生，
 | --- | --- |
 | `SMARTSSH_MEASURE` | 設 `1` 才寫 metrics；其他值（`true`、`0`、空白）一律當關閉 |
 | `SMARTSSH_MEASURE_PATH` | 選填。絕對路徑直接用；相對路徑以 **exe 所在資料夾**為根，不是 cwd |
+| `SMARTSSH_MEASURE_CASE` | 選填。只量一個 case（`683x512`／`911x512`／`900-high-split`）；預設三個都量 |
 
 - 沒有 `SMARTSSH_MEASURE_PATH` 時，檔案寫到 `<exe 資料夾>\data\metrics.json`
   （`PORTABLE_EXECUTABLE_DIR` 有設就用它，否則用 exe 自己的資料夾），
   即 checklist 找的同一個位置。
+- 量測模式下**視窗本身就是量尺**：第一個終端分頁開始捕捉之後，main process 會把視窗依次 resize
+  到三個 case 幾何（`BrowserWindow.setContentSize`，每個停留約 0.9 秒讓 xterm 重排），量完回復原本
+  尺寸。所以一次 app 啟動就可以三個 case 全部 `measured:true`。resize 不支援（headless）、被
+  螢幕工作區夾住、或 renderer 讀到的視窗唔係該幾何時，該 case 一律維持 `declared:true` 並在
+  `measurementNote` 講明原因，唔會偽造實測。實作在 `smartssh/app/measureWindow.mjs`
+  （`measurementPlan()` / `sweepWindowCases()` / `measureAllCases()`）＋ `app/lib/window.ts`。
 - 檔案在關閉視窗／終端分頁時 flush（`service.stop()`），內容是三個 case：
   `683x512`、`911x512`、`900-high-split`。只有與當前視窗尺寸相差 ≤2px 且取得即時讀數的 case
   才標為 `measured:true`，並記錄 `window.devicePixelRatio`。其餘標為 `declared:true`，

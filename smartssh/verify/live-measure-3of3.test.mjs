@@ -1,0 +1,478 @@
+import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+import {
+  DEFAULT_MEASURE_CASE,
+  MEASURE_CASES,
+  RESIZE_TOLERANCE_CSS,
+  measureAllCases,
+  measurementPlan,
+  measurementWindow,
+  readContentSize,
+  resizeWindowTo,
+  sweepWindowCases,
+} from '../app/measureWindow.mjs'
+import { CASE_SPEC, VIEWPORT_TOLERANCE_CSS, createProposalService } from '../app/proposalService.mjs'
+import { CASE_IDS, countLive, parseMetrics } from '../core/metrics.mjs'
+import { writeMetrics } from '../core/metricsWriter.mjs'
+
+const check = fileURLToPath(new URL('../core/metrics-check.mjs', import.meta.url))
+const build = { version: 'test', commit: 'abcd123', sha256: 'a'.repeat(64) }
+
+let fails = 0
+const tests = []
+/**
+ * Registered, not started: the async tests are awaited in order at the bottom of this file, so the
+ * exit code is decided after every assertion has run. Starting them from the call site and setting
+ * process.exitCode immediately would print FAIL and still exit 0.
+ */
+function t (name, fn) {
+  tests.push([name, fn])
+}
+
+/**
+ * A stand-in for an Electron BrowserWindow. The reported content size -- not the request -- is the
+ * evidence, so every knob here changes what the window *reports*, exactly like a real host:
+ *  - apply:false        -> setContentSize is accepted and silently ignored (headless / no WM)
+ *  - clamp:{...}        -> the host clamps to the screen work area
+ *  - offset:{w,h}       -> the host lands a pixel or two off the request (still within tolerance)
+ *  - throws             -> setContentSize throws
+ *  - dieAfter:true      -> isDestroyed() flips true after the first set
+ */
+function mockWindow (options = {}) {
+  const {
+    initial = { wCss: 683, hCss: 512 },
+    apply = true,
+    clamp = null,
+    offset = { wCss: 0, hCss: 0 },
+    throws = false,
+    resizeCapable = true,
+  } = options
+  const state = { wCss: initial.wCss, hCss: initial.hCss, calls: [], destroyed: false }
+  const win = {
+    state,
+    isDestroyed: () => state.destroyed,
+    getContentSize: resizeCapable ? () => [state.wCss, state.hCss] : undefined,
+    setContentSize: resizeCapable
+      ? (wCss, hCss) => {
+        state.calls.push([wCss, hCss])
+        if (throws) throw new Error('setContentSize blew up')
+        if (!apply) return
+        state.wCss = clamp ? Math.min(wCss + offset.wCss, clamp.wCss) : wCss + offset.wCss
+        state.hCss = clamp ? Math.min(hCss + offset.hCss, clamp.hCss) : hCss + offset.hCss
+      }
+      : undefined,
+  }
+  return win
+}
+
+/** A clock whose only source of movement is the injected delay. */
+function fakeClock (stepMs = 500) {
+  let time = 0
+  return {
+    now: () => time,
+    delay: async () => { time += stepMs },
+  }
+}
+
+/** Honest renderer stand-in: reports the window it can actually see, at the given DPR. */
+function measureFromWindow (win, { dpr = 1.25, rows = 24, cols = 78, override = null } = {}) {
+  const calls = []
+  const measure = async (caseId) => {
+    calls.push(caseId)
+    if (override) return override(caseId, win)
+    const [wCss, hCss] = win.getContentSize()
+    return {
+      measuredViewport: { wCss, hCss, devicePixelRatio: dpr, rows, cols, heightPx: rows * 18, cellHeightPx: 18 },
+    }
+  }
+  measure.calls = calls
+  return measure
+}
+
+function runJudge (text) {
+  const dir = mkdtempSync(join(tmpdir(), 'smartssh-live-measure-3of3-'))
+  try {
+    const file = join(dir, 'metrics.json')
+    writeFileSync(file, text)
+    const run = spawnSync(process.execPath, [check, '--metrics', file, '--exe-sha', build.sha256], { encoding: 'utf8' })
+    assert.ifError(run.error)
+    return run
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+}
+
+/** The proven acceptance run has no relay token; measured-ness must not depend on being armed. */
+const offline = { armed: false, gateReason: 'token_empty', state: 'offline' }
+
+/** The fields the judge reads that a measurement does not carry on its own. */
+function decorate (measurement) {
+  return {
+    ...measurement,
+    gate: 'prompt_dirty',
+    gateReason: 'token_empty',
+    trust: 'watch',
+    autoRun: 'off',
+    barMountedWhenNoProposal: false,
+  }
+}
+
+t('the plan visits all three design geometries in contract order when only SMARTSSH_MEASURE=1 is set', () => {
+  const plan = measurementPlan({ SMARTSSH_MEASURE: '1' })
+  assert.deepEqual(plan.cases.map(c => c.caseId), CASE_IDS)
+  assert.equal(plan.selected, null)
+  assert.equal(plan.note, '')
+  for (const entry of plan.cases) {
+    // Design values, untouched: the case geometry must never be reshaped to match a runtime window.
+    assert.deepEqual({ wCss: entry.wCss, hCss: entry.hCss }, {
+      wCss: CASE_SPEC[entry.caseId].window.wCss,
+      hCss: CASE_SPEC[entry.caseId].window.hCss,
+    })
+  }
+  assert.deepEqual(MEASURE_CASES.map(c => c.caseId), CASE_IDS)
+  assert.equal(Object.isFrozen(MEASURE_CASES), true)
+  assert.equal(MEASURE_CASES[0].caseId, DEFAULT_MEASURE_CASE)
+  // The window still opens at the default case geometry.
+  assert.deepEqual(measurementWindow({ SMARTSSH_MEASURE: '1' }), { caseId: DEFAULT_MEASURE_CASE, width: 683, height: 512, note: '' })
+})
+
+t('measurement mode off yields no plan at all', () => {
+  for (const value of [undefined, '0', 'true', '']) {
+    assert.equal(measurementPlan({ SMARTSSH_MEASURE: value }), null)
+  }
+})
+
+t('SMARTSSH_MEASURE_CASE narrows the sweep to one case; a typo yields no cases and a reason', () => {
+  const narrow = measurementPlan({ SMARTSSH_MEASURE: '1', SMARTSSH_MEASURE_CASE: ' 911x512 ' })
+  assert.deepEqual(narrow.cases, [{ caseId: '911x512', wCss: 911, hCss: 512 }])
+  assert.equal(narrow.selected, '911x512')
+  const typo = measurementPlan({ SMARTSSH_MEASURE: '1', SMARTSSH_MEASURE_CASE: '911x513' })
+  assert.deepEqual(typo.cases, [])
+  assert.match(typo.note, /SMARTSSH_MEASURE_CASE must be one of 683x512, 911x512, 900-high-split; got 911x513/)
+})
+
+t('all three cases are measured:true from the real window size, and the original size is restored', async () => {
+  const win = mockWindow()
+  const measure = measureFromWindow(win)
+  const result = await measureAllCases({ window: win, measure, env: { SMARTSSH_MEASURE: '1' }, ...offline })
+
+  assert.equal(result.enabled, true)
+  assert.equal(result.measurements.length, 3)
+  for (const [index, caseId] of CASE_IDS.entries()) {
+    const m = result.measurements[index]
+    const spec = CASE_SPEC[caseId]
+    assert.equal(m.case, caseId)
+    assert.equal(m.measured, true, `${caseId} must be measured, got ${m.measurementNote}`)
+    assert.equal(m.declared, false)
+    assert.equal(m.dprSource, 'runtime')
+    assert.ok(!Object.hasOwn(m, 'measurementNote'), `${caseId} must not carry a fallback note`)
+    assert.equal(m.devicePixelRatio, 1.25)
+    // Contract: the geometry that was measured is within 2 CSS px of the case geometry.
+    assert.ok(Math.abs(m.window.wCss - spec.window.wCss) <= 2, `${caseId} wCss ${m.window.wCss} vs ${spec.window.wCss}`)
+    assert.ok(Math.abs(m.window.hCss - spec.window.hCss) <= 2, `${caseId} hCss ${m.window.hCss} vs ${spec.window.hCss}`)
+    assert.deepEqual(m.window, { wCss: spec.window.wCss, hCss: spec.window.hCss, dpr: 1.25 })
+  }
+  // One resize per case, plus the restore -- the window really was moved, then put back.
+  assert.deepEqual(win.state.calls, [[683, 512], [911, 512], [1280, 900], [683, 512]])
+  assert.equal(result.restored.ok, true)
+  assert.deepEqual(readContentSize(win), { wCss: 683, hCss: 512 })
+  // The renderer was asked once per case, in order, and the reported size is what it saw.
+  assert.deepEqual(measure.calls, [...CASE_IDS])
+  assert.deepEqual(result.stops.map(s => s.actual), CASE_IDS.map(id => ({
+    wCss: CASE_SPEC[id].window.wCss, hCss: CASE_SPEC[id].window.hCss,
+  })))
+})
+
+t('the tolerance is the writer tolerance: exactly 2px still counts, 2.01px is not the case geometry', async () => {
+  assert.equal(RESIZE_TOLERANCE_CSS, VIEWPORT_TOLERANCE_CSS)
+  const onEdge = mockWindow({ offset: { wCss: RESIZE_TOLERANCE_CSS, hCss: -RESIZE_TOLERANCE_CSS } })
+  const ok = await measureAllCases({ window: onEdge, measure: measureFromWindow(onEdge), env: { SMARTSSH_MEASURE: '1' }, ...offline })
+  assert.deepEqual(ok.measurements.map(m => m.measured), [true, true, true])
+
+  const beyond = mockWindow({ offset: { wCss: RESIZE_TOLERANCE_CSS + 0.01, hCss: 0 } })
+  const clock = fakeClock(600)
+  const refused = await measureAllCases({
+    window: beyond, measure: measureFromWindow(beyond), env: { SMARTSSH_MEASURE: '1' },
+    timeoutMs: 1200, pollMs: 100, now: clock.now, delay: clock.delay, ...offline,
+  })
+  assert.deepEqual(refused.measurements.map(m => m.measured), [false, false, false])
+  for (const m of refused.measurements) {
+    assert.equal(m.dprSource, 'CASE_SPEC')
+    assert.match(m.measurementNote, /did not take effect/)
+  }
+})
+
+t('an environment without resize support falls back to declared geometry with the reason, never a fake measured', async () => {
+  const win = mockWindow({ resizeCapable: false })
+  const result = await measureAllCases({ window: win, measure: measureFromWindow(win), env: { SMARTSSH_MEASURE: '1' }, ...offline })
+  assert.equal(result.measurements.length, 3)
+  for (const [index, caseId] of CASE_IDS.entries()) {
+    const m = result.measurements[index]
+    const spec = CASE_SPEC[caseId]
+    assert.equal(m.measured, false)
+    assert.equal(m.declared, true)
+    assert.equal(m.dprSource, 'CASE_SPEC')
+    assert.deepEqual(m.window, spec.window)
+    assert.deepEqual(m.viewport, spec.viewport)
+    assert.match(m.measurementNote, /window resize is unsupported/)
+    assert.match(m.measurementNote, /declared geometry/)
+  }
+  assert.deepEqual(result.stops.map(s => s.resized), [false, false, false])
+  assert.equal(result.stops[0].code, 'unsupported')
+})
+
+t('a headless window that ignores setContentSize is reported as not-applied, with the size it really had', async () => {
+  const win = mockWindow({ apply: false, initial: { wCss: 1024, hCss: 768 } })
+  const clock = fakeClock(600)
+  const result = await measureAllCases({
+    window: win,
+    measure: () => assert.fail('no viewport may be read for a window that never took the size'),
+    env: { SMARTSSH_MEASURE: '1' },
+    timeoutMs: 1200,
+    pollMs: 100,
+    now: clock.now,
+    delay: clock.delay,
+    ...offline,
+  })
+  assert.deepEqual(result.stops.map(s => s.code), ['not-applied', 'not-applied', 'not-applied'])
+  for (const [index, caseId] of CASE_IDS.entries()) {
+    const m = result.measurements[index]
+    assert.equal(m.measured, false)
+    assert.equal(m.declared, true)
+    assert.equal(m.dprSource, 'CASE_SPEC')
+    assert.match(m.measurementNote, new RegExp(`window resize to ${CASE_SPEC[caseId].window.wCss}x${CASE_SPEC[caseId].window.hCss} did not take effect`))
+    assert.match(m.measurementNote, /content size is 1024x768/)
+  }
+  // It still tried to restore: the original size was the one it never left.
+  assert.equal(result.restored.ok, true)
+  assert.deepEqual(readContentSize(win), { wCss: 1024, hCss: 768 })
+})
+
+t('a host that clamps the window to the screen work area cannot produce a measured case', async () => {
+  const win = mockWindow({ clamp: { wCss: 1280, hCss: 720 } })
+  const clock = fakeClock(600)
+  const result = await measureAllCases({
+    window: win, measure: measureFromWindow(win), env: { SMARTSSH_MEASURE: '1' },
+    timeoutMs: 1200, pollMs: 100, now: clock.now, delay: clock.delay, ...offline,
+  })
+  // 683x512 and 911x512 fit; 900-high-split is clamped to 1280x720 and must stay declared.
+  assert.deepEqual(result.measurements.map(m => m.measured), [true, true, false])
+  const split = result.measurements[2]
+  assert.equal(split.window.wCss, 1280)
+  assert.equal(split.window.hCss, 900) // declared geometry, not the clamped window
+  assert.match(split.measurementNote, /did not take effect: the content size is 1280x720/)
+})
+
+t('a renderer seeing a different window is not measured, even after a successful resize', async () => {
+  const win = mockWindow()
+  // Layout has not settled: the renderer still reports the previous geometry.
+  const measure = measureFromWindow(win, { override: () => ({
+    measuredViewport: { wCss: 1280, hCss: 900, devicePixelRatio: 1.25, rows: 24, cols: 78, heightPx: 432, cellHeightPx: 18 },
+  }) })
+  const result = await measureAllCases({ window: win, measure, env: { SMARTSSH_MEASURE: '1' }, ...offline })
+  assert.deepEqual(result.measurements.map(m => m.measured), [false, false, true])
+  assert.match(result.measurements[0].measurementNote, /runtime window 1280x900 is not case 683x512/)
+  assert.match(result.measurements[1].measurementNote, /runtime window 1280x900 is not case 911x512/)
+  assert.equal(result.measurements[2].measured, true)
+})
+
+t('a reading that throws is a reason, not a fabricated measurement, and the sweep still restores the window', async () => {
+  const win = mockWindow()
+  const measure = async (caseId) => {
+    if (caseId === '911x512') throw new Error('renderer went away')
+    const [wCss, hCss] = win.getContentSize()
+    return { measuredViewport: { wCss, hCss, devicePixelRatio: 2, rows: 24, cols: 78, heightPx: 432, cellHeightPx: 18 } }
+  }
+  const result = await measureAllCases({ window: win, measure, env: { SMARTSSH_MEASURE: '1' }, ...offline })
+  assert.deepEqual(result.measurements.map(m => m.measured), [true, false, true])
+  assert.match(result.measurements[1].measurementNote, /reading the runtime viewport of 911x512 failed: renderer went away/)
+  assert.equal(result.restored.ok, true)
+  assert.deepEqual(readContentSize(win), { wCss: 683, hCss: 512 })
+})
+
+t('a missing measurement hook is declared with its own reason instead of borrowing a verdict', async () => {
+  const win = mockWindow()
+  const result = await measureAllCases({ window: win, env: { SMARTSSH_MEASURE: '1' }, ...offline })
+  assert.deepEqual(result.measurements.map(m => m.measured), [false, false, false])
+  for (const m of result.measurements) {
+    assert.match(m.measurementNote, /the host has no runtime measurement hook, so no viewport was read/)
+  }
+})
+
+t('a destroyed window is not resized and every case stays declared', async () => {
+  const win = mockWindow()
+  win.state.destroyed = true
+  const result = await measureAllCases({ window: win, measure: measureFromWindow(win), env: { SMARTSSH_MEASURE: '1' }, ...offline })
+  assert.deepEqual(win.state.calls, [])
+  assert.deepEqual(result.measurements.map(m => m.measured), [false, false, false])
+  assert.match(result.measurements[0].measurementNote, /the window is destroyed/)
+  assert.equal(result.restored.ok, false)
+  assert.match(result.restored.note, /destroyed/)
+})
+
+t('measurement mode off never touches the window and returns no measurements', async () => {
+  const win = mockWindow()
+  const result = await measureAllCases({ window: win, measure: measureFromWindow(win), env: {}, ...offline })
+  assert.equal(result.enabled, false)
+  assert.deepEqual(result.measurements, [])
+  assert.deepEqual(win.state.calls, [])
+})
+
+t('an invalid SMARTSSH_MEASURE_CASE resizes nothing and reports why', async () => {
+  const win = mockWindow()
+  const result = await measureAllCases({
+    window: win, measure: measureFromWindow(win),
+    env: { SMARTSSH_MEASURE: '1', SMARTSSH_MEASURE_CASE: 'nope' }, ...offline,
+  })
+  assert.equal(result.enabled, true)
+  assert.deepEqual(result.measurements, [])
+  assert.match(result.note, /SMARTSSH_MEASURE_CASE must be one of/)
+  assert.deepEqual(win.state.calls, [])
+})
+
+t('the live armed state is required; it is never assumed', async () => {
+  await assert.rejects(
+    () => measureAllCases({ window: mockWindow(), measure: () => ({}), env: { SMARTSSH_MEASURE: '1' } }),
+    /requires the live armed state/,
+  )
+})
+
+t('the selection narrows the real sweep too: one case, one resize, one restore', async () => {
+  const win = mockWindow()
+  const result = await measureAllCases({
+    window: win, measure: measureFromWindow(win),
+    env: { SMARTSSH_MEASURE: '1', SMARTSSH_MEASURE_CASE: '900-high-split' }, ...offline,
+  })
+  assert.deepEqual(result.measurements.map(m => [m.case, m.measured]), [['900-high-split', true]])
+  assert.deepEqual(win.state.calls, [[1280, 900], [683, 512]])
+})
+
+t('resizeWindowTo reports the window it actually got, not the window it asked for', async () => {
+  const win = mockWindow()
+  const ok = await resizeWindowTo(win, { caseId: '911x512', wCss: 911, hCss: 512 })
+  assert.deepEqual(ok, { ok: true, code: 'resized', actual: { wCss: 911, hCss: 512 }, note: '' })
+  assert.deepEqual(readContentSize(win), { wCss: 911, hCss: 512 })
+  const none = await resizeWindowTo(null, { wCss: 911, hCss: 512 })
+  assert.equal(none.ok, false)
+  assert.equal(none.code, 'unsupported')
+  assert.match(none.note, /no window was supplied/)
+})
+
+t('sweepWindowCases restores the original size even when the stop hook throws', async () => {
+  const win = mockWindow({ initial: { wCss: 800, hCss: 600 } })
+  await assert.rejects(
+    () => sweepWindowCases({
+      window: win,
+      cases: [{ caseId: '683x512', wCss: 683, hCss: 512 }],
+      onStop: () => { throw new Error('capture exploded') },
+    }),
+    /capture exploded/,
+  )
+  assert.deepEqual(readContentSize(win), { wCss: 800, hCss: 600 })
+})
+
+t('the three measured cases pass the unchanged judge with live measurements: 3/3', async () => {
+  const win = mockWindow()
+  const result = await measureAllCases({ window: win, measure: measureFromWindow(win), env: { SMARTSSH_MEASURE: '1' }, ...offline })
+  const document = writeMetrics({ build, cases: result.measurements.map(decorate) })
+  const run = runJudge(document)
+  assert.equal(run.status, 0, run.stdout + run.stderr)
+  assert.match(run.stdout, /live measurements: 3\/3/)
+  assert.match(run.stdout, /0 fail/)
+  assert.doesNotMatch(run.stdout, /no live measurement/)
+  assert.doesNotMatch(run.stdout, /JUDGE FAIL/)
+})
+
+t('a fully fallen-back sweep still fails the unchanged judge: no fabricated 3/3', async () => {
+  // The judge threshold is not lowered for the new sweep path: if every resize fell back, the file
+  // is a declared-only document and metrics-check exits 2 naming the missing live measurement.
+  const win = mockWindow({ resizeCapable: false })
+  const result = await measureAllCases({ window: win, measure: measureFromWindow(win), env: { SMARTSSH_MEASURE: '1' }, ...offline })
+  const document = writeMetrics({ build, cases: result.measurements.map(decorate) })
+  const run = runJudge(document)
+  assert.equal(run.status, 2, run.stdout + run.stderr)
+  assert.match(run.stdout, /live measurements: 0\/3/)
+  assert.match(run.stdout, /no live measurement/)
+  assert.match(run.stdout, /JUDGE FAIL: at least one case is a live measurement \(measured:true\)/)
+})
+
+t('the sweep drives the real writer to 3/3 on disk, and stop() keeps it', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'smartssh-live-measure-3of3-sweep-'))
+  try {
+    const file = join(dir, 'data', 'metrics.json')
+    const win = mockWindow()
+    const svc = createProposalService({
+      // What the app does in the renderer: no proposal, no token, just the live window.
+      buffer: () => ({
+        rows: 1, cols: 80, cursorX: 3, baseY: 0, viewportY: 0,
+        altScreen: false, selection: false,
+        getLine: () => ({ translateToString: () => 'tok' }),
+      }),
+      intervalMs: 0,
+      schedule: false,
+      metrics: true,
+      metricsPath: file,
+      build,
+      // measureSmartSSHCase in the app: report the window this renderer is actually in.
+      measurement: () => {
+        const [wCss, hCss] = win.getContentSize()
+        return { measuredViewport: { wCss, hCss, devicePixelRatio: 1.25, rows: 24, cols: 78, heightPx: 432, cellHeightPx: 18 } }
+      },
+    })
+
+    svc.tick()
+    // The window opens at the default case geometry, so that one case is already real evidence.
+    assert.equal(countLive(parseMetrics(readFileSync(file, 'utf8')).metrics), 1)
+
+    // The main process now moves the window through the three cases; the writer keeps ticking.
+    const plan = measurementPlan({ SMARTSSH_MEASURE: '1' })
+    const sweep = await sweepWindowCases({
+      window: win,
+      cases: plan.cases,
+      onStop: () => { svc.tick() },
+    })
+    assert.deepEqual(sweep.stops.map(s => s.resized), [true, true, true])
+
+    // Back at the original geometry the writer still reports all three: evidence is not a cache.
+    svc.tick()
+    const live = parseMetrics(readFileSync(file, 'utf8')).metrics
+    assert.equal(countLive(live), 3)
+    assert.deepEqual(live.cases.map(c => [c.case, c.measured, c.dprSource]), [
+      ['683x512', true, 'runtime'],
+      ['911x512', true, 'runtime'],
+      ['900-high-split', true, 'runtime'],
+    ])
+    for (const c of live.cases) {
+      assert.deepEqual(c.window, { wCss: CASE_SPEC[c.case].window.wCss, hCss: CASE_SPEC[c.case].window.hCss, dpr: 1.25 })
+    }
+
+    svc.stop()
+    const afterStop = parseMetrics(readFileSync(file, 'utf8')).metrics
+    assert.equal(countLive(afterStop), 3)
+
+    // The shipped judge, on the file the sweep produced, exactly as CI runs it.
+    const judge = spawnSync(process.execPath, [check, '--metrics', file, '--exe-sha', build.sha256], { encoding: 'utf8' })
+    assert.equal(judge.status, 0, judge.stdout + judge.stderr)
+    assert.match(judge.stdout, /live measurements: 3\/3/)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+// The single runner: every assertion above has run by the time the exit code is decided.
+for (const [name, fn] of tests) {
+  try {
+    await fn()
+    console.log('PASS  ' + name)
+  } catch (error) {
+    fails++
+    console.error('FAIL  ' + name, error)
+  }
+}
+
+process.exitCode = fails ? 1 : 0

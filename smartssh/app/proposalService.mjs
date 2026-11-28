@@ -136,6 +136,12 @@ export function buildMeasurement (caseId, reading = {}) {
   const verdict = verdictForViewport(caseId, reading.measuredViewport)
   const measured = verdict.ok
   const devicePixelRatio = measured ? measuredViewport.devicePixelRatio : spec.window.dpr
+  // A caller that knows *why* there is no runtime viewport (the window could not be resized, the
+  // reading threw) supplies the reason; it leads the note and the verdict is kept after it. The
+  // verdict alone is never dropped, and an explicit note can never turn a fallback into measured.
+  const explicitNote = !measured && isStr(reading.measurementNote) && reading.measurementNote.trim()
+    ? reading.measurementNote.trim()
+    : null
   return {
     case: caseId,
     measured,
@@ -156,7 +162,9 @@ export function buildMeasurement (caseId, reading = {}) {
     panes: reading.panes ?? spec.panes,
     trustVisible: { where: reading.trustWhere ?? spec.trustWhere, armed, gateReason: reading.gateReason ?? '' },
     ...(!measured && {
-      measurementNote: verdict.note + (reading.measured === true ? '; measured:true alone is not a measurement' : ''),
+      measurementNote: [explicitNote, verdict.note, reading.measured === true ? 'measured:true alone is not a measurement' : '']
+        .filter(Boolean)
+        .join('; '),
     }),
   }
 }

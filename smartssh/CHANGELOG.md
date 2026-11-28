@@ -5,6 +5,22 @@
 
 ## [未發佈]
 
+### 三個 case 全部真量測（resize sweep）
+- 量測模式再唔係「一個 app 啟動只度到一個 case」：第一個終端分頁開始捕捉之後，main process 用
+  `BrowserWindow.setContentSize` 依次把視窗 resize 去 `683x512`、`911x512`、`900-high-split`，
+  每個幾何停留等 xterm 重排＋renderer 捕捉，量完回復原本尺寸。一次啟動可以 `live measurements: 3/3`。
+  renderer 只交佢真正見到嘅 viewport，寫入與否仍然由 writer 判（≤2px 才算該 case）—
+  `smartssh/app/measureWindow.mjs`（`measurementPlan()` / `resizeWindowTo()` / `sweepWindowCases()` /
+  `measureAllCases()`）、`app/lib/window.ts`、`tabby-core/src/api/hostApp.ts`、
+  `tabby-electron/src/services/hostApp.service.ts`、`tabby-terminal/src/api/baseTerminalTab.component.ts`
+- 誠實 fallback：resize 唔支援（headless）、setContentSize 拋錯、視窗已毀、或被螢幕工作區夾住而
+  達不到 case 幾何時，該 case 保持 `measured:false` / `declared:true` / `dprSource:"CASE_SPEC"`，
+  `measurementNote` 用真實原因開頭（例如 `window resize to 1280x900 did not take effect: the content
+  size is 1280x720 ...`）再駁 writer 的 verdict，冇得再用宣告值冒充實測。
+- judge 完全冇放寬：三個 case 全部 fallback 嘅檔仍然 `exit 2` 並印 `no live measurement`。
+- 契約測試：mock window 驅動三個 case（真 resize､±2px 邊界､clamp､headless 忽略 request､renderer
+  讀到第二個尺寸､讀數拋錯､destroyed､原尺寸回復､3/3 判檔 PASS､全 fallback 判檔 FAIL）—
+  `smartssh/verify/live-measure-3of3.test.mjs`
 ### 判官收緊：armed=true 唔可以配 token_empty / token_untrusted（判官規則集 2）
 - 覆核 `t_5382f8b9` 時發現：`armed=true` + `trustVisible.gateReason='token_empty'` 嘅 metrics
   檔仍然 exit 0、`56 pass / 0 fail / 1 skipped` —— `judgeMetrics()` 對 armed 嘅唯一檢查係

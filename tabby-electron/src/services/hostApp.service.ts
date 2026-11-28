@@ -58,6 +58,10 @@ export class ElectronHostAppService extends HostAppService {
         this.electron.ipcRenderer.send('app:new-window')
     }
 
+    requestMeasurementSweep (): void {
+        this.electron.ipcRenderer.send('smartssh-measure-sweep')
+    }
+
     async saveConfig (data: string): Promise<void> {
         await this.electron.ipcRenderer.invoke('app:save-config', data)
     }
