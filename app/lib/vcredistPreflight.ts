@@ -5,10 +5,15 @@
 //   (Windows error 126)  ->  renderer throws NullInjectorError: No provider for HostAppService
 //   ->  no main window, ever, and nothing on screen said why.
 //
-// The decision itself lives in smartssh/app/vcredist.mjs (unit-tested off-Windows); this file only
-// does what a unit test cannot: probe the real filesystem, show a real dialog, and (optionally) run
-// an installer the user put next to the exe. It runs before any window exists, so a missing runtime
-// can never present as a splash that never advances again.
+// This file is a *translation layer* and nothing else. The decision (which DLLs, what the dialog says,
+// what each button does, when to give up) lives in smartssh/app/vcredistStartup.mjs, which has no
+// `electron` import and is therefore asserted off-Windows by vcredistStartup.test.mjs. Everything that
+// genuinely needs a real machine — the filesystem probe, the native dialog, spawning the installer the
+// user supplied — is injected here. Keeping the loop out of this file is what makes "the Retry button
+// re-probes" and "Quit exits 3" provable instead of merely asserted in prose.
+//
+// It runs before any window exists, so a missing runtime can never present as a splash that never
+// advances again.
 
 import { app, dialog, shell } from 'electron'
 import { spawn } from 'child_process'
@@ -18,13 +23,13 @@ import {
     checkRuntime,
     findRedistInstaller,
     isWindowsPlatform,
-    RUNTIME_TITLE_EN,
-    RUNTIME_TITLE_ZH,
-    REDIST_URL,
     type RuntimeCheck,
 } from '../../smartssh/app/vcredist.mjs'
-
-const PRODUCT = 'Smart SSH'
+import {
+    resolveMissingRuntime,
+    type DialogPlan,
+    type StartupOutcome,
+} from '../../smartssh/app/vcredistStartup.mjs'
 
 /**
  * Acceptance-only seam: force the "runtime missing" verdict so the dialog path can be proven on a
@@ -59,7 +64,10 @@ function probe (): RuntimeCheck {
 }
 
 /**
- * Probe once, at main-process start-up (see app/lib/index.ts). Non-Windows runs are a no-op.
+ * Probe once and look for a drop-in installer. Used both for the start-up verdict and, by the shared
+ * loop, for every re-probe — so a user who drops `vc_redist.x64.exe` next to the exe while the dialog
+ * is open gets the Install button on the next round instead of having to restart the app.
+ *
  * Never throws: a preflight that itself crashes the app would be the same bug with a new stack.
  */
 export function runRuntimePreflight (): RuntimePreflight {
@@ -107,6 +115,23 @@ function runInstaller (installerPath: string): Promise<number | null> {
 }
 
 /**
+ * The native half of the dialog. The plan (title, message, detail, button labels and their order,
+ * default and cancel ids) is built by the tested module; this only hands it to Electron.
+ */
+function showRuntimeDialog (plan: DialogPlan): number {
+    return dialog.showMessageBoxSync({
+        type: 'error',
+        title: plan.title,
+        message: plan.message,
+        detail: plan.detail,
+        buttons: plan.buttons,
+        defaultId: plan.defaultId,
+        cancelId: plan.cancelId,
+        noLink: true,
+    })
+}
+
+/**
  * Show the readable error and let the user fix it without leaving the app.
  *
  * Returns 'continue' only when a re-probe found the runtime (the caller then starts normally);
@@ -114,63 +139,24 @@ function runInstaller (installerPath: string): Promise<number | null> {
  * exactly the silent splash this dialog replaces.
  */
 export async function presentMissingRuntime (first: RuntimePreflight): Promise<'continue' | 'exit'> {
-    let current = first
+    const outcome: StartupOutcome = await resolveMissingRuntime({
+        first,
+        probe: runRuntimePreflight,
+        showDialog: showRuntimeDialog,
+        openExternal: (url: string) => shell.openExternal(url),
+        runInstaller: (installerPath: string | null) => (
+            installerPath === null ? Promise.resolve(null) : runInstaller(installerPath)
+        ),
+        log: (line: string) => console.log(line),
+    })
 
-    for (;;) {
-        const withInstaller = current.installerPath !== null
-        const buttons: string[] = []
-        if (withInstaller) buttons.push('安裝本機的 vc_redist.x64.exe（Install）')
-        buttons.push('開啟下載頁面（Open download page）')
-        buttons.push('已安裝，重試（Retry）')
-        buttons.push('結束（Quit）')
+    if (outcome.action === 'continue') return 'continue'
 
-        const installId = withInstaller ? 0 : -1
-        const downloadId = withInstaller ? 1 : 0
-        const retryId = withInstaller ? 2 : 1
-        const quitId = buttons.length - 1
-
-        let choice: number
-        try {
-            choice = dialog.showMessageBoxSync({
-                type: 'error',
-                title: `${PRODUCT} · ${RUNTIME_TITLE_ZH}`,
-                message: `${PRODUCT} 無法啟動：${RUNTIME_TITLE_ZH}\n${PRODUCT} cannot start: ${RUNTIME_TITLE_EN}`,
-                detail: current.message,
-                buttons,
-                defaultId: withInstaller ? installId : downloadId,
-                cancelId: quitId,
-                noLink: true,
-            })
-        } catch (err) {
-            // No display / dialog unavailable: at least leave the reason in the log and the exit code.
-            console.error('[smartssh] could not show the runtime dialog:', err)
-            console.error(current.message)
-            return 'exit'
-        }
-
-        if (choice === quitId) return 'exit'
-
-        if (choice === installId) {
-            const code = await runInstaller(current.installerPath as string)
-            console.log('[smartssh] vc_redist installer exit code:', code)
-        } else if (choice === downloadId) {
-            try {
-                await shell.openExternal(REDIST_URL)
-            } catch (err) {
-                console.error('[smartssh] could not open the download page:', err)
-            }
-            // Fall through to the retry prompt below instead of silently returning to a dead splash.
-            current = { ...probe(), installerPath: current.installerPath }
-            if (current.ok) return 'continue'
-            continue
-        } else if (choice === retryId) {
-            current = { ...probe(), installerPath: current.installerPath }
-            if (current.ok) return 'continue'
-        } else {
-            // Window closed by the user.
-            return 'exit'
-        }
-    }
+    console.error(
+        `[smartssh] refusing to start without the VC++ 2015-2022 x64 runtime ` +
+        `(exit ${outcome.exitCode}, reason=${outcome.reason}, dialogs=${outcome.attempts})`,
+    )
+    return 'exit'
 }
 
 export function isApplicable (result: RuntimePreflight): boolean {
