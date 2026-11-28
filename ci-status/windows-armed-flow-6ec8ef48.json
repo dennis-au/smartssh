@@ -3,6 +3,7 @@
   "task": "t_eb63a8c0",
   "verdict": "PASS",
   "generatedAt": "2026-11-28T15:24:28Z",
+  "host": "VM 210 (win-accept), interactive session 1",
   "exe": {
     "path": "C:\\work\\armed\\exe2\\smartssh-1.0.249-portable-x64.exe",
     "sha256": "6EC8EF48A5D17FE215976E4CD415A4C1896B68A9A495A83AC544CB812F2D7F0C",
@@ -13,28 +14,31 @@
       "commit": "ba9b029",
       "builtAt": "2026-11-28T14:53:48Z"
     },
+    "buildinfoSource": "resources/extras/smartssh-buildinfo.json carved out of the portable exe (7z payload) and placed next to the exe, the layout the packaged app reads",
     "authenticode": "NotSigned",
-    "source": "GitHub Actions run 41 (push of tag v1.0.249, commit ba9b029)"
+    "source": "GitHub Actions run 41 = push of tag v1.0.249 at commit ba9b029; downloaded draft-release asset, sha256 matches ci-status/41.json"
   },
   "relay": {
     "real": true,
-    "contract": "smartssh/relay/server.mjs (v2, contract v56) on loopback 127.0.0.1",
+    "contract": "smartssh/relay/server.mjs (v2, contract v56), loopback 127.0.0.1:8791",
     "tab_id": "7c22bec2-efd0-4544-a71d-0c7ef086d678",
     "host": "local",
     "rounds": [
       {
-        "request": "round1",
+        "attempt": 1,
+        "request_id": "a4cd7df8-dd22-4fa7-b501-5b03a65d66fe",
         "trusted": false,
         "samples": 1
       },
       {
-        "request": "round2",
-        "trusted": null,
-        "samples": null
+        "attempt": 2,
+        "request_id": "e4888e7a-5a9f-4598-a5fc-82986f6f321c",
+        "trusted": true,
+        "samples": 2
       }
     ],
     "proposalId": "da71267f-fb30-47d8-9bf5-05b302eb4219",
-    "note": "The learned prompt token and the relay bearer token are never recorded; only {trusted, samples} and request ids."
+    "note": "The learned prompt token and the relay bearer token are never recorded; only {trusted, samples} and request ids are."
   },
   "metrics": {
     "file": "ci-status/windows-metrics-armed-6ec8ef48.json",
@@ -121,8 +125,13 @@
       }
     ]
   },
+  "gateTimeline": {
+    "afterArmingPush": "settling/no_prompt_line until the next prompt render",
+    "afterNextPromptRender": "clean (all three cases recorded clean from then on)",
+    "note": "Fail-closed, not fail-open: the settler waits for a prompt line drawn after the last feed."
+  },
   "gate": {
-    "judge": "node smartssh/core/metrics-check.mjs --metrics ci-status/windows-metrics-armed-6ec8ef48.json --exe-sha 6EC8EF48... --buildinfo <exe payload>",
+    "judge": "node smartssh/core/metrics-check.mjs --metrics <file> --exe-sha 6EC8EF48... --buildinfo <exe payload>",
     "judgeExit": 0,
     "judgeSummary": "51 pass / 0 fail / 0 skipped"
   },
@@ -135,9 +144,9 @@
     "armedVisibleWithStatusbarHidden": "683x512 armed=true (where=tab); 911x512 armed=true (where=tab); 900-high-split armed=true (where=statusbar)"
   },
   "observations": [
-    "Two agreeing prompt samples are required: round 1 produced trusted=false samples=1, round 2 trusted=true samples=2; the app applies only the relay echo.",
-    "The armed state was reached without any CDP injection: the live DOM chip carried data-smartssh-armed=\"true\" and the text 唯讀自動 · 已武裝 while the statusbar was hidden.",
-    "After the arming push the gate briefly reported settling/no_prompt_line (the settler waits for a prompt line rendered after the last feed); it reached clean on the next prompt render, which is the state recorded in the metrics.",
-    "A relay proposal delivered through GET /v1/inbox/:tab_id mounted the bar (bar.mounted=true, bar.state=proposed) without any UI scripting."
+    "Two agreeing prompt samples arm the session: round 1 => trusted=false samples=1, round 2 => trusted=true samples=2; the app applies only the relay echo through setSmartSSHProposalToken().",
+    "No CDP injection was needed: the live DOM chip carried data-smartssh-armed=\"true\" and the text 唯讀自動 · 已武裝 while the statusbar was hidden (rect inside the 683x512 window).",
+    "A relay proposal delivered through GET /v1/inbox/:tab_id mounted the bar (bar.mounted=true, bar.state=proposed) with no UI scripting.",
+    "All three metric cases recorded armed=true, trust=propose, gateReason=clean; the 683x512 case is a live measurement (measured=true, dprSource=runtime)."
   ]
 }
