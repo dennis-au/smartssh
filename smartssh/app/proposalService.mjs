@@ -1,4 +1,4 @@
-// contract: v53
+// contract: v57
 // proposalService.mjs — the single producer of bar state.
 //
 // The bar's template only renders what `barModel()` allows, but until now nothing ever produced a
@@ -256,6 +256,10 @@ export function createProposalService (options = {}) {
   let exitCode = null
   let proposedAt = 0
   let lastGate = { gate: GATE.DIRTY, reason: 'prompt_dirty' }
+  // Whether the command the bar is showing was actually fed to the pty. `settling` is entered both
+  // while waiting for the terminal to be free (a queued proposal, nothing fed) and after a dispatch
+  // (the command is running), and the two must leave `settling` for different states (t_6f9ae800).
+  let dispatched = false
   let lastDigest = null
   let published = null
   let timer = null
@@ -417,12 +421,13 @@ export function createProposalService (options = {}) {
 
   // ---------------------------------------------------------------- state moves
   function enter (next, extra = {}) {
-    if (next === 'hidden') { state = null; proposal = null; emit(); return }
+    if (next === 'hidden') { state = null; proposal = null; dispatched = false; emit(); return }
     if (!STATES.includes(next)) throw new Error(`unknown state: ${next}`)
     if (!mayEnter(next, { autoRun, gate: lastGate, risk: riskOf() })) {
       throw new Error(`entry to ${next} refused by mayEnter`)
     }
     state = next
+    if (next === 'executing') dispatched = true
     if (extra.cause !== undefined) cause = extra.cause
     if (extra.exitCode !== undefined) exitCode = extra.exitCode
     if (LIVE_STATES.includes(next)) cause = ''
@@ -448,6 +453,7 @@ export function createProposalService (options = {}) {
   function startProposal () {
     proposal = pending
     pending = null
+    dispatched = false
     enter(stateFor('proposal'))
   }
 
@@ -512,6 +518,12 @@ export function createProposalService (options = {}) {
       settler.onOutput(t, { promptLine: raw.gate === GATE.CLEAN })
     }
     lastDigest = digest
+    // The prompt-line observation is not the same fact as "the screen changed" (t_6f9ae800). An
+    // untrusted token becoming trusted goes dirty -> clean with no pixel moving, and a digest-only
+    // observer then never records the prompt: the gate reads `clean` while the settler sits in
+    // `settling/no_prompt_line` for ever. Every clean tick proves the prompt line; notePrompt()
+    // does not touch the quiet window, and gate (a) stays digest-driven.
+    if (raw.gate === GATE.CLEAN) settler.notePrompt(t)
     lastGate = settler.evaluate(t, raw)
 
     // Arming is checked before anything else: a lost token invalidates every live state.
@@ -533,6 +545,15 @@ export function createProposalService (options = {}) {
         break
       case 'executing':
       case 'settling': {
+        // t_6f9ae800: `settling` has two owners. Waiting for the terminal to be free ends in the
+        // proposal starting; only a command that was actually fed ends in `exited`. The old code
+        // sent both to `exited`, which dropped the queued proposal and reported a run that never
+        // happened (state=exited, exitCode=null, command='').
+        if (lastGate.gate === GATE.CLEAN && state === 'settling' && !dispatched) {
+          if (pending) startProposal()
+          else enter('hidden')
+          break
+        }
         const next = lastGate.gate === GATE.CLEAN
           ? stateFor('exit')
           : (lastGate.gate === GATE.SETTLING && state === 'executing' ? stateFor('settle') : null)
