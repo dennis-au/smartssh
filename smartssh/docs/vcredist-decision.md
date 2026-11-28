@@ -107,7 +107,7 @@ README「系統需求」章節寫明上述行為與下載連結（使用者可�
 | 清單與 app 共用同一份清單 | `node smartssh/verify/vcredist-preflight.test.mjs` | PS 內再無硬編清單／標題／URL；有 PowerShell 的機器上真跑：空目錄 → exit 3、有 DLL → exit 1、**改契約多一個 DLL → 報新 DLL**、壞契約 → exit 4 |
 | 全部 | `node smartssh/verify/test-all.mjs` | exit 0 |
 
-## 驗證（VM 210 實機）
+## 驗證（VM 210 實機，2026-11-28 重跑）
 
 | 檢查 | 怎麼做 | 結果 |
 | --- | --- | --- |
@@ -115,8 +115,12 @@ README「系統需求」章節寫明上述行為與下載連結（使用者可�
 | 清單：有 runtime | 同上，`-RuntimeDirs <放住兩個 DLL 的資料夾>` | preflight `PASS vc++-runtime`，之後照常走到 exe 檢查（故意指向不存在的 exe，所以 exit 1） |
 | 清單：契約被改 | `-ContractScript <多一個 DLL 的契約> -RuntimeDirs <空資料夾>` | **exit 3**，且報的是契約新增的 DLL 名（證明真的讀契約，不是自己有一份） |
 | 清單：契約壞 | `-ContractScript <exit 5 的腳本>` | **exit 4**，訊息 `vc++-runtime-contract`，沒有假裝 runtime 缺失 |
-| App：缺 runtime | Electron 43 main bundle + `SMARTSSH_SIMULATE_MISSING_VCRUNTIME=1` | 只建立一個 `#32770` 對話框，標題「Smart SSH · 需要 Microsoft Visual C++ 2015–2022 x64 Redistributable」，**冇主視窗**；關閉後**exit code 3** |
-| App：對照組 | 同上但唔設該變數 | 冇出現 runtime 對話框，出現主視窗（`Chrome_WidgetWin_1` / `Tabby`） |
+| App：缺 runtime | `smartssh/verify/vcredist-dialog-proof.ps1 -Electron <electron.exe> -AppDir <app> -Simulate`（Electron 43 + webpack main bundle，`SMARTSSH_SIMULATE_MISSING_VCRUNTIME=1`） | 只有一個 `#32770`，標題「Smart SSH · 需要 Microsoft Visual C++ 2015–2022 x64 Redistributable」，**冇 `Chrome_WidgetWin_1`**；`WM_CLOSE` 後 **exit code 3**（`VERDICT=PASS`） |
+| App：對照組 | 同上但唔加 `-Simulate` | 冇 `#32770`，出現 `Chrome_WidgetWin_1` 應用視窗（`VERDICT=PASS main window created, no runtime dialog`） |
+
+`vcredist-dialog-proof.ps1` 係可以重跑的：它自己啟動 Electron、列舉該 pid 的視窗、斷言 class／標題、
+關窗讀 exit code。兩個踩過的坑寫在它檔頭（`GetWindowTextW` 要 `CharSet=Unicode`；應用視窗是
+`Chrome_WidgetWin_1`，唔係任何 `Chrome_WidgetWin_*`）。
 
 用模擬開關而唔係改 System32 的 DLL：刪／改名系統 DLL 會令同一部機的 sshd、node 一齊壞，而且驗證唔需要
 真刪。開關只會**強制失敗**，不可能令檢查通過。
