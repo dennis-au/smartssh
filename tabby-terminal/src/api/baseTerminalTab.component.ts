@@ -20,6 +20,7 @@ import { isMeasureEnabled } from '../../../smartssh/app/metricsPath.mjs'
 import { createRelayBridgeFromEnv } from '../../../smartssh/app/relayBridge.mjs'
 import { createRelayWork } from '../../../smartssh/app/relayWork.mjs'
 import { promptSample } from '../../../smartssh/core/promptSample.mjs'
+import { trustChip } from '../../../smartssh/core/trustChip.mjs'
 
 
 const INACTIVE_TAB_UNLOAD_DELAY = 1000 * 30
@@ -90,6 +91,14 @@ export class BaseTerminalTabComponent<P extends BaseTerminalProfile> extends Bas
 
     /** Mirrors the live trust level for the tab chip. Armed = the relay verified the prompt token. */
     smartsshArmed = false
+    /**
+     * The chip's trust claim, always the level the proposal service reports (never a literal).
+     * The old template hard-wrote an auto-run trust level and its 「唯讀自動 · 已武裝」 text, which
+     * claimed auto-run while the app only ever reaches trust `propose` (t_fc6c07a7).
+     */
+    smartsshTrust = 'off'
+    /** Chip text derived from the same live level by trustChip(). */
+    smartsshTrustLabel = trustChip({ armed: false }).label
     /** Relay work loop: the only inbound channel this tab has (context requests + proposals). */
     private smartsshRelayWork: any = null
     /** A line was submitted since the last prompt sample: samples are only taken right after Enter. */
@@ -567,7 +576,7 @@ export class BaseTerminalTabComponent<P extends BaseTerminalProfile> extends Bas
         this.smartsshProposalUnsubscribe = this.smartsshProposalService.subscribe((model: any) => {
             this.zone.run(() => {
                 this.smartsshProposal = model
-                this.smartsshArmed = this.smartsshProposalService?.armed() === true
+                this.syncSmartSSHChip()
             })
         })
         // Relay transport for the same model events. A missing SMARTSSH_RELAY_URL/RELAY_TOKEN, or
@@ -605,7 +614,7 @@ export class BaseTerminalTabComponent<P extends BaseTerminalProfile> extends Bas
                     onEvent: (event: any) => {
                         if (event?.type === 'prompt' || event?.type === 'push') {
                             this.zone.run(() => {
-                                this.smartsshArmed = this.smartsshProposalService?.armed() === true
+                                this.syncSmartSSHChip()
                             })
                         }
                     },
@@ -615,6 +624,26 @@ export class BaseTerminalTabComponent<P extends BaseTerminalProfile> extends Bas
         } catch (error) {
             this.logger.warn('SmartSSH relay work failed to start', error)
         }
+    }
+
+    /**
+     * One writer for the chip's three fields (armed attribute, trust attribute, text). The values
+     * come from the service's own live pair — armed() and trust() — so the chip cannot claim a
+     * trust level the app does not have. A pair trustChip() refuses fails closed to the off chip.
+     */
+    private syncSmartSSHChip (): void {
+        let chip = trustChip({ armed: false })
+        try {
+            chip = trustChip({
+                armed: this.smartsshProposalService?.armed() === true,
+                trust: this.smartsshProposalService?.trust(),
+            })
+        } catch (error) {
+            this.logger.warn('SmartSSH trust chip refused the live trust level', error)
+        }
+        this.smartsshArmed = chip.armedClass
+        this.smartsshTrust = chip.trust
+        this.smartsshTrustLabel = chip.label
     }
 
     /** The injectable buffer reader: a live view over this tab's xterm buffer. */
@@ -748,6 +777,9 @@ export class BaseTerminalTabComponent<P extends BaseTerminalProfile> extends Bas
         this.smartsshProposalTokenTrusted = trusted
         this.smartsshProposalService?.setToken({ token, tokenTrusted: trusted })
         this.smartsshProposalService?.tick()
+        // Arming can flip without the gate changing (untrusted -> trusted): the chip reads the
+        // service directly instead of waiting for the next published model.
+        this.syncSmartSSHChip()
     }
 
     /** Called by the SmartSSH relay with a command that is ready to be offered on the bar. */
@@ -786,7 +818,6 @@ export class BaseTerminalTabComponent<P extends BaseTerminalProfile> extends Bas
     protected stopSmartSSHProposal (): void {
         this.smartsshRelayWork?.stop()
         this.smartsshRelayWork = null
-        this.smartsshArmed = false
         this.smartsshFeedSinceSample = false
         this.smartsshRelayBridge?.stop()
         this.smartsshRelayBridge = null
@@ -795,6 +826,7 @@ export class BaseTerminalTabComponent<P extends BaseTerminalProfile> extends Bas
         this.smartsshProposalService?.stop()
         this.smartsshProposalService = null
         this.smartsshProposal = null
+        this.syncSmartSSHChip()
     }
 
     async buildContextMenu (): Promise<MenuItemOptions[]> {

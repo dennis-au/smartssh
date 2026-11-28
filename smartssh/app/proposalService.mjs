@@ -218,7 +218,8 @@ export function readBuildInfo (paths = buildInfoPaths(), deps = {}) {
  * @param {number} [options.quietMs]         settler quiet window
  * @param {number} [options.expireMs]        proposal TTL
  * @param {'on'|'off'} [options.autoRun]     default 'off' — never turned on here
- * @param {'off'|'watch'|'propose'|'readonly_auto'} [options.trust] label used in metrics
+ * @param {'off'|'watch'|'propose'|'readonly_auto'} [options.trust] live trust label read by metrics and the tab chip
+ *        (default: 'propose' when armed, 'watch' otherwise). The chip displays this, never a literal.
  * @param {boolean} [options.metrics]        default: SMARTSSH_MEASURE === '1'
  * @param {string} [options.metricsPath]     default: resolveMetricsPath() -> <exe dir>/data/metrics.json
  * @param {object} [options.build]           {version, sha256, commit}; default: buildinfo on disk
@@ -275,6 +276,14 @@ export function createProposalService (options = {}) {
     const t = getTokenState() ?? {}
     return t.tokenTrusted === true && typeof t.token === 'string' && t.token.trimEnd().length > 0
   }
+
+  /**
+   * The live trust level, derived exactly once. Metrics record it and the tab chip displays it,
+   * so the chip can never claim a level the evidence does not have (t_fc6c07a7: the chip hard-wrote
+   * `readonly_auto` while this function — and every metrics case — said `propose`).
+   * @returns {'off'|'watch'|'propose'|'readonly_auto'}
+   */
+  const trustLevel = () => options.trust ?? (armed() ? 'propose' : 'watch')
 
   function setToken (next = {}) {
     if (typeof next === 'string') next = { token: next, tokenTrusted: true }
@@ -624,7 +633,7 @@ export function createProposalService (options = {}) {
     if (!build) throw new Error('UI metrics need build identity: pass build, or ship resources/extras/smartssh-buildinfo.json next to the exe')
     const gate = last?.gate ?? lastGate
     const isArmed = armed()
-    const trust = options.trust ?? (isArmed ? 'propose' : 'watch')
+    const trust = trustLevel()
     const decorate = (measurement) => ({
       ...measurement,
       gate: gate.gate,
@@ -725,6 +734,7 @@ export function createProposalService (options = {}) {
     // token / arming
     setToken,
     armed,
+    trust: trustLevel,
     // proposal lifecycle
     propose,
     cancelPending,
