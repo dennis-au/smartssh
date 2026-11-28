@@ -242,6 +242,13 @@ if (-not $MetricsPath -or -not (Test-Path $MetricsPath)) {
     } else {
         Write-Host "PASS     UI metrics judged (see lines above)" -ForegroundColor Green
     }
+    $armedLine = Get-ArmedCoverageLine -Lines $judgeLines
+    if (-not $armedLine) {
+        Write-Host 'FAIL     armed coverage  the judge printed no "armed coverage: N/M cases armed (...)" line; a gate that cannot say whether the armed path was exercised is not a pass' -ForegroundColor Red
+        $script:fail++
+    } else {
+        Write-Host ('MEASURE  armed coverage  ' + $armedLine) -ForegroundColor Cyan
+    }
 }
 
 Write-Host ""

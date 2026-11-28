@@ -81,6 +81,24 @@ test('three cases round-trip and satisfy the judge', () => {
     rmSync(dir, { recursive: true, force: true })
   }
 })
+// Contract v54: waiver reasons are explicit; an omitted waiver keeps the original wire format.
+test('an omitted waiver leaves the JSON byte-identical', () => {
+  assert.equal(writeMetrics({ build, cases }), JSON.stringify({ schema: SCHEMA, build, cases }))
+})
+test('an explicit waiver is emitted between build and cases, preserving internal whitespace', () => {
+  const reason = 'fixture: no relay token\n\twas pushed'
+  assert.equal(writeMetrics({ build, cases, armedWaived: { reason } }),
+    JSON.stringify({ schema: SCHEMA, build, armedWaived: { reason }, cases }))
+  assert.deepEqual(JSON.parse(writeMetrics({ build, cases, armedWaived: { reason: ` ${reason} ` } })).armedWaived,
+    { reason })
+})
+test('an unexplained or non-object waiver is rejected', () => {
+  for (const armedWaived of [null, 'because', [], {}, { reason: ' \t ' }, { reason: 23 }]) {
+    assert.throws(() => writeMetrics({ build, cases, armedWaived }), {
+      message: 'armedWaived.reason must be a non-empty string: an unexplained waiver is not a waiver',
+    })
+  }
+})
 test('build identity is required before cases are validated', () => {
   for (const invalid of [undefined, { ...build, commit: '' }, { ...build, commit: 42 }]) {
     assert.throws(() => writeMetrics({ build: invalid, cases: [] }), { message: 'build.commit missing' })

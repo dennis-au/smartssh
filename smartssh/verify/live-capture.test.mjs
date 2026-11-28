@@ -19,6 +19,8 @@ import { CASE_IDS, countLive, judgeMetrics, parseMetrics } from '../core/metrics
 
 const check = fileURLToPath(new URL('../core/metrics-check.mjs', import.meta.url))
 const build = { version: 'test', commit: 'abcd123', sha256: 'c'.repeat(64) }
+// Contract v54: these fixtures test live capture without pushing a relay token.
+const armedWaived = 'fixture: no relay token is pushed, so the armed path is out of scope for this document'
 const narrowId = '683x512'
 const splitId = '900-high-split'
 // What CDP read from the live renderer during the failing acceptance run:
@@ -58,6 +60,7 @@ function tmp () {
 function read (file) {
   const parsed = parseMetrics(readFileSync(file, 'utf8'))
   assert.equal(parsed.error, undefined, `metrics.json invalid: ${parsed.error}`)
+  assert.deepEqual(parsed.metrics.armedWaived, { reason: armedWaived })
   return parsed.metrics
 }
 
@@ -72,6 +75,7 @@ t('no proposal, no token: real geometry is on disk before stop()', () => {
       metrics: true,
       metricsPath: file,
       build,
+      armedWaived,
       measurement: (id) => (id === narrowId ? { measuredViewport: liveNarrow } : {}),
     })
     for (let i = 0; i < 3; i++) svc.tick()
@@ -123,6 +127,7 @@ t('a torn-down component cannot rewrite measured:true back to declared', () => {
       metrics: true,
       metricsPath: file,
       build,
+      armedWaived,
       measurement: (id) => (degraded ? {} : (id === narrowId ? { measuredViewport: liveNarrow } : {})),
     })
     svc.tick()
@@ -163,6 +168,7 @@ t('the capture survives a resize and accumulates evidence instead of replacing i
       metrics: true,
       metricsPath: file,
       build,
+      armedWaived,
       measurement: (id) => { reads++; return id === caseId ? { measuredViewport: viewport[id] } : {} },
     })
     svc.tick()
@@ -197,7 +203,11 @@ t('capture runs every poll but disk is written only when the evidence changes or
       metrics: true,
       metricsPath: file,
       build,
-      writeFile: (_path, text) => { writes++; void text },
+      armedWaived,
+      writeFile: (_path, text) => {
+        assert.deepEqual(JSON.parse(text).armedWaived, { reason: armedWaived })
+        writes++
+      },
       measurement: (id) => (id === narrowId ? { measuredViewport: liveNarrow } : {}),
     })
     svc.tick()

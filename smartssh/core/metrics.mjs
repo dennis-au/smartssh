@@ -9,6 +9,7 @@
 //  - chrome is per-case (the statusbar disappears below 560px)
 //  - build identity must match the exe under test
 import { stripBom } from './buildinfo.mjs'
+import { judgeArmedCoverage } from './armedCoverage.mjs'
 
 export const SCHEMA = 1
 export const SHA256_RE = /^[0-9a-f]{64}$/i
@@ -84,9 +85,10 @@ export function countLive (m) {
 }
 
 /** @returns {Array<{name:string,status:'PASS'|'FAIL'|'SKIPPED',detail:string}>} */
-export function judgeMetrics (m, buildInfo) {
+export function judgeMetrics (m, buildInfo, options = {}) {
   const out = []
   const add = (name, ok, detail) => out.push({ name, status: ok ? 'PASS' : 'FAIL', detail: String(detail) })
+  out.push(judgeArmedCoverage(m, options.armedCapability ?? {}))
   // A typo in a case id used to skip every case and still exit 0 ("no data" read as "no problem").
   const matchedCases = CASE_IDS.filter(id => byName(m, id)).length
   add('at least one required case is present', matchedCases > 0, `matched ${matchedCases}/${CASE_IDS.length}`)

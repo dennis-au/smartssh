@@ -15,9 +15,9 @@ const metricsPath = join(dir, 'metrics.json')
 const build = { version: 'test', commit: 'abcd123', sha256: 'f'.repeat(64) }
 const liveId = '900-high-split'
 
-function flush (token, trust) {
+function flush (token, trust, armedWaived = '') {
   const svc = createProposalService({
-    build, token, trust, metrics: true, metricsPath, intervalMs: 0,
+    build, token, trust, armedWaived, metrics: true, metricsPath, intervalMs: 0,
     buffer: { rows: 1, cursorX: 3, getLine: () => ({ translateToString: () => 'tok' }) },
     // Only the case with a complete matching runtime viewport counts as live.
     measurement: id => id !== liveId ? {} : {
@@ -36,11 +36,15 @@ function assertLine (doc, name, status, expected = build) {
   assert.equal(result?.status, status, `${name}: ${result?.detail}`)
 }
 
-function runJudge (doc, ...args) {
-  writeFileSync(metricsPath, JSON.stringify(doc))
+function checkFile (...args) {
   const run = spawnSync(process.execPath, [check, '--metrics', metricsPath, ...args], { encoding: 'utf8' })
   assert.ifError(run.error)
   return run
+}
+
+function runJudge (doc, ...args) {
+  writeFileSync(metricsPath, JSON.stringify(doc))
+  return checkFile(...args)
 }
 
 try {
@@ -54,14 +58,27 @@ try {
     assert.deepEqual([c.measured, c.declared, c.devicePixelRatio, c.dprSource],
       [live, !live, live ? 1 : 1.5, live ? 'runtime' : 'CASE_SPEC'])
   }
+  // Contract v54: a per-case gate reason is not an armed-coverage waiver.
   const judged = judgeMetrics(doc, build)
-  assert.deepEqual(judged.filter(r => r.status !== 'PASS'), [])
+  assert.equal(Object.hasOwn(doc, 'armedWaived'), false)
+  assert.deepEqual(judged.filter(r => r.status !== 'PASS').map(r => [r.status, r.name]), [
+    ['FAIL', 'armed coverage is exercised (>=1 armed case or an explicit waiver)'],
+  ])
   assert.equal(countLive(doc), 1)
   assert.match(judged.find(r => r.name === 'live measurements are counted from measured:true only').detail, /1 live \/ 2 declared/)
-  const good = runJudge(doc, '--exe-sha', build.sha256)
+  const unwaived = checkFile('--exe-sha', build.sha256)
+  assert.equal(unwaived.status, 2, unwaived.stdout + unwaived.stderr)
+  assert.match(unwaived.stdout, /^armed coverage: 0\/3.*no armed case/m)
+  assert.match(unwaived.stdout, /^live measurements: 1\/3 \(measured:true only; declared cases excluded\)$/m)
+
+  const reason = 'fixture: no relay token is pushed, so the armed path is out of scope'
+  const waived = flush(undefined, undefined, reason)
+  assert.deepEqual(waived, { ...doc, armedWaived: { reason } })
+  const good = checkFile('--exe-sha', build.sha256)
   assert.equal(good.status, 0, good.stdout + good.stderr)
+  assert.ok(good.stdout.split(/\r?\n/).includes(`armed coverage: 0/3 cases armed (explicitly waived:${reason})`))
   assert.match(good.stdout, /^live measurements: 1\/3 \(measured:true only; declared cases excluded\)$/m)
-  console.log('PASS  one live window, two declared cases, no fabricated armed state')
+  console.log('PASS  one live window, two declared cases, no fabricated armed state; explicit waiver required')
 
   assert.equal(doc.build.sha256, build.sha256)
   const noSha = { ...build, sha256: '' }
@@ -76,9 +93,9 @@ try {
   const exe = join(dir, 'fixture.exe')
   assert.equal(runJudge(doc, '--exe', exe).status, 1)
   writeFileSync(exe, 'hello\n')
-  assert.equal(runJudge(doc, '--exe', exe).status, 2)
+  assert.equal(runJudge(waived, '--exe', exe).status, 2)
   const sha256 = '5891b5b522d5df086d0ff0b110fbd9d21bb4fc7163af34d08286a2e846f6be03'
-  const matchingExe = { ...doc, build: { ...build, sha256 } }
+  const matchingExe = { ...waived, build: { ...build, sha256 } }
   assert.equal(runJudge(matchingExe, '--exe', exe).status, 0)
   assert.equal(runJudge(matchingExe, '--exe', exe, '--exe-sha', build.sha256).status, 1)
   console.log('PASS  binary identity survives writing; absent, invalid and mismatched hashes fail')

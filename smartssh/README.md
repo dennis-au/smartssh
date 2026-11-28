@@ -99,6 +99,11 @@ SmartSSH 的 portable build 由 electron-builder 的 `portable` target 產生，
   `core/metrics.mjs` 的 `ARMED_GATE_REASONS` 定義，同 case 層的 `gateReason` 必須一致。
   判官規則集版號（`JUDGE_RULES`）會印在判檔輸出的第一行 `judge rules: N`，所以舊 transcript
   唔會被當成新規則下的證據。
+- **armed coverage 必須有交代**：判檔一律輸出一行
+  `armed coverage: N/M cases armed (...)`，且至少要有一個 armed case。若本次驗收刻意不涵蓋
+  armed 路徑，metrics 文件必須帶有 `armedWaived: { reason: "..." }`，判檔會顯示
+  `explicitly waived:<reason>`。若所有 case 都未 armed 且沒有豁免理由，判檔會以
+  `no armed case` 判定 FAIL。可在 app 端用 `SMARTSSH_ARMED_WAIVED_REASON` 設定理由。
 - 自行判檔：
 
   ```sh
