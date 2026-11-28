@@ -1,0 +1,249 @@
+{
+  "card": "t_0ee83d28",
+  "title": "Armed path on VM 210: does dispatch really execute?",
+  "status": "BLOCKED",
+  "blocker_kind": "no built artifact contains the approve -> dispatch wiring",
+  "generated_by": "product-tester, collect.py (every figure below came from a command run in this session)",
+  "tested_tip": {
+    "repo": "github.com/dennis-au/smartssh",
+    "ref": "origin/smartssh",
+    "sha": "22d60a032f4a7546beca9f3f81e2f6d0c89d75a8",
+    "worktree_head": "22d60a032f4a7546beca9f3f81e2f6d0c89d75a8",
+    "branch": "wt/armed-flow",
+    "head_equals_origin": true,
+    "latest_tags": [
+      "v1.0.249",
+      "v1.0.248",
+      "v1.0.247"
+    ]
+  },
+  "contracts": {
+    "1_linux_spec": {
+      "verdict": "PASS",
+      "command": "node --test smartssh/verify/armed-flow.test.mjs",
+      "result": {
+        "tests": 5,
+        "pass": 5,
+        "fail": 0,
+        "skipped": 0,
+        "exit": 0
+      }
+    },
+    "1b_approve_binding_spec": {
+      "verdict": "PASS",
+      "command": "node --test smartssh/verify/approve-binding.test.mjs",
+      "result": {
+        "tests": 10,
+        "pass": 10,
+        "fail": 0,
+        "skipped": 0,
+        "exit": 0
+      },
+      "note": "10 cases; includes two mutant cases (deleting the (approve) binding, or a handler-less binding, must turn the suite red)"
+    },
+    "2_vm210_armed_dispatch": {
+      "verdict": "BLOCKED",
+      "why": "The only armed exe that exists is 1.0.249 (sha256 6EC8EF48..., built from ba9b029 at 2026-11-28 22:44 HKT). At that commit the 批准 button has no (approve) binding, no approveSmartSSH() handler exists, and no non-test code calls proposalService.approve(), so the shipped app cannot reach the bridge's approve edge and cannot POST /v1/command.dispatch. The wiring landed in bba0f32 at 2026-11-29 03:38 HKT, after every exe that has ever been built: the packaging steps in .github/workflows/smartssh-win.yml carry a tag-only/dispatch-only `if:`, the newest tag is v1.0.249 = ba9b029, and every ci-status run from 42 on records portable=skipped."
+    },
+    "3_no_unarmed_substitution": {
+      "verdict": "PASS",
+      "detail": "no metrics file was written by this run; nothing unarmed is presented as armed"
+    },
+    "4_test_all": {
+      "verdict": "PASS",
+      "command": "node smartssh/verify/test-all.mjs",
+      "result": {
+        "files_passed": 53,
+        "files_total": 53,
+        "exit": 0
+      }
+    }
+  },
+  "artifact_chain": {
+    "only_armed_exe": {
+      "name": "smartssh-1.0.249-portable-x64.exe",
+      "sha256": "6EC8EF48A5D17FE215976E4CD415A4C1896B68A9A495A83AC544CB812F2D7F0C",
+      "bytes": 127727409,
+      "built_from_commit": "ba9b02998737c8b371ea41b81395429aad85a5e7",
+      "ci_status_file": "ci-status/41.json (run 41, all 7 steps success)",
+      "rehashed_on_vm210_this_run": true
+    },
+    "portable_builds_that_exist": [
+      {
+        "file": "ci-status/6.json",
+        "run": 6,
+        "status": "success",
+        "commit": "7848a760",
+        "portable_step": "success"
+      },
+      {
+        "file": "ci-status/7.json",
+        "run": 7,
+        "status": "success",
+        "commit": "fa6faa0a",
+        "portable_step": "success"
+      },
+      {
+        "file": "ci-status/17.json",
+        "run": 17,
+        "status": "success",
+        "commit": "4650e6ba",
+        "portable_step": "success"
+      },
+      {
+        "file": "ci-status/19.json",
+        "run": 19,
+        "status": "success",
+        "commit": "34c7729c",
+        "portable_step": "success"
+      },
+      {
+        "file": "ci-status/20.json",
+        "run": 20,
+        "status": "success",
+        "commit": "e58a41c2",
+        "portable_step": "success"
+      },
+      {
+        "file": "ci-status/21.json",
+        "run": 21,
+        "status": "success",
+        "commit": "e2baf88a",
+        "portable_step": "success"
+      },
+      {
+        "file": "ci-status/23.json",
+        "run": 23,
+        "status": "success",
+        "commit": "47d482bd",
+        "portable_step": "success"
+      },
+      {
+        "file": "ci-status/24.json",
+        "run": 24,
+        "status": "success",
+        "commit": "51c5469d",
+        "portable_step": "success"
+      },
+      {
+        "file": "ci-status/25.json",
+        "run": 25,
+        "status": "success",
+        "commit": "3de34c35",
+        "portable_step": "success"
+      },
+      {
+        "file": "ci-status/26.json",
+        "run": 26,
+        "status": "success",
+        "commit": "51c5469d",
+        "portable_step": "success"
+      },
+      {
+        "file": "ci-status/27.json",
+        "run": 27,
+        "status": "success",
+        "commit": "3de34c35",
+        "portable_step": "success"
+      },
+      {
+        "file": "ci-status/31.json",
+        "run": 31,
+        "status": "success",
+        "commit": "85ed6e46",
+        "portable_step": "success"
+      },
+      {
+        "file": "ci-status/34.json",
+        "run": 34,
+        "status": "failure",
+        "commit": "92ff5f3a",
+        "portable_step": "success"
+      },
+      {
+        "file": "ci-status/36.json",
+        "run": 36,
+        "status": "success",
+        "commit": "0445e61a",
+        "portable_step": "success"
+      },
+      {
+        "file": "ci-status/38.json",
+        "run": 38,
+        "status": "success",
+        "commit": "79f22e8c",
+        "portable_step": "success"
+      },
+      {
+        "file": "ci-status/41.json",
+        "run": 41,
+        "status": "success",
+        "commit": "ba9b0299",
+        "portable_step": "success"
+      }
+    ],
+    "runs_42_onwards": {
+      "count": 15,
+      "portable_step": "skipped",
+      "sample": [
+        {
+          "file": "ci-status/42.json",
+          "run": 42,
+          "status": "cancelled",
+          "commit": "53fd4107",
+          "portable_step": "skipped"
+        },
+        {
+          "file": "ci-status/43.json",
+          "run": 43,
+          "status": "success",
+          "commit": "b805ccc8",
+          "portable_step": "skipped"
+        },
+        {
+          "file": "ci-status/44.json",
+          "run": 44,
+          "status": "cancelled",
+          "commit": "31714ea9",
+          "portable_step": "skipped"
+        }
+      ]
+    },
+    "fix_commit": {
+      "sha": "bba0f32",
+      "subject": "terminal: the 批准 button dispatches — (approve)/(reject) are bound and the click feeds the shell",
+      "is_ancestor_of_built_commit_ba9b029": false,
+      "is_ancestor_of_tip": true
+    },
+    "source_facts_at_built_commit_ba9b029": {
+      "pug_approve_binding": "git show ba9b029:tabby-terminal/src/components/baseTerminalTab.component.pug | grep approve -> no match",
+      "approveSmartSSH_handler": "git grep approveSmartSSH ba9b029 -> no match",
+      "non_test_approve_calls": "git grep '\\.approve()' ba9b029 -- tabby-terminal/src smartssh/app ':!*test*' -> no match",
+      "dispatch_edge": "smartssh/app/relayBridge.mjs:169 comment: the approve edge is the only path from proposed/counting into executing"
+    },
+    "source_facts_at_tip": {
+      "pug_line_12": "smartssh-bar(*ngIf='smartsshProposal', [model]='smartsshProposal', (approve)='approveSmartSSH()', (reject)='rejectSmartSSH()')",
+      "handler": "baseTerminalTab.component.ts: approveSmartSSH() -> smartsshProposalActions.approve() (barActions.mjs)"
+    }
+  },
+  "vm210_observation": {
+    "checked_this_run": [
+      "C: free 18.9 GB (disk is no longer the blocker reported on attempt 3)",
+      "quser: stduser console session 1 Active, logon 2026-11-29 02:09 (an interactive session exists)",
+      "every smartssh-*.exe on the VM is <= 1.0.249 (ba9b029): no build of bba0f32 or later is present"
+    ],
+    "note": "C:\\work\\relaye2e shows another product-tester card running on this VM at 05:59; this run started no app, killed nothing, and changed no VM state."
+  },
+  "deliberately_not_tested": [
+    "Armed -> approve -> command.dispatch on VM 210: impossible with any exe that exists (see contract 2).",
+    "A 批准 click on 1.0.249 to show the dead button empirically: the dead button is already proved from the build commit's source, and the existing armed-flow evidence for the same exe ends at bar.state=proposed with 0 dispatch posts. Starting a competing app on VM 210 while another card is mid-run would destroy that card's run.",
+    "A locally built exe on the VM: not the shipped artifact, and the card asks for the factory exe (PM review round 1)."
+  ],
+  "unblock_options": [
+    "A. Operator supplies an actions:write GitHub token -> `smartssh-win.yml` dispatched on 22d60a0 produces smartssh-0.0.0-dev-portable-x64.exe (packaging steps run on workflow_dispatch; ~30-45 min).",
+    "B. Operator authorises pushing tag v1.0.250 on 22d60a0 -> CI builds the portable exe + a DRAFT release (the host's deploy key is read-write; releasing is not a tester action).",
+    "C. Operator provides any other exe built from bba0f32 or later.",
+    "After (A/B/C): the armed run itself is ~10 min (arm via two relay prompt samples, push a proposal, click 批准 through the real bar, record relay dispatch count/status/commandIdHash)."
+  ],
+  "secrets": "no token, no prompt-token value and no command text is recorded in this file"
+}
