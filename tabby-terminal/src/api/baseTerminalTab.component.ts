@@ -2,6 +2,7 @@ import { Observable, Subject, first, auditTime, debounce, interval } from 'rxjs'
 import { Spinner } from 'cli-spinner'
 import colors from 'ansi-colors'
 import { NgZone, OnInit, OnDestroy, Injector, ViewChild, HostBinding, Input, ElementRef, InjectFlags, Component } from '@angular/core'
+import { NgbModal } from '@ng-bootstrap/ng-bootstrap'
 import { trigger, transition, style, animate, AnimationTriggerMetadata } from '@angular/animations'
 import { AppService, ConfigService, BaseTabComponent, HostAppService, HotkeysService, NotificationsService, Platform, LogService, Logger, TabContextMenuItemProvider, SplitTabComponent, SubscriptionContainer, MenuItemOptions, PlatformService, HostWindowService, ResettableTimeout, TranslateService, ThemesService, FullyDefined } from 'tabby-core'
 
@@ -13,12 +14,14 @@ import { shouldUseWebGL } from '../frontends/webglSupport'
 import { ResizeEvent, BaseTerminalProfile } from './interfaces'
 import { TerminalDecorator } from './decorator'
 import { SearchPanelComponent } from '../components/searchPanel.component'
+import { SmartSSHConsentComponent } from '../components/smartsshConsent.component'
 import { MultifocusService } from '../services/multifocus.service'
 import { getTerminalBackgroundColor } from '../helpers'
 import { createProposalService } from '../../../smartssh/app/proposalService.mjs'
 import { createProposalActions } from '../../../smartssh/app/barActions.mjs'
 import { isMeasureEnabled } from '../../../smartssh/app/metricsPath.mjs'
 import { createRelayBridgeFromEnv } from '../../../smartssh/app/relayBridge.mjs'
+import { createConfirmText } from '../../../smartssh/app/consentDialog.mjs'
 import { createRelayWork } from '../../../smartssh/app/relayWork.mjs'
 import { promptSample } from '../../../smartssh/core/promptSample.mjs'
 import { trustChip } from '../../../smartssh/core/trustChip.mjs'
@@ -652,6 +655,26 @@ export class BaseTerminalTabComponent<P extends BaseTerminalProfile> extends Bas
                     host: () => this.smartSSHHost(),
                     capture: () => this.smartSSHWindow(),
                     sample: () => this.takeSmartSSHPromptSample(),
+                    // Contract v3: one terminal-text read needs the consent of the person who owns
+                    // this terminal, and this is the only place the app can ask. The port resolves
+                    // the literal `true` only from 「允許讀取一次」; a 拒絕 click, Esc, the close box,
+                    // a thrown render or a missing modal service is a decline — the rule lives in
+                    // smartssh/app/consentDialog.mjs so node can prove it (consentDialog.test.mjs).
+                    confirmText: createConfirmText({
+                        open: async ({ prompt }: any) => {
+                            const modal = this.injector.get(NgbModal, null, InjectFlags.Optional)
+                            if (!modal) {
+                                throw new Error('consent dialog service is not available')
+                            }
+                            const ref = modal.open(SmartSSHConsentComponent, {
+                                backdrop: 'static',
+                                keyboard: true,
+                                size: 'lg',
+                            })
+                            ref.componentInstance.prompt = prompt
+                            return await ref.result
+                        },
+                    }),
                     // ONE writer: the relay's echo reaches the app through setSmartSSHProposalToken().
                     apply: (token: string, trusted: boolean) => this.setSmartSSHProposalToken(token, trusted),
                     onProposal: (item: any, from?: any) => this.onSmartSSHRelayProposal(item, from),
