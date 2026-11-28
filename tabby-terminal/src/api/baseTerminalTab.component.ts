@@ -23,6 +23,7 @@ import { isMeasureEnabled } from '../../../smartssh/app/metricsPath.mjs'
 import { createRelayBridgeFromEnv } from '../../../smartssh/app/relayBridge.mjs'
 import { createConfirmText } from '../../../smartssh/app/consentDialog.mjs'
 import { createRelayWork } from '../../../smartssh/app/relayWork.mjs'
+import { ALLOWLIST_ENV } from '../../../smartssh/core/allowlist.mjs'
 import { promptSample } from '../../../smartssh/core/promptSample.mjs'
 import { trustChip } from '../../../smartssh/core/trustChip.mjs'
 
@@ -653,6 +654,16 @@ export class BaseTerminalTabComponent<P extends BaseTerminalProfile> extends Bas
                     tabId: () => this.smartsshRelayContext.tabId || this.smartsshRelayLocalId,
                     sessionId: () => this.smartsshRelayContext.sessionId || this.smartsshRelayLocalId,
                     host: () => this.smartSSHHost(),
+                    // The operator's allowlist: a proposal whose target is not listed is rejected
+                    // back to the relay (reason `target_not_allowed`) and never reaches the bar.
+                    // An unset switch is the empty string, i.e. deny every target.
+                    allowlist: () => ((globalThis as any).process?.env ?? {})[ALLOWLIST_ENV] ?? '',
+                    target: () => {
+                        const options: any = (this.profile as any)?.options ?? {}
+                        // A local tab has no host; it reports the same `local` identity the relay
+                        // registration uses, so the allowlist can name it explicitly.
+                        return { host: options.host ?? this.smartSSHHost(), port: options.port, user: options.user }
+                    },
                     capture: () => this.smartSSHWindow(),
                     sample: () => this.takeSmartSSHPromptSample(),
                     // Contract v3: one terminal-text read needs the consent of the person who owns

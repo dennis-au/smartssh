@@ -29,6 +29,9 @@ function fixture ({ inbox = () => box(), pushContext = () => ({}), ...options } 
   }
   const work = createRelayWork({
     client, service, tabId: 'tab-1', sessionId: 'session-1', host: 'host.test',
+    // The allowlist contract (SMARTSSH_ALLOWED_TARGETS) is deny-by-default, so a fixture that
+    // expects proposals to arrive has to name the target it is pretending to be on.
+    allowlist: 'host.test',
     capture: () => win, clock: () => 1234, onEvent: event => events.push(event), ...options,
   })
   return { work, client, service, inboxes, pushes, pushOptions, events }

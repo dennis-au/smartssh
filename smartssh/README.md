@@ -120,6 +120,23 @@ metadata、發 proposal、記錄 dispatch。app 端用兩個環境變數設定�
   app 內尚未接入 relay client，因此由它 build 的 exe 的 bar 不會連上 relay。若你的 build 已包含
   relay client，這段唔適用；差異見 CHANGELOG 的「未包含」。
 
+## SSH 目標白名單
+
+SmartSSH 只會連去、亦只會執行指令於使用者自己列出的 SSH 目標：
+
+| 變數 | 用途 |
+| --- | --- |
+| `SMARTSSH_ALLOWED_TARGETS` | `host:port[:user]` 逗號分隔，例如 `10.0.0.5:22:root,db.internal:2222` |
+
+- **未設定或空白 = 全部拒絕**（fail-closed）。沒有 allow-all 的預設值。
+- 建立 SSH tab 時目標不在名單 → 不連線，terminal 與 notification 會顯示原因。
+- relay 送來的 proposal，其 tab 目標不在名單 → 立即 auto-reject，`reason` 為
+  `target_not_allowed`。
+- 比對會正規化：host 大小寫不敏感、port 省略 = 22、`localhost` = `127.0.0.1`、
+  user 要完全相符。
+
+格式、判定規則、生效點與測試：[docs/allowlist.md](docs/allowlist.md)。
+
 ## 私隱
 
 - **relay 不保存任何 terminal 文本，也不保存任何 mask 內容。** 它只記錄數字與時間：
