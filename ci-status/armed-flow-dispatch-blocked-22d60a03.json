@@ -245,5 +245,65 @@
     "C. Operator provides any other exe built from bba0f32 or later.",
     "After (A/B/C): the armed run itself is ~10 min (arm via two relay prompt samples, push a proposal, click 批准 through the real bar, record relay dispatch count/status/commandIdHash)."
   ],
-  "secrets": "no token, no prompt-token value and no command text is recorded in this file"
+  "secrets": "no token, no prompt-token value and no command text is recorded in this file",
+  "headless_probe": {
+    "purpose": "independent check of the tip's 批准 -> dispatch path, written by the tester (not the repo's own spec)",
+    "script": "cache/scratch/armed-dispatch-blocked/probe-approve-dispatch.mjs (real relay v2 on loopback, real @xterm/headless buffer, real relayClient + relayBridge, barActions.createProposalActions().approve() = the object the tip's pug (approve) binding calls, fetch spy installed before the client module loads)",
+    "verdict": "PASS, exit 0",
+    "observed": {
+      "armed": true,
+      "gate": {
+        "gate": "clean",
+        "reason": "clean"
+      },
+      "bar_state_before_click": "proposed",
+      "approve_result": {
+        "ok": true,
+        "outcome": "dispatched",
+        "state": "executing"
+      },
+      "wire": [
+        {
+          "method": "POST",
+          "path": "/v1/command.dispatch",
+          "bodyKeys": [
+            "command_id",
+            "proposal_id",
+            "session_id",
+            "tab_id"
+          ],
+          "body": {
+            "proposal_id": "49093c6b-0419-490b-be55-4e1999fc555f",
+            "command_id": "command-probe-1",
+            "tab_id": "tab-probe",
+            "session_id": "session-probe"
+          },
+          "idempotencyKeyPresent": true,
+          "status": 200
+        }
+      ],
+      "fed_bytes": [
+        {
+          "length": 11,
+          "endsWithCR": true
+        }
+      ],
+      "relay_dispatchCount": 1,
+      "relay_proposal_status": "executing",
+      "commandIdHash_probe": "421347efb283db65",
+      "unarmed_click": {
+        "ok": false,
+        "outcome": "refused",
+        "reason": "unarmed",
+        "message": "未武裝：未收到 relay 驗證嘅 prompt token，批准唔會執行"
+      },
+      "dispatchCount_after_unarmed_click": 1,
+      "summary": {
+        "verdict": "PASS",
+        "armedOk": true,
+        "unarmedOk": true
+      }
+    },
+    "caveat": "headless Linux at the tip commit; this is NOT a VM 210 run and is not offered as contract 2 evidence"
+  }
 }
