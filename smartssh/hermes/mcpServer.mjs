@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// contract: v58
+// contract: v59
 // mcpServer.mjs — the SmartSSH relay bridge as an MCP server over stdio.
 //
 // Why MCP (see smartssh/docs/adr-hermes-relay-client.md): the smartssh repo must not depend on a

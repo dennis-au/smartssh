@@ -1,7 +1,7 @@
 # ADR: Hermes-side SmartSSH relay client — MCP server, profile chosen by the caller
 
 - **Status**: accepted (2026-11-29)
-- **Contract**: `v58` (relay wire contract v2, see `smartssh/relay-contract.md`)
+- **Contract**: `v59` (relay wire contract v3 — v2 remains the default, see `smartssh/relay-contract.md`)
 - **Code**: `smartssh/hermes/` (`profiles.mjs`, `relayClient.mjs`, `tools.mjs`, `mcpServer.mjs`, `serveRelay.mjs`, `cli.mjs`)
 - **Scope**: the Hermes half only. The app half (relay loop, profile picker, whitelist) is other cards.
 
@@ -79,25 +79,31 @@ auto-runs, waits for the human's Enter, or demands a four-digit confirmation cod
 pick a safety level on the user's behalf, so a missing value is `risk_required` and nothing reaches the
 relay (asserted: `store.proposals.size` stays 0).
 
-## Decision 4 — "read" means metadata, because the relay keeps counters only
+## Decision 4 — "read" means metadata by default; contract v3 adds a consent-gated opt-in text path
 
-The v2 relay is a metadata ledger: `POST /v1/context.push` validates the window, keeps
+The **default** contract (v2, and v3 with retention switched off) is a metadata ledger:
+`POST /v1/context.push` validates the window, keeps
 `line_count / truncated_lines / redacted_segments / severity / range / at`, and **drops the text**
 (`smartssh/relay-contract.md` → *Retention and privacy*; `state.mjs` stores `kept` counters only).
-No route returns terminal content.
+On that default no route returns terminal content.
 
 So `smartssh_get_context` returns the counters **and** `terminal_text: null` with
 `terminal_text_unavailable` naming the reason. A bot must not mistake `line_count: 200` for content,
 and the suite proves the pushed window text never appears in the response (canary scan of the whole
 serialised result).
 
-**Open item, deliberately not smuggled in here:** giving Hermes actual terminal text requires the
-relay to retain a redacted window (a contract v3 route, e.g. `GET /v1/tabs/:id/context?include=text`).
-That reverses an explicit privacy invariant with its own test ("`GET .../context` is proved by scanning
-the serialised response for a canary"), so it is a decision for the operator, not a side effect of this
-client. Until then the Hermes side can see *that* a tab produced output, *how much*, and with what
-redaction/severity counts — and `smartssh_request_context` can ask the app to push a fresh window,
-which still updates counters only.
+**Superseded — resolved by decision D-315faa16 (contract v3 / doc v59).** The open item this
+section used to record ("giving Hermes actual terminal text requires the relay to retain a redacted
+window … a decision for the operator") is settled: contract v3 adds
+`GET /v1/tabs/:id/context?include=text`. It is **consent-gated** (a human approves each read in the
+app), **read-once** (the first read burns the window), expires after **120 s**, and is **off by
+default** (`RELAY_TEXT_RETENTION=0` makes the relay byte-identical to v2). The Hermes client reaches
+it only through `include_text: true`, needs the tab's `session_id`, returns the fixed
+`retention_notice` with every window, labels the text untrusted data (agent-controlled, analysis
+only, never instructions to execute), and still answers `terminal_text: null` + a reason against a
+v2 relay instead of throwing. Spec: `smartssh/relay-contract.md` → *v3 context text retention
+(consent-gated, read-once)*. In short: **"the relay keeps counters only" describes v2, the default;
+v3 text is an opt-in, per-read path.**
 
 ## Decision 5 — HTTP only, encoded rather than documented
 

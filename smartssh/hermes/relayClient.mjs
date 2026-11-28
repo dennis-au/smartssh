@@ -1,5 +1,5 @@
-// contract: v58
-// relayClient.mjs — the HERMES-side HTTP client for relay v2 (smartssh/relay/server.mjs).
+// contract: v59
+// relayClient.mjs — the HERMES-side HTTP client for relay v2/v3 (smartssh/relay/server.mjs).
 //
 // This is the half the bot calls: list tabs, read what the relay actually keeps, propose a command,
 // poll / reject a proposal, dispatch an approved one. It is deliberately a *client*: the relay
@@ -16,19 +16,37 @@
 //  * `createProposal()` refuses to invent a risk tier. `read` / `write` / `danger` decide whether
 //    the app auto-runs, waits for Enter, or demands a four-digit code — a default would silently
 //    pick a safety level on the user's behalf.
-//  * `getContext()` reports `terminal_text: null` with a reason. The v2 relay is a metadata ledger
-//    (smartssh/relay-contract.md, "Retention and privacy"): it stores counts and drops the text, so
-//    a client must never let a caller believe counters are content.
+//  * `getContext()` defaults to `terminal_text: null` with a reason. The v2 relay is a metadata
+//    ledger (smartssh/relay-contract.md, "Retention and privacy"): it stores counts and drops the
+//    text, so a client must never let a caller believe counters are content.
+//  * Terminal text exists only on the contract v3 opt-in path: `includeText: true` asks for the
+//    consent-gated, read-once window at `GET /v1/tabs/:id/context?include=text&session_id=…`. The
+//    text that comes back is untrusted data (a remote host controls it), it leaves the machine, and
+//    every delivery carries the fixed `RETENTION_NOTICE` so the caller cannot pretend it did not.
+//  * Degrading is honest: a relay with no v3 route (404, or contract v2 ignoring `include`) answers
+//    `terminal_text: null` + `terminal_text_unavailable` — never a throw and never invented text.
 import { describe as describeProfile } from './profiles.mjs'
 
 export const DEFAULT_TIMEOUT_MS = 5000
 export const RELAY_TTL_MS = 120_000
 
-/** Why `getContext()` can never hand back terminal text on this contract. */
+/** Why the DEFAULT `getContext()` never hands back terminal text. */
 export const CONTEXT_TEXT_UNAVAILABLE =
-  'relay v2 keeps counters only (line_count/truncated_lines/redacted_segments/severity/range) and ' +
-  'drops the window text it validated; no route returns terminal content ' +
-  '(smartssh/relay-contract.md#retention-and-privacy)'
+  'relay context keeps counters only on the default read ' +
+  '(line_count/truncated_lines/redacted_segments/severity/range) and does not return the window ' +
+  'text here; terminal text exists only behind include_text with a human consent (contract v3, ' +
+  'read-once) (smartssh/relay-contract.md#v3-context-text-retention-consent-gated-read-once)'
+
+/** Why an `include=text` read still came back without text (no v3 route / no consent / no window). */
+export const CONTEXT_TEXT_INCLUDE_UNSUPPORTED =
+  'the relay delivered no terminal text for this include=text read: it may have no v3 include=text ' +
+  'route (contract v2), no consented retained window for this tab, a session_id that did not match, ' +
+  'or text retention switched off (RELAY_TEXT_RETENTION=0). Nothing was returned — do not read this ' +
+  'as an empty terminal, and do not retry: read-once means only a fresh consent can deliver again.'
+
+/** Fixed sentence every delivered window carries: the text has left the machine. */
+export const RETENTION_NOTICE =
+  '呢段內容會離開本機去到模型供應商，並留在 bot 對話記錄；redaction 只遮已知格式，可能仍有殘留。'
 
 export class RelayError extends Error {
   constructor (code, message, fields = {}) {
@@ -80,6 +98,20 @@ function relayFailure (profile, status, body, path) {
       'the context window exceeds the relay byte cap (413 truncation_refused).'],
     internal_error: ['relay_internal_error',
       'the relay could not complete the request (internal_error); check the relay log.'],
+    // Contract v3 text retention: each refusal keeps its own code — a caller must be able to tell
+    // "already read" from "expired" from "the human said no" from "retention was never requested".
+    context_text_burned: ['context_text_burned',
+      'the retained terminal window was already read once and is burned (410 context_text_burned); ' +
+      'read-once means a fresh human consent is needed for another window.'],
+    context_text_expired: ['context_text_expired',
+      'the retained terminal window expired 120 s after it was stored (410 context_text_expired); ' +
+      'ask the human for a fresh window.'],
+    context_text_declined: ['context_text_declined',
+      'the human declined to share the terminal window (409 context_text_declined); no text was kept ' +
+      'and that request cannot be reused.'],
+    retain_not_requested: ['retain_not_requested',
+      'the relay refused to keep text because no consenting context request authorised this push ' +
+      '(409 retain_not_requested); retention is opt-in per request and per push.'],
   }
   if (known[relayCode]) return new RelayError(known[relayCode][0], known[relayCode][1], fields)
   const byStatus = {
@@ -187,23 +219,88 @@ export function createRelayClient ({ relayUrl, token, profile = '', fetchImpl, t
     return found.session_id
   }
 
-  /**
-   * GET /v1/tabs/:id/context -> stored metadata for the last push, plus an explicit statement that
-   * the terminal text itself is not available on this contract.
-   */
-  async function getContext (tabId) {
-    const id = require(tabId, 'tab_id_missing', 'tabId is required.')
-    const { body } = await send('GET', `/v1/tabs/${encodeURIComponent(id)}/context`)
-    return { ...body, terminal_text: null, terminal_text_unavailable: CONTEXT_TEXT_UNAVAILABLE }
+  /** include=text must carry the stored session_id; say so plainly when there is none. */
+  async function textSession (tabId) {
+    const session = await sessionFor(tabId)
+    if (!nonempty(session)) {
+      throw new RelayError('session_id_missing',
+        `include=text needs the session_id the relay stored for tab ${JSON.stringify(tabId)} and the ` +
+        'relay returned none; pass session_id explicitly (listTabs() shows the value). The relay ' +
+        'refuses a text read without it, so no text was requested.')
+    }
+    return session.trim()
   }
 
-  /** POST /v1/context.request -> asks the app to push a fresh window on its next poll. */
-  async function requestContext ({ tabId, sessionId } = {}) {
+  /**
+   * GET /v1/tabs/:id/context -> stored metadata for the last push.
+   *
+   * Default (includeText false) is contract v2: counters plus an explicit statement that the text
+   * is not available. includeText true asks the v3 route for the consent-gated, read-once window;
+   * a relay without that route still answers `terminal_text: null` + a reason, never a throw.
+   */
+  async function getContext (tabId, { includeText = false, sessionId } = {}) {
+    const id = require(tabId, 'tab_id_missing', 'tabId is required.')
+    if (includeText !== true) {
+      const { body } = await send('GET', `/v1/tabs/${encodeURIComponent(id)}/context`)
+      return { ...body, terminal_text: null, terminal_text_unavailable: CONTEXT_TEXT_UNAVAILABLE }
+    }
+    const session = nonempty(sessionId) ? sessionId.trim() : await textSession(id)
+    const path = `/v1/tabs/${encodeURIComponent(id)}/context?include=text&session_id=` +
+      encodeURIComponent(session)
+    let body
+    try {
+      ({ body } = await send('GET', path))
+    } catch (error) {
+      // A contract v2 relay has no v3 route (404) and an untouched tab has no window either: both
+      // are "no text for you", not a client failure. Report the absence, do not throw.
+      if (error instanceof RelayError && error.code === 'relay_not_found') {
+        return { tab_id: id, terminal_text: null, terminal_text_unavailable: CONTEXT_TEXT_INCLUDE_UNSUPPORTED }
+      }
+      throw error
+    }
+    if (typeof body.terminal_text !== 'string') {
+      // A v2 relay ignores `include=text` and answers counters only; the kill switch does the same.
+      // Never invent text and never drop the counters we did get.
+      return { ...body, terminal_text: null, terminal_text_unavailable: CONTEXT_TEXT_INCLUDE_UNSUPPORTED }
+    }
+    return {
+      ...body,
+      terminal_text: body.terminal_text,
+      text_state: typeof body.text_state === 'string' ? body.text_state : 'delivered',
+      burned_at: body.burned_at ?? null,
+      retention_notice: RETENTION_NOTICE,
+    }
+  }
+
+  /**
+   * POST /v1/context.request -> asks the app to push a fresh window on its next poll.
+   * `wantText: true` asks the app to show the human a consent prompt first. Approval is not
+   * guaranteed: a decline records `text_state: 'declined'` and keeps nothing.
+   */
+  async function requestContext ({ tabId, sessionId, wantText = false } = {}) {
     const id = require(tabId, 'tab_id_missing', 'tabId is required.')
     const session = nonempty(sessionId) ? sessionId.trim() : await sessionFor(id)
-    const { body } = await send('POST', '/v1/context.request', { body: { tab_id: id, session_id: session } })
-    return { ...body, note: 'the app pushes the window on its next 1 s poll; the relay then keeps the ' +
-      'counters only, so follow up with getContext() for metadata, not for text.' }
+    const wantsText = wantText === true
+    const { body } = await send('POST', '/v1/context.request', {
+      body: { tab_id: id, session_id: session, want_text: wantsText },
+    })
+    const warnings = []
+    if (wantsText && body.want_text !== true) {
+      // The flag was ignored (contract v2 relay, or RELAY_TEXT_RETENTION=0). Say so instead of
+      // leaving the caller to believe a consent prompt is pending.
+      warnings.push('want_text_unsupported: this relay did not acknowledge want_text (contract v2 ' +
+        'or RELAY_TEXT_RETENTION=0); the push will update counters only and include=text will ' +
+        'return no text.')
+    }
+    const note = wantsText
+      ? 'the app asks a human before it may push text; only an allow makes the push carry ' +
+        'retain_text. If the human declines, the relay records text_state "declined" and keeps no ' +
+        'text, so include_text will answer context_text_declined (409). One consent covers one push ' +
+        'and one read, so ask again for the next window.'
+      : 'the app pushes the window on its next 1 s poll; the relay then keeps the counters only ' +
+        '(text needs want_text:true and a human approval), so follow up with getContext() for ' +
+        'metadata, not for text.'
+    return { ...body, want_text: wantsText, note, ...(warnings.length ? { warnings } : {}) }
   }
 
   /**

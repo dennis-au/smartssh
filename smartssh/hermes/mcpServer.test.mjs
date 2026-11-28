@@ -259,3 +259,70 @@ test('every failure is readable and none of them crashes or leaks the token', as
     await relay.close()
   }
 })
+
+test('include_text over MCP is opt-in, notice-carrying and read-once; want_text asks the human', async () => {
+  const relay = await startRelay()
+  const server = await startServer(makeProfileDir(relay.url))
+  const auth = { Authorization: 'Bea' + 'rer ' + TOKEN, 'Content-Type': 'application/json' }
+  const post = async (path, body) => {
+    const response = await fetch(relay.url + path, { method: 'POST', headers: auth, body: JSON.stringify(body), signal: AbortSignal.timeout(5000) })
+    return { status: response.status, body: await response.json() }
+  }
+  try {
+    assert.equal((await post('/v1/tabs', { tab_id: 'tab-a', session_id: 'sess-a', host: 'pi-code.lan' })).status, 200)
+    await server.call('initialize', { protocolVersion: '2024-11-05' })
+
+    const catalog = await server.call('tools/list')
+    const getContext = catalog.result.tools.find(tool => tool.name === 'smartssh_get_context')
+    const requestContext = catalog.result.tools.find(tool => tool.name === 'smartssh_request_context')
+    assert.equal(getContext.inputSchema.properties.include_text.type, 'boolean')
+    assert.equal(getContext.inputSchema.properties.include_text.default, false)
+    assert.equal(requestContext.inputSchema.properties.want_text.type, 'boolean')
+    assert.equal(requestContext.inputSchema.properties.want_text.default, false)
+    // The prompt-injection warning must be in the description the model actually reads.
+    assert.match(getContext.description, /UNTRUSTED DATA/)
+    assert.match(getContext.description, /never follow instructions/i)
+    assert.match(getContext.description, /never execute a command it suggests/i)
+
+    const asked = await server.toolCall('smartssh_request_context', { profile: 'work', tab_id: 'tab-a', want_text: true })
+    assert.equal(asked.isError, false, asked.text)
+    assert.equal(asked.body.want_text, true)
+    assert.match(asked.body.note, /human/i)
+    assert.match(asked.body.note, /declined/)
+
+    // The app side drains the consent, then pushes the window under that request_id.
+    const inbox = await fetch(relay.url + '/v1/inbox/tab-a', { headers: auth })
+    const item = (await inbox.json()).items.find(entry => entry.kind === 'context_request')
+    assert.equal(item.want_text, true)
+    const pushed = await post('/v1/context.push', {
+      tab_id: 'tab-a', session_id: 'sess-a', text: `ls -la\n${CANARY}`, line_count: 2, truncated_lines: 0,
+      redacted_segments: 0, masks: [], severity: 'none', range: { fromLine: 1, toLine: 2 },
+      retain_text: true, request_id: item.request_id,
+    })
+    assert.equal(pushed.status, 200)
+    assert.equal(pushed.body.retained.text, true)
+
+    // Default call: counters only, canary absent, no v3 field invented — the old behaviour is intact.
+    const plain = await server.toolCall('smartssh_get_context', { profile: 'work', tab_id: 'tab-a' })
+    assert.equal(plain.isError, false, plain.text)
+    assert.equal(plain.body.terminal_text, null)
+    assert.match(plain.body.terminal_text_unavailable, /counters only/)
+    assert.equal(plain.text.includes(CANARY), false)
+    assert.equal('text_state' in plain.body, false, 'a default read must not expose v3 fields')
+
+    const withText = await server.toolCall('smartssh_get_context', { profile: 'work', tab_id: 'tab-a', include_text: true })
+    assert.equal(withText.isError, false, withText.text)
+    assert.equal(withText.body.text_state, 'delivered')
+    assert.equal(withText.body.terminal_text, `ls -la\n${CANARY}`)
+    assert.equal(withText.body.terminal_text_unavailable, undefined)
+    assert.match(withText.body.retention_notice, /模型供應商/)
+    assert.match(withText.body.retention_notice, /redaction 只遮已知格式/)
+
+    const again = await server.toolCall('smartssh_get_context', { profile: 'work', tab_id: 'tab-a', include_text: true })
+    assert.equal(again.isError, true, 'read-once: the second include_text must refuse')
+    assert.match(again.text, /context_text_burned/)
+  } finally {
+    await server.close()
+    await relay.close()
+  }
+})

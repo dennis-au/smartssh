@@ -6,7 +6,7 @@ import { once } from 'node:events'
 import { createServer } from 'node:http'
 import { test } from 'node:test'
 import { createStore } from '../relay/state.mjs'
-import { createRelayClient, RelayError, CONTEXT_TEXT_UNAVAILABLE } from './relayClient.mjs'
+import { createRelayClient, RelayError, CONTEXT_TEXT_UNAVAILABLE, RETENTION_NOTICE } from './relayClient.mjs'
 
 const TOKEN = 'hermes-client-test-token'
 const CANARY = 'CANARY-TERMINAL-TEXT-NEVER-STORED'
@@ -31,12 +31,56 @@ function raw (url, token = TOKEN) {
   return async (path, { method = 'POST', json } = {}) => {
     const response = await fetch(url + path, {
       method,
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      headers: { Authorization: 'Bea' + 'rer ' + token, 'Content-Type': 'application/json' },
       body: json === undefined ? undefined : JSON.stringify(json),
       signal: AbortSignal.timeout(5000),
     })
     return { status: response.status, body: await response.json() }
   }
+}
+
+/**
+ * A deliberately dumb relay: the test decides what each path answers, and every request is
+ * recorded. Used to stand in for a contract v2 relay (no v3 route) and for the exact refusals a
+ * v3 relay can produce, without hand-building relay state.
+ */
+async function startStub (route) {
+  const seen = []
+  const server = createServer((req, res) => {
+    const url = new URL(req.url, 'http://127.0.0.1')
+    const entry = { method: req.method, path: url.pathname, query: Object.fromEntries(url.searchParams) }
+    seen.push(entry)
+    req.resume()
+    const answer = route(entry, seen) ?? { status: 404, body: { error: 'not_found' } }
+    res.writeHead(answer.status, { 'Content-Type': 'application/json' })
+    res.end(JSON.stringify(answer.body))
+  })
+  server.listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  return {
+    seen,
+    url: `http://127.0.0.1:${server.address().port}`,
+    async close () {
+      await new Promise(resolve => { server.close(() => resolve()); server.closeAllConnections() })
+    },
+  }
+}
+
+/** The whole contract v3 consent chain: request with want_text, then a push that names it. */
+async function consentedPush (request, { tab_id = 'tab-1', session_id = 'sess-1', text = `echo hi\n${CANARY}` } = {}) {
+  const queued = await request('/v1/context.request', { json: { tab_id, session_id, want_text: true } })
+  assert.equal(queued.status, 200)
+  assert.equal(queued.body.want_text, true)
+  const pushed = await request('/v1/context.push', {
+    json: {
+      tab_id, session_id, text, line_count: text.split('\n').length, truncated_lines: 0,
+      redacted_segments: 0, masks: [], severity: 'none',
+      range: { fromLine: 1, toLine: text.split('\n').length },
+      retain_text: true, request_id: queued.body.request_id,
+    },
+  })
+  assert.equal(pushed.status, 200)
+  return pushed
 }
 
 const register = (request, tab_id = 'tab-1', host = 'pi-code.lan', session_id = 'sess-1') =>
@@ -318,4 +362,193 @@ test('describe() is safe to log: no token, no header', () => {
   assert.equal(described.token_present, true)
   assert.equal(JSON.stringify(described).includes(TOKEN), false)
   assert.equal(JSON.stringify(described).includes('Bearer'), false)
+})
+
+test('include=text is the only path that carries text, delivers once and carries the notice', async () => {
+  const relay = await startRelay()
+  const request = raw(relay.url)
+  const client = createRelayClient({ relayUrl: relay.url, token: TOKEN, profile: 'work' })
+  try {
+    await register(request)
+    const pushed = await consentedPush(request)
+    assert.equal(pushed.body.retained?.text, true)
+    // The push response itself never echoes the window.
+    assert.equal(JSON.stringify(pushed.body).includes(CANARY), false)
+
+    // A default read is counters only: no text, and it must not spend the consent.
+    const plain = await client.getContext('tab-1')
+    assert.equal(plain.terminal_text, null)
+    assert.equal(plain.terminal_text_unavailable, CONTEXT_TEXT_UNAVAILABLE)
+    assert.equal(JSON.stringify(plain).includes(CANARY), false)
+
+    // A wrong session_id is a 404 on the relay: honest null, and it does not burn the window.
+    const wrongSession = await client.getContext('tab-1', { includeText: true, sessionId: 'not-sess-1' })
+    assert.equal(wrongSession.terminal_text, null)
+    assert.equal(typeof wrongSession.terminal_text_unavailable, 'string')
+    assert.equal(JSON.stringify(wrongSession).includes(CANARY), false)
+
+    // The consent read delivers the text exactly once, with the fixed notice. session_id is derived
+    // from listTabs() when the caller omits it.
+    const delivered = await client.getContext('tab-1', { includeText: true })
+    assert.equal(delivered.text_state, 'delivered')
+    assert.equal(typeof delivered.burned_at, 'number')
+    assert.equal(delivered.terminal_text, `echo hi\n${CANARY}`)
+    assert.equal(delivered.retention_notice, RETENTION_NOTICE)
+    assert.equal(delivered.terminal_text_unavailable, undefined)
+
+    // Read-once: the same read is a typed 410, and the default read can never see it afterwards.
+    await expectCode(() => client.getContext('tab-1', { includeText: true, sessionId: 'sess-1' }), 'context_text_burned')
+    const after = await client.getContext('tab-1')
+    assert.equal(after.terminal_text, null)
+    assert.equal(JSON.stringify(after).includes(CANARY), false)
+  } finally {
+    await relay.close()
+  }
+})
+
+test('default getContext never asks the relay for text or a session', async () => {
+  const stub = await startStub(() => ({ status: 200, body: { tab_id: 'tab-1', line_count: 1, severity: 'none' } }))
+  const client = createRelayClient({ relayUrl: stub.url, token: TOKEN, profile: 'work' })
+  try {
+    const result = await client.getContext('tab-1')
+    assert.equal(stub.seen.length, 1)
+    assert.equal(stub.seen[0].path, '/v1/tabs/tab-1/context')
+    assert.deepEqual(stub.seen[0].query, {}, 'a default read must not opt into text')
+    assert.equal(result.terminal_text, null)
+    assert.equal(result.terminal_text_unavailable, CONTEXT_TEXT_UNAVAILABLE)
+    assert.equal(result.text_state, undefined)
+  } finally {
+    await stub.close()
+  }
+})
+
+test('a contract v2 relay ignores include=text: null + a reason, never a throw and never fake text', async () => {
+  const tab = { tab_id: 'tab-1', session_id: 'sess-1', host: 'pi-code.lan', first_seen: 1, last_seen: 2, prompt: null }
+  const stub = await startStub(entry => entry.path === '/v1/tabs'
+    ? { status: 200, body: { tabs: [tab] } }
+    : {
+        status: 200,
+        body: {
+          tab_id: 'tab-1', session_id: 'sess-1', line_count: 2, truncated_lines: 0, redacted_segments: 0,
+          severity: 'none', range: { fromLine: 1, toLine: 2 }, at: '2026-11-29T00:00:00.000Z',
+        },
+      })
+  const client = createRelayClient({ relayUrl: stub.url, token: TOKEN, profile: 'work' })
+  try {
+    const result = await client.getContext('tab-1', { includeText: true })
+    assert.equal(result.terminal_text, null)
+    assert.equal(typeof result.terminal_text_unavailable, 'string')
+    assert.match(result.terminal_text_unavailable, /include=text/)
+    assert.equal(result.text_state, undefined, 'no fabricated text_state from a v2 relay')
+    assert.equal(result.retention_notice, undefined)
+    assert.equal(result.line_count, 2, 'the counters a v2 relay does have must survive')
+    const asked = stub.seen.find(entry => entry.path === '/v1/tabs/tab-1/context')
+    assert.equal(asked.query.include, 'text')
+    assert.equal(asked.query.session_id, 'sess-1')
+  } finally {
+    await stub.close()
+  }
+})
+
+test('include=text on a relay with no v3 route (404) degrades instead of throwing', async () => {
+  const stub = await startStub(() => ({ status: 404, body: { error: 'not_found' } }))
+  const client = createRelayClient({ relayUrl: stub.url, token: TOKEN, profile: 'work' })
+  try {
+    const result = await client.getContext('tab-1', { includeText: true, sessionId: 'sess-1' })
+    assert.equal(result.terminal_text, null)
+    assert.equal(typeof result.terminal_text_unavailable, 'string')
+    assert.match(result.terminal_text_unavailable, /include=text/)
+  } finally {
+    await stub.close()
+  }
+})
+
+test('each contract v3 refusal keeps its own code instead of collapsing into a generic one', async () => {
+  const cases = [
+    [410, 'context_text_burned'],
+    [410, 'context_text_expired'],
+    [409, 'context_text_declined'],
+    [409, 'retain_not_requested'],
+  ]
+  for (const [status, code] of cases) {
+    const stub = await startStub(() => ({ status, body: { error: code } }))
+    const client = createRelayClient({ relayUrl: stub.url, token: TOKEN, profile: 'work' })
+    try {
+      const error = await expectCode(() => client.getContext('tab-1', { includeText: true, sessionId: 'sess-1' }), code)
+      assert.equal(error.status, status)
+      assert.equal(error.relayCode, code)
+    } finally {
+      await stub.close()
+    }
+  }
+})
+
+test('the real relay maps an expired window and a human decline to their own codes', async () => {
+  const clock = { t: 1_000_000 }
+  const relay = await startRelay(createStore({ now: () => clock.t }))
+  const request = raw(relay.url)
+  const client = createRelayClient({ relayUrl: relay.url, token: TOKEN, profile: 'work' })
+  try {
+    await register(request)
+    await consentedPush(request)
+    clock.t += 120_001
+    const expired = await expectCode(
+      () => client.getContext('tab-1', { includeText: true, sessionId: 'sess-1' }), 'context_text_expired')
+    assert.match(expired.message, /120 s/)
+
+    // A second consent, this time declined by the human: 409 with its own code, and no text kept.
+    const queued = await request('/v1/context.request', { json: { tab_id: 'tab-1', session_id: 'sess-1', want_text: true } })
+    const declinedPush = await request('/v1/context.push', {
+      json: {
+        tab_id: 'tab-1', session_id: 'sess-1', text: 'x', line_count: 1, truncated_lines: 0,
+        redacted_segments: 0, masks: [], severity: 'none', range: { fromLine: 1, toLine: 1 },
+        declined: true, request_id: queued.body.request_id,
+      },
+    })
+    assert.equal(declinedPush.status, 200)
+    assert.deepEqual(declinedPush.body.retained, { text: false, reason: 'declined' })
+    await expectCode(
+      () => client.getContext('tab-1', { includeText: true, sessionId: 'sess-1' }), 'context_text_declined')
+  } finally {
+    await relay.close()
+  }
+})
+
+test('include=text without a usable session_id is an honest session_id_missing', async () => {
+  const stub = await startStub(entry => entry.path === '/v1/tabs'
+    ? { status: 200, body: { tabs: [{ tab_id: 'tab-1', session_id: '', host: 'pi-code.lan' }] } }
+    : { status: 200, body: {} })
+  const client = createRelayClient({ relayUrl: stub.url, token: TOKEN, profile: 'work' })
+  try {
+    const error = await expectCode(() => client.getContext('tab-1', { includeText: true }), 'session_id_missing')
+    assert.match(error.message, /session_id/)
+    assert.equal(stub.seen.some(entry => entry.query.include === 'text'), false,
+      'no text read may be attempted without a session')
+  } finally {
+    await stub.close()
+  }
+})
+
+test('requestContext() wantText asks for human consent and says a decline is possible', async () => {
+  const relay = await startRelay()
+  const request = raw(relay.url)
+  const client = createRelayClient({ relayUrl: relay.url, token: TOKEN, profile: 'work' })
+  try {
+    await register(request)
+    const queued = await client.requestContext({ tabId: 'tab-1', wantText: true })
+    assert.equal(queued.want_text, true)
+    assert.match(queued.note, /human/i)
+    assert.match(queued.note, /declined/)
+    const inbox = await request('/v1/inbox/tab-1', { method: 'GET' })
+    assert.deepEqual(inbox.body.items, [{ kind: 'context_request', request_id: queued.request_id, want_text: true }])
+
+    // Without want_text the request stays a counters-only request: no text, same inbox shape.
+    const plain = await client.requestContext({ tabId: 'tab-1' })
+    assert.equal(plain.want_text, false)
+    assert.match(plain.note, /counters only/)
+    const inbox2 = await request('/v1/inbox/tab-1', { method: 'GET' })
+    assert.deepEqual(inbox2.body.items, [{ kind: 'context_request', request_id: plain.request_id }])
+  } finally {
+    await relay.close()
+  }
 })
