@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { test } from 'node:test'
+import { redact } from '../core/redact.mjs'
 import { createStore } from './state.mjs'
 
 const TOKEN = 'relay-http-test-token'
@@ -306,13 +307,302 @@ test('auth precedes body parsing even for malformed JSON', async t => {
   expectError(await request(DISPATCH, { raw: '{' }), 400, 'bad_request')
 })
 
-test('context GET has counts only, with no pushed text in its serialized response', async t => {
-  const { request } = await start(t)
-  assert.equal((await request(CONTEXT, { json: push })).status, 200)
-  const res = await request(`/v1/tabs/${ids.tab_id}/context`, { method: 'GET' })
+// ── v3 retention fixtures ────────────────────────────────────────────────────────────────────
+// Built with the same redactor the app uses: what the app pushes is *already* redacted, and the
+// relay must still re-run the redactor itself (mutant (b) below turns that into a red test).
+const planted = {
+  openai: 'sk-CANARYliveCANARYnotarealkey01',
+  aws: 'AKIAZZCANARY1234567',
+  password: 'CANARY-hunter2',
+  pem: 'CANARYPEMBODY0001',
+}
+const BENIGN = 'BENIGN-CANARY-terminal-line'
+const rawWindow = [
+  'export OPENAI_API_KEY=sk-CANARYliveCANARYnotarealkey01',
+  'aws_access_key_id = AKIAZZCANARY1234567',
+  'mysql --password=CANARY-hunter2 -h db',
+  '-----BEGIN RSA PRIVATE KEY-----',
+  'CANARYPEMBODY0001',
+  '-----END RSA PRIVATE KEY-----',
+  BENIGN,
+].join('\n')
+
+/** What the app sends: redact() first, then counters that describe the *redacted* window. */
+function appWindow (raw, extra = {}) {
+  const { text, masks } = redact(raw)
+  const line_count = text.split('\n').length
+  return { ...ids, text, line_count, truncated_lines: 0, redacted_segments: masks.length, masks,
+    severity: 'none', range: { fromLine: 1, toLine: line_count }, ...extra }
+}
+const REQUEST = '/v1/context.request'
+const counters = (request, tab_id = ids.tab_id) => request(`/v1/tabs/${tab_id}/context`, { method: 'GET' })
+// `session_id: null` means "leave the parameter off the URL".
+const readText = (request, { tab_id = ids.tab_id, session_id = ids.session_id } = {}) =>
+  request(`/v1/tabs/${tab_id}/context?include=text${session_id === null ? '' : `&session_id=${session_id}`}`, { method: 'GET' })
+async function consent (request, { tab_id = ids.tab_id, session_id = ids.session_id, want_text = true } = {}) {
+  const res = await request(REQUEST, { json: { tab_id, session_id, want_text } })
   assert.equal(res.status, 200)
-  assert.ok(!JSON.stringify(res).includes(canary))
-  assert.deepEqual(res.body, { ...ids, ...kept, at: push.range.at })
+  return res.body
+}
+const secretFree = response => Object.values(planted).every(secret => !JSON.stringify(response).includes(secret))
+
+test('only include=text carries pushed text; every other route and error body stays canary-free', async t => {
+  const { request } = await start(t)
+  const window = appWindow(rawWindow)
+  const { request_id } = await consent(request)
+  const pushed = await request(CONTEXT, { json: { ...window, retain_text: true, request_id } })
+  assert.equal(pushed.status, 200)
+  assert.deepEqual(pushed.body.retained, { text: true, text_truncated_lines: 0 })
+  const proposal = await create(request)
+
+  const surfaces = {
+    'push response': pushed,
+    'default GET': await counters(request),
+    inbox: await request(`/v1/inbox/${ids.tab_id}`, { method: 'GET' }),
+    'proposal GET': await lookup(request, proposal.proposal_id),
+    'tabs list': await request('/v1/tabs', { method: 'GET' }),
+    '400 bad_request': await request(CONTEXT, { json: { ...window, line_count: 99 } }),
+    '401 token_invalid': await request(CONTEXT, { json: window, headers: { Authorization: 'Bearer wrong' } }),
+    '404 not_found': await request(`/v1/tabs/${ids.tab_id}/context?include=text`, { method: 'GET' }),
+    '409 retain_not_requested': await request(CONTEXT, { json: { ...window, retain_text: true, request_id: 'nope' } }),
+    '413 truncation_refused': await request(CONTEXT, { json: { ...window, text: `${'é'.repeat(131072)}a`, line_count: 1, range: { fromLine: 1, toLine: 1 } } }),
+    '422 confirm_mismatch': await dispatch(request, (await create(request, 'danger')).proposal_id, 'canary-key', { confirm: 'zzzz' }),
+  }
+  for (const [name, response] of Object.entries(surfaces)) {
+    const wire = JSON.stringify({ status: response.status, body: response.body })
+    assert.ok(!wire.includes(BENIGN), `${name} must never carry terminal text`)
+    assert.ok(secretFree(response), `${name} must never carry a secret`)
+    // The v2 shape itself must not grow a text-shaped key on these routes.
+    if (name !== '404 not_found') assert.ok(!Object.hasOwn(response.body, 'terminal_text'), `${name} has no terminal_text`)
+  }
+  // …and the one route that may: counters + redacted text, never the secret bytes.
+  const read = await readText(request)
+  assert.equal(read.status, 200)
+  assert.equal(read.body.text_state, 'delivered')
+  assert.ok(read.body.terminal_text.includes(BENIGN))
+  assert.equal(read.body.terminal_text.match(/\*\*\*/gu).length, 4)
+  assert.equal(read.headers.get('cache-control'), 'no-store')
+  for (const secret of Object.values(planted)) {
+    assert.ok(!read.body.terminal_text.includes(secret), `redacted window still holds ${secret}`)
+    assert.ok(!JSON.stringify(read.body).includes(secret))
+  }
+})
+
+test('a consent read delivers the redacted window exactly once and then burns it', async t => {
+  const { request, store } = await start(t)
+  const window = appWindow(rawWindow)
+  const { request_id, expires_at } = await consent(request)
+  assert.equal(expires_at - Date.now() > 0, true, 'the consent carries a future TTL')
+  const inbox = await request(`/v1/inbox/${ids.tab_id}`, { method: 'GET' })
+  assert.deepEqual(inbox.body.items[0], { kind: 'context_request', request_id, want_text: true })
+
+  const pushed = await request(CONTEXT, { json: { ...window, retain_text: true, request_id } })
+  assert.equal(pushed.status, 200)
+  assert.equal((await counters(request)).body.text_state, 'available')
+
+  const delivered = await readText(request)
+  assert.equal(delivered.status, 200)
+  assert.deepEqual(Object.keys(delivered.body).sort(), ['at', 'burned_at', 'line_count', 'range', 'redacted_segments',
+    'session_id', 'severity', 'tab_id', 'terminal_text', 'text_state', 'truncated_lines'])
+  assert.equal(delivered.body.terminal_text, window.text)
+  assert.equal(delivered.body.text_state, 'delivered')
+  assert.ok(Number.isSafeInteger(delivered.body.burned_at))
+  assert.equal(delivered.body.line_count, window.line_count)
+
+  const entry = store.contextText.get(ids.tab_id)
+  assert.equal(entry.state, 'burned')
+  assert.ok(!Object.hasOwn(entry, 'text'), 'the stored text must be deleted, not merely flagged')
+  assert.ok(!JSON.stringify([...store.contextText.values()]).includes(BENIGN))
+  expectError(await readText(request), 410, 'context_text_burned')
+  assert.equal((await counters(request)).body.text_state, 'burned')
+  expectError(await readText(request), 410, 'context_text_burned')
+})
+
+test('include=text needs the stored session_id and leaks nothing when it is wrong', async t => {
+  const { request } = await start(t)
+  const { request_id } = await consent(request)
+  assert.equal((await request(CONTEXT, { json: { ...appWindow(rawWindow), retain_text: true, request_id } })).status, 200)
+  const missing = await readText(request, { session_id: null })
+  const wrong = await readText(request, { session_id: 'session-other' })
+  const unknownTab = await readText(request, { tab_id: 'tab-never-pushed' })
+  for (const refusal of [missing, wrong, unknownTab]) expectError(refusal, 404, 'not_found')
+  assert.deepEqual([missing.body, wrong.body, unknownTab.body], [missing.body, missing.body, missing.body])
+  // the failed probes must not have consumed the one read
+  assert.equal((await readText(request)).status, 200)
+})
+
+test('a tab that never asked for text cannot be read through include=text', async t => {
+  const { request, store } = await start(t)
+  assert.equal((await request(CONTEXT, { json: push })).status, 200)
+  expectError(await readText(request), 404, 'not_found')
+  assert.equal(store.contextText.size, 0)
+  assert.equal((await counters(request)).body.text_state, 'none')
+  // no consent, no retention: the counters are all the relay keeps
+  assert.equal((await request(CONTEXT, { json: { ...appWindow(rawWindow) } })).status, 200)
+  expectError(await readText(request), 404, 'not_found')
+})
+
+test('retention may not be narrowed to a subset of rules', async t => {
+  const { request, store } = await start(t)
+  const { request_id } = await consent(request)
+  const narrow = { ...appWindow(rawWindow), retain_text: true, request_id, enabledRules: ['bearer'] }
+  expectError(await request(CONTEXT, { json: narrow }), 400, 'retention_requires_default_rules')
+  assert.equal(store.contexts.size, 0, 'a refused retention push records nothing')
+  // the refusal did not spend the consent
+  const accepted = await request(CONTEXT, { json: { ...appWindow(rawWindow), retain_text: true, request_id } })
+  assert.deepEqual(accepted.body.retained, { text: true, text_truncated_lines: 0 })
+})
+
+test('retain_text without a live want_text request is refused and stores nothing', async t => {
+  const { request, store } = await start(t)
+  const window = appWindow(rawWindow)
+  const countersOnly = await consent(request, { want_text: false })
+  const other = await consent(request, { tab_id: 'tab-2', session_id: 'session-2' })
+  const cases = [
+    { ...window, retain_text: true },
+    { ...window, retain_text: true, request_id: 'never-issued' },
+    { ...window, retain_text: true, request_id: countersOnly.request_id },
+    { ...window, retain_text: true, request_id: other.request_id },
+  ]
+  for (const json of cases) expectError(await request(CONTEXT, { json }), 409, 'retain_not_requested')
+  assert.equal(store.contextText.size, 0)
+  assert.equal(store.contexts.size, 0)
+  // a request authorises exactly one push, and declining spends it too
+  const { request_id } = await consent(request)
+  assert.equal((await request(CONTEXT, { json: { ...window, retain_text: true, request_id } })).status, 200)
+  expectError(await request(CONTEXT, { json: { ...window, retain_text: true, request_id } }), 409, 'retain_not_requested')
+})
+
+test('the relay re-runs the redactor and refuses to keep a residual secret', async t => {
+  const { request, store } = await start(t)
+  const { request_id } = await consent(request)
+  const raw = { ...push, text: `echo hi\nsk-CANARYliveCANARYnotarealkey01`, line_count: 2,
+    range: { fromLine: 1, toLine: 2 } }
+  const res = await request(CONTEXT, { json: { ...raw, retain_text: true, request_id } })
+  assert.equal(res.status, 200, 'a redaction failure must not fail the push')
+  assert.deepEqual(res.body.retained, { text: false, reason: 'redaction_failed' })
+  assert.equal(res.body.received.line_count, 2, 'counters are still accepted')
+  assert.equal(store.contextText.size, 0)
+  expectError(await readText(request), 404, 'not_found')
+  assert.deepEqual(store.textAudit.map(record => record.outcome), ['redaction_failed'])
+  assert.ok(!JSON.stringify(store.textAudit).includes('sk-CANARY'))
+})
+
+test('declining spends the consent, records text_declined and stores nothing', async t => {
+  const { request, store } = await start(t)
+  const { request_id } = await consent(request)
+  const res = await request(CONTEXT, { json: { ...appWindow(rawWindow), request_id, declined: true } })
+  assert.equal(res.status, 200)
+  assert.deepEqual(res.body.retained, { text: false, reason: 'declined' })
+  assert.equal(store.contextText.size, 1)
+  assert.ok(!Object.hasOwn(store.contextText.get(ids.tab_id), 'text'))
+  assert.equal((await counters(request)).body.text_state, 'declined')
+  expectError(await readText(request), 409, 'context_text_declined')
+  assert.deepEqual(store.textAudit.map(record => record.outcome), ['declined'])
+  expectError(await request(CONTEXT, { json: { ...appWindow(rawWindow), request_id, declined: true } }), 409, 'retain_not_requested')
+})
+
+test('retained text expires 120 s after it was stored, not before', async t => {
+  let clock = 1_000
+  const { request, store } = await start(t, createStore({ now: () => clock }))
+  const { request_id } = await consent(request)
+  assert.equal((await request(CONTEXT, { json: { ...appWindow(rawWindow), retain_text: true, request_id } })).status, 200)
+  const expires_at = store.contextText.get(ids.tab_id).expires_at
+  assert.equal(expires_at, 1_000 + 120_000)
+  clock = expires_at
+  assert.equal((await readText(request)).status, 200, 'the TTL boundary is still readable')
+  assert.equal((await counters(request)).body.text_state, 'burned')
+  // a second window, left alone past its TTL, expires lazily
+  const again = await consent(request)
+  assert.equal((await request(CONTEXT, { json: { ...appWindow(rawWindow), retain_text: true, request_id: again.request_id } })).status, 200)
+  clock = expires_at + 120_001
+  expectError(await readText(request), 410, 'context_text_expired')
+  assert.equal((await counters(request)).body.text_state, 'expired')
+  assert.ok(!Object.hasOwn(store.contextText.get(ids.tab_id), 'text'))
+})
+
+test('retention keeps the last 200 lines and at most 32768 UTF-8 bytes on line boundaries', async t => {
+  const { request } = await start(t)
+  const line = 'x'.repeat(199)
+  const big = Array(200).fill(line).join('\n')
+  const wide = { ...push, text: big, line_count: 200, range: { fromLine: 1, toLine: 200 } }
+  const { request_id } = await consent(request)
+  const saved = await request(CONTEXT, { json: { ...wide, retain_text: true, request_id } })
+  assert.equal(saved.status, 200)
+  const dropped = saved.body.retained.text_truncated_lines
+  assert.ok(dropped > 0, 'a 40000-byte window must lose lines')
+  const read = await readText(request)
+  assert.equal(read.status, 200)
+  assert.ok(Buffer.byteLength(read.body.terminal_text, 'utf8') <= 32768)
+  const keptLines = read.body.terminal_text.split('\n')
+  assert.equal(keptLines.length, read.body.line_count - dropped, 'line count must agree with the counters')
+  assert.deepEqual(keptLines, Array(keptLines.length).fill(line), 'cuts happen on line boundaries, from the front')
+  assert.equal(read.body.range.toLine - read.body.range.fromLine + 1, read.body.line_count)
+  assert.equal(read.body.range.toLine, 200, 'the newest line is always kept')
+  // one line larger than the whole budget keeps its tail, cut on a character boundary
+  const single = { ...push, text: 'é'.repeat(20_000), line_count: 1, range: { fromLine: 1, toLine: 1 } }
+  const next = await consent(request)
+  const cut = await request(CONTEXT, { json: { ...single, retain_text: true, request_id: next.request_id } })
+  assert.deepEqual(cut.body.retained, { text: true, text_truncated_lines: 0 })
+  const tail = await readText(request)
+  assert.equal(Buffer.byteLength(tail.body.terminal_text, 'utf8'), 32768)
+  assert.equal(tail.body.terminal_text, 'é'.repeat(16_384))
+  assert.ok(!tail.body.terminal_text.includes('\ufffd'), 'a byte cut must not split a character')
+})
+
+test('a later push invalidates the retained window it did not describe', async t => {
+  const { request, store } = await start(t)
+  const { request_id } = await consent(request)
+  assert.equal((await request(CONTEXT, { json: { ...appWindow(rawWindow), retain_text: true, request_id } })).status, 200)
+  assert.equal((await counters(request)).body.text_state, 'available')
+  assert.equal((await request(CONTEXT, { json: push })).status, 200)
+  assert.equal((await counters(request)).body.text_state, 'none')
+  expectError(await readText(request), 404, 'not_found')
+  assert.equal(store.contextText.size, 0)
+})
+
+test('no logger ever sees terminal text', async t => {
+  const seen = []
+  const original = {}
+  for (const name of ['log', 'info', 'warn', 'error', 'debug']) {
+    original[name] = console[name]
+    console[name] = (...args) => { seen.push(args.map(String).join(' ')) }
+  }
+  t.after(() => { for (const [name, fn] of Object.entries(original)) console[name] = fn })
+  const { request } = await start(t)
+  const { request_id } = await consent(request)
+  await request(CONTEXT, { json: { ...appWindow(rawWindow), retain_text: true, request_id } })
+  await readText(request)
+  await readText(request)
+  const logged = seen.join('\n')
+  assert.ok(!logged.includes(BENIGN))
+  assert.ok(secretFree({ seen }))
+})
+
+test('RELAY_TEXT_RETENTION=0 answers byte for byte like contract v2', async t => {
+  process.env.RELAY_TEXT_RETENTION = '0'
+  let disabled
+  try {
+    disabled = createStore({ now: () => 100 })
+  } finally {
+    delete process.env.RELAY_TEXT_RETENTION
+  }
+  assert.equal(disabled.textRetention, false)
+  const { request, store } = await start(t, disabled)
+  const requested = await request(REQUEST, { json: { ...ids, want_text: true } })
+  assert.deepEqual(requested.body, { request_id: requested.body.request_id, expires_at: 120_100 })
+  const inbox = await request(`/v1/inbox/${ids.tab_id}`, { method: 'GET' })
+  assert.deepEqual(inbox.body.items, [{ kind: 'context_request', request_id: requested.body.request_id }])
+  const pushed = await request(CONTEXT, { json: push })
+  assert.deepEqual(pushed.body, { session_id: ids.session_id, received: { ...kept, server_dropped_lines: 0 }, warnings: [] })
+  const fetched = await counters(request)
+  assert.deepEqual(fetched.body, { ...ids, ...kept, at: push.range.at })
+  assert.ok(!Object.hasOwn(fetched.body, 'text_state'))
+  const viaText = await readText(request)
+  assert.deepEqual(viaText.body, fetched.body, 'include=text is ignored while text retention is off')
+  assert.ok(!Object.hasOwn(viaText.body, 'terminal_text'))
+  expectError(await request(CONTEXT, { json: { ...push, retain_text: true, request_id: requested.body.request_id } }), 409, 'retain_not_requested')
+  assert.equal(store.contextText.size, 0)
 })
 
 test('the client cannot add warnings; the relay records even deception severity', async t => {

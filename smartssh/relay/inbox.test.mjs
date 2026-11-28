@@ -100,6 +100,8 @@ test('invalid samples and invalid contexts leave the ledger untouched', async t 
   assert.equal(store.promptLedger.size, 1)
 })
 
+// contract v3: an inbox item carries want_text: true when the request asked for text (the app
+// must then ask a human); a counters-only request keeps the v2 item shape, absence meaning false.
 test('context requests require auth and both IDs, and inbox delivery is one-shot', async t => {
   const { request, inbox } = await start(t, createStore({ now: () => 100 }))
   expectError(await request(REQUEST, { json: ids, auth: false }), 401, 'token_invalid')

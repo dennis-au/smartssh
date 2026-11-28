@@ -1,10 +1,10 @@
 # SmartSSH relay wire contract
 
-Version: SmartSSH 1.0.238 (contract v2) · Scope: `smartssh/relay/`
+Version: SmartSSH 1.0.238 (contract v3, doc v59) · Scope: `smartssh/relay/`
 
 This document is derived from the implemented behavior of `smartssh/relay/server.mjs`,
 `smartssh/relay/state.mjs`, `smartssh/relay/response.mjs` and the assertions in
-`smartssh/relay/relay.test.mjs` (25 tests, all passing), plus a direct probe of the
+`smartssh/relay/relay.test.mjs` (37 tests, all passing), plus a direct probe of the
 running server. Every statement below is something the relay was observed to do. Where a
 behavior is *not* enforced, this document says so explicitly — see
 [Non-requirements](#non-requirements-things-the-relay-does-not-enforce).
@@ -33,8 +33,10 @@ desktop client; **it never executes a shell command**. All state is in process m
 
 | Method | Path | Success | Errors |
 | --- | --- | --- | --- |
-| POST | `/v1/context.push` | `200` push result | `400 bad_request`, `413 truncation_refused` |
-| GET | `/v1/tabs/:tab_id/context` | `200` stored metadata | `404 not_found` (tab never pushed) |
+| POST | `/v1/context.request` | `200` `{request_id, expires_at, want_text}` | `400 bad_request` |
+| POST | `/v1/context.push` | `200` push result (`+ retained` on a retention push) | `400 bad_request`, `400 retention_requires_default_rules`, `409 retain_not_requested`, `413 truncation_refused` |
+| GET | `/v1/tabs/:tab_id/context` | `200` stored metadata (`+ text_state`) | `404 not_found` (tab never pushed) |
+| GET | `/v1/tabs/:tab_id/context?include=text` | `200` metadata + `terminal_text`, then wiped | `404 not_found`, `409 context_text_declined`, `410 context_text_burned`, `410 context_text_expired` |
 | POST | `/v1/proposal` | `200` proposal | `400 bad_request`, `503 internal_error` (code space exhausted) |
 | GET | `/v1/proposal/:proposal_id` | `200` proposal state | `410 proposal_dead` |
 | POST | `/v1/proposal/:proposal_id/reject` | `200` rejected | `400 bad_request`, `410 proposal_dead`, `410 proposal_done` |
@@ -60,11 +62,16 @@ All errors share one shape, with a stable machine `error` code and a human `mess
 | --- | --- | --- |
 | 400 | `bad_request` | — |
 | 400 | `missing_idempotency_key` | — |
+| 400 | `retention_requires_default_rules` | — |
 | 401 | `token_invalid` | — |
 | 404 | `not_found` | — |
 | 409 | `stale_approval` | — |
+| 409 | `retain_not_requested` | — |
+| 409 | `context_text_declined` | — |
 | 410 | `proposal_dead` | `attempts_left: 0` |
 | 410 | `proposal_done` | — |
+| 410 | `context_text_burned` | — |
+| 410 | `context_text_expired` | — |
 | 413 | `truncation_refused` | — |
 | 422 | `confirm_mismatch` | `attempts_left` |
 | 500 / 503 | `internal_error` | — |
@@ -152,7 +159,76 @@ Returns the stored metadata for the last push on that tab, flattened (no `receiv
 
 Unknown tab → `404 not_found`. This endpoint — like the push response — contains no
 terminal text and no mask contents; the test suite asserts a canary string pushed in `text`
-never appears in the serialized response.
+never appears in the serialized response. Contract v3 adds one field, `text_state`
+(`none` | `available` | `burned` | `expired` | `declined`), which says whether a retained
+window exists without revealing anything it holds.
+
+## v3 context text retention (consent-gated, read-once)
+
+Contract v3 lets the relay keep the **last window of already-redacted terminal output** so a
+reader can see what a tab is doing. It is off unless a human consents to that particular read,
+and a retained window leaves the relay exactly once.
+
+### The retention promise
+
+| Property | Value |
+| --- | --- |
+| Consent | a `POST /v1/context.request` with `want_text: true`, then a `POST /v1/context.push` naming that `request_id`. One request authorises exactly one push. |
+| Read-once | the first `GET …/context?include=text` returns the text and immediately wipes it (`text_state: "burned"`); a second read is `410 context_text_burned`. |
+| Lifetime | **120 s** from the moment the text was stored (the same `TTL_MS` as proposals), enforced lazily on read. Past it the text is wiped and reads answer `410 context_text_expired`. |
+| Size | the last **200 lines** (`MAX_LINES`) and at most **32768 UTF-8 bytes**, cut on line boundaries. A single line larger than the whole budget keeps its tail, cut on a UTF-8 character boundary. `retained.text_truncated_lines` reports how many whole lines were dropped. |
+| Redaction | three passes: the app redacts the window, the app's relay client fails closed, and **the relay re-runs `smartssh/core/redact.mjs` itself**. A throw, or *any* mask found by the relay's own pass, stores nothing: `retained: {text: false, reason: "redaction_failed"}` with `200` — the push still succeeds. |
+| Single egress | text exists in exactly one response: `GET /v1/tabs/:tab_id/context?include=text`. The push response, the counters GET, the inbox, the proposal routes, every error body and every log never carry it. |
+| Storage | process memory only, in one `contextText` map keyed by `tab_id`. No state file, no ring buffer, no crash dump, no persistence. |
+| Kill switch | with `RELAY_TEXT_RETENTION=0` (read once, when the store is created) the relay is byte-identical to contract v2: `want_text`, `text_state` and `retained` are absent from every response, `include=text` is ignored, and a retention push is refused with `409 retain_not_requested` rather than silently downgraded. |
+| Audit | `{tab_id, request_id, bytes, masks, outcome, at}` — no text and no mask contents. It is process memory only and no route returns it. |
+
+A later push for the same tab deletes the retained window: the consent described the window that
+was pushed, not the next one.
+
+### `POST /v1/context.request`
+
+Optional `want_text` (boolean, default `false`). The pending request remembers it, keeps the 120 s
+`TTL_MS`, and the response gains `want_text`. The app's inbox item gains `want_text: true` **only
+when the request asked for text** — a counters-only request keeps the contract v2 item shape,
+where absence means `false`. With the flag the app knows it must ask a human before it may push
+text: allow → `retain_text: true` + `request_id`; refuse → `declined: true` + `request_id`.
+
+### Consent fields on `POST /v1/context.push`
+
+| Field | Type | Default | Rule |
+| --- | --- | --- | --- |
+| `retain_text` | boolean | false | `true` requires a live `request_id`, otherwise `409 retain_not_requested` |
+| `request_id` | string | — | required with `retain_text: true`; must be unexpired, `want_text: true`, unconsumed, and for the same `tab_id` |
+| `declined` | boolean | false | consumes the request, records `text_declined`, stores no text |
+| `enabledRules` | — | — | `retain_text: true` together with this field is `400 retention_requires_default_rules` (retention is never narrowed) |
+
+The response gains, on a retention path only:
+
+```json
+"retained": {"text": true, "text_truncated_lines": 0}
+"retained": {"text": false, "reason": "redaction_failed"}
+"retained": {"text": false, "reason": "declined"}
+```
+
+**The push response never echoes text.** A refused retention push (`409`) changes nothing: no
+counters are recorded and the consent is not spent.
+
+### `GET /v1/tabs/:tab_id/context?include=text`
+
+The only route that may return text. It requires `session_id` to match the stored entry and sends
+`Cache-Control: no-store`.
+
+| State | Response |
+| --- | --- |
+| available | `200 {…counters, terminal_text, text_state: "delivered", burned_at}` — wiped before the response is written |
+| already read | `410 context_text_burned` |
+| past 120 s | `410 context_text_expired` |
+| the human declined | `409 context_text_declined` |
+| no consent, wrong `session_id`, unknown tab | `404 not_found` — one identical body, so a caller cannot probe which tab holds text |
+
+Never: raw text, mask contents / `srcSpan` / matched token, text in a log, text in an error or
+warning body, text in a push response, text in the counters GET, text in the inbox, text on disk.
 
 ## Proposals
 
@@ -289,14 +365,17 @@ The relay is a metadata ledger, not a log sink.
 
 | Stored | Not stored |
 | --- | --- |
-| `tab_id`, `session_id`, `line_count`, `truncated_lines`, `redacted_segments`, `severity`, `range`, `at` | any terminal text |
+| `tab_id`, `session_id`, `line_count`, `truncated_lines`, `redacted_segments`, `severity`, `range`, `at` | any terminal text that was not redacted **and** consented to (see [v3 context text retention](#v3-context-text-retention-consent-gated-read-once)) |
 | `proposal_id`, `risk`, `status`, `expires_at`, `attempts_left`, `rejection_reason` | any mask contents (only `masks.length` is checked) |
 | `command_id`, `proposal_id`, `started_at` per execution | anything on disk |
 
 Two precision points:
 
-- **No terminal text and no masks are retained.** `text` is used to validate the window and
-  then discarded; the store keeps counters only. `masks` is validated as an array and its
+- **No unredacted or unconsented terminal text and no mask are retained.** `text` is used to
+  validate the window and then discarded; the store keeps counters only. The one exception is the
+  consent-gated, read-once window described in
+  [v3 context text retention](#v3-context-text-retention-consent-gated-read-once), which is off by
+  default and can be switched off entirely with `RELAY_TEXT_RETENTION=0`. `masks` is validated as an array and its
   length compared with `redacted_segments`; the mask spans themselves are never stored.
 - A proposal record does hold the proposed `command` string **in memory** for the proposal's
   lifetime, because that is what the client proposed and what a dispatcher must later
@@ -331,12 +410,13 @@ Listing these keeps client authors from inventing guarantees:
   replaces the previous metadata.
 - No execution: the relay never spawns a process, and it does not verify that a command was
   actually run.
-- No persistence, and no retention limits other than process lifetime.
+- No persistence, and no retention limits other than process lifetime. A retained window (v3) is
+  additionally bounded to 120 s, one read, 200 lines and 32768 bytes.
 
 ## Running the tests
 
 From the repository root:
 
 ```sh
-node smartssh/relay/relay.test.mjs   # 25 tests, exit 0
+node smartssh/relay/relay.test.mjs   # 37 tests, exit 0
 ```

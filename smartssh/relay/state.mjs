@@ -1,11 +1,16 @@
 import assert from 'node:assert/strict'
 import { randomInt, randomUUID } from 'node:crypto'
+import { redact } from '../core/redact.mjs'
 import { badRequest, error, result } from './response.mjs'
 
 const TTL_MS = 120_000
 const MAX_LINES = 200
 const MAX_BYTES = 262144
 const MAX_PENDING_REQUESTS = 8
+// v3 retention budget. Deliberately far below MAX_BYTES: a retained window is a read surface,
+// not a transport buffer.
+const RETENTION_MAX_BYTES = 32768
+const AUDIT_LIMIT = 100
 const PROMPT_SAMPLE = /^[>$#%❯λ»→][ \t]{0,7}$/u
 const SEVERITIES = new Set(['none', 'suspicious', 'deception'])
 const RISKS = new Set(['read', 'write', 'danger'])
@@ -13,9 +18,41 @@ const dead = () => error(410, 'proposal_dead', { attempts_left: 0 })
 const stale = () => error(409, 'stale_approval')
 const nonempty = value => typeof value === 'string' && value.trim().length > 0
 
-export function createStore ({ now = Date.now } = {}) {
+// Keep at most `maxLines` trailing lines and at most `maxBytes` UTF-8 bytes. Whole lines are
+// dropped from the front; a single line larger than the whole budget keeps its tail, cut at a
+// UTF-8 character boundary so the stored bytes are always valid text.
+export function retentionWindow (text, { maxLines = MAX_LINES, maxBytes = RETENTION_MAX_BYTES } = {}) {
+  let lines = String(text).split('\n')
+  if (lines.length > maxLines) lines = lines.slice(-maxLines)
+  const fits = candidate => Buffer.byteLength(candidate.join('\n'), 'utf8') <= maxBytes
+  let droppedLines = 0
+  while (lines.length > 1 && !fits(lines)) {
+    lines.shift()
+    droppedLines++
+  }
+  if (!fits(lines)) {
+    const chars = Array.from(lines[0])
+    let bytes = 0
+    let start = chars.length
+    while (start > 0) {
+      const size = Buffer.byteLength(chars[start - 1], 'utf8')
+      if (bytes + size > maxBytes) break
+      bytes += size
+      start--
+    }
+    lines = [chars.slice(start).join('')]
+  }
+  const retained = lines.join('\n')
+  return { text: retained, droppedLines, bytes: Buffer.byteLength(retained, 'utf8') }
+}
+
+export function createStore ({ now = Date.now, textRetention = process.env.RELAY_TEXT_RETENTION !== '0' } = {}) {
   const proposals = new Map()
   const contexts = new Map()
+  // v3: retained terminal text lives here and nowhere else. Key = tab_id. No route serializes
+  // this map, no other map holds a copy, and nothing is written to disk.
+  const contextText = new Map()
+  const textAudit = []
   const executions = new Map()
   const promptLedger = new Map()
   const requests = new Map()
@@ -33,9 +70,46 @@ export function createStore ({ now = Date.now } = {}) {
     return entry ? { token: entry.token, trusted: entry.agreements >= 2, samples: entry.agreements } : null
   }
 
+  // Overwrite the buffer *and* drop the property: a later serializer cannot reach the bytes.
+  function burnText (entry) {
+    entry.text = ''
+    delete entry.text
+  }
+
+  function expireEntry (entry, at) {
+    if (entry?.state === 'available' && at > entry.expires_at) {
+      entry.state = 'expired'
+      entry.expired_at = at
+      burnText(entry)
+    }
+    return entry
+  }
+
+  function textStateFor (tab_id) {
+    const entry = contextText.get(tab_id)
+    return entry ? expireEntry(entry, now()).state : 'none'
+  }
+
+  function audit (record) {
+    textAudit.push(record)
+    if (textAudit.length > AUDIT_LIMIT) textAudit.shift()
+  }
+
+  // A request authorises exactly one push: live, same tab, asked for text, not yet consumed.
+  function liveRequest (request_id, tab_id, at) {
+    if (!nonempty(request_id)) return null
+    const request = requests.get(request_id)
+    if (!request || request.tab_id !== tab_id || request.consumed) return null
+    if (!request.want_text || at > request.created_at + TTL_MS) return null
+    return request
+  }
+
   return {
     proposals,
     contexts,
+    contextText,
+    textAudit,
+    get textRetention () { return textRetention },
     promptLedger,
     promptFor,
     tabs,
@@ -58,8 +132,9 @@ export function createStore ({ now = Date.now } = {}) {
       return result(200, { tabs: entries })
     },
 
-    createContextRequest ({ tab_id, session_id }) {
+    createContextRequest ({ tab_id, session_id, want_text }) {
       if (!nonempty(tab_id) || !nonempty(session_id)) return badRequest()
+      if (want_text !== undefined && typeof want_text !== 'boolean') return badRequest()
       const request_id = randomUUID()
       const created_at = now()
       const pending = []
@@ -67,8 +142,11 @@ export function createStore ({ now = Date.now } = {}) {
         if (request.tab_id === tab_id && !request.delivered) pending.push(request.request_id)
       }
       if (pending.length >= MAX_PENDING_REQUESTS) requests.delete(pending[0])
-      requests.set(request_id, { request_id, tab_id, session_id, created_at, delivered: false })
-      return result(200, { request_id, expires_at: created_at + TTL_MS })
+      const concatText = want_text === true
+      requests.set(request_id, { request_id, tab_id, session_id, created_at, delivered: false,
+        want_text: concatText, consumed: false })
+      return result(200, { request_id, expires_at: created_at + TTL_MS,
+        ...(textRetention ? { want_text: concatText } : {}) })
     },
 
     inbox (tab_id) {
@@ -77,7 +155,10 @@ export function createStore ({ now = Date.now } = {}) {
       for (const request of requests.values()) {
         if (request.tab_id !== tab_id || request.delivered) continue
         request.delivered = true
-        items.push({ kind: 'context_request', request_id: request.request_id })
+        // The app must ask the human before it may push text, so the ask carries the flag.
+        // Absence means "no text asked for": a counters-only request keeps the v2 item shape.
+        items.push({ kind: 'context_request', request_id: request.request_id,
+          ...(textRetention && request.want_text ? { want_text: true } : {}) })
       }
       for (const proposal of proposals.values()) {
         if (proposal.tab_id !== tab_id || proposal.status !== 'proposed' || proposal.deliveredToApp) continue
@@ -90,7 +171,7 @@ export function createStore ({ now = Date.now } = {}) {
     },
 
     pushContext ({ tab_id, session_id, text, line_count, range, truncated_lines,
-      redacted_segments, masks, severity, prompt_sample }) {
+      redacted_segments, masks, severity, prompt_sample, retain_text, request_id, declined, enabledRules }) {
       if (prompt_sample !== undefined && (typeof prompt_sample !== 'string' || !PROMPT_SAMPLE.test(prompt_sample))) {
         return badRequest()
       }
@@ -103,6 +184,14 @@ export function createStore ({ now = Date.now } = {}) {
           !Number.isSafeInteger(truncated_lines) || truncated_lines < 0 ||
           !Array.isArray(masks) || redacted_segments !== masks.length) return badRequest()
 
+      // v3 retention is opt-in per push and needs the whole consent chain before anything is kept.
+      if (retain_text !== undefined && typeof retain_text !== 'boolean') return badRequest()
+      if (declined !== undefined && typeof declined !== 'boolean') return badRequest()
+      if (request_id !== undefined && typeof request_id !== 'string') return badRequest()
+      const wantRetention = retain_text === true
+      const wantDecline = declined === true
+      if (wantRetention && enabledRules !== undefined) return error(400, 'retention_requires_default_rules')
+
       const server_dropped_lines = Math.max(0, line_count - MAX_LINES)
       const kept = {
         line_count: line_count - server_dropped_lines,
@@ -111,11 +200,60 @@ export function createStore ({ now = Date.now } = {}) {
       }
       if (!Number.isSafeInteger(kept.truncated_lines)) return badRequest()
       assert.equal(kept.range.toLine - kept.range.fromLine + 1, kept.line_count)
+      if (at !== undefined && typeof at !== 'string' && !Number.isSafeInteger(at)) return badRequest()
+
+      // Kill switch: no retention path exists, so a retention push is refused rather than
+      // silently downgraded, and a plain push answers exactly as contract v2 did.
+      if (wantRetention && !textRetention) return error(409, 'retain_not_requested')
+
+      const storedAt = now()
+      let authorized
+      if (textRetention && (wantRetention || wantDecline)) {
+        authorized = liveRequest(request_id, tab_id, storedAt)
+        if (!authorized) return error(409, 'retain_not_requested')
+      }
+
       const warnings = []
       if (server_dropped_lines) warnings.push({ code: 'server_truncated', dropped_lines: server_dropped_lines })
       if (severity !== 'none') warnings.push({ code: 'severity_recorded' })
-      if (at !== undefined && typeof at !== 'string' && !Number.isSafeInteger(at)) return badRequest()
       contexts.set(tab_id, { tab_id, session_id, ...kept, at: at ?? new Date(now()).toISOString() })
+      // Consent covered the window in the previous push, not this one: a new push drops it.
+      contextText.delete(tab_id)
+
+      let retained
+      if (authorized) {
+        authorized.consumed = true
+        authorized.consumed_at = storedAt
+        const base = { tab_id, request_id: authorized.request_id, bytes: 0, masks: redacted_segments,
+          outcome: 'declined', at: storedAt }
+        if (wantDecline) {
+          contextText.set(tab_id, { tab_id, session_id, state: 'declined', request_id: authorized.request_id,
+            masks: redacted_segments, bytes: 0, at: storedAt, expires_at: storedAt + TTL_MS })
+          audit(base)
+          retained = { text: false, reason: 'declined' }
+        } else {
+          // Never trust the client's own redaction: run the relay's copy of the redactor again and
+          // refuse to keep anything when it still finds a secret (fail closed, push still succeeds).
+          let second
+          try {
+            second = redact(text)
+          } catch {
+            second = null
+          }
+          if (!second || second.masks.length > 0) {
+            audit({ ...base, masks: redacted_segments + (second?.masks.length ?? 0), outcome: 'redaction_failed' })
+            retained = { text: false, reason: 'redaction_failed' }
+          } else {
+            const window = retentionWindow(text)
+            contextText.set(tab_id, { tab_id, session_id, text: window.text, bytes: window.bytes,
+              masks: redacted_segments, state: 'available', request_id: authorized.request_id,
+              at: storedAt, expires_at: storedAt + TTL_MS, truncated_lines: window.droppedLines })
+            audit({ ...base, bytes: window.bytes, outcome: 'retained' })
+            retained = { text: true, text_truncated_lines: window.droppedLines }
+          }
+        }
+      }
+
       if (prompt_sample !== undefined) {
         const entry = promptLedger.get(tab_id)
         const agreements = entry?.token === prompt_sample ? Math.min(3, entry.agreements + 1) : 1
@@ -123,11 +261,35 @@ export function createStore ({ now = Date.now } = {}) {
       }
       const prompt = promptFor(tab_id)
       return result(200, { session_id, received: { ...kept, server_dropped_lines }, warnings,
-        ...(prompt ? { prompt } : {}) })
+        ...(prompt ? { prompt } : {}), ...(retained ? { retained } : {}) })
     },
 
     getContext (id) {
-      return contexts.has(id) ? result(200, contexts.get(id)) : error(404, 'not_found')
+      const stored = contexts.get(id)
+      if (!stored) return error(404, 'not_found')
+      // Kill switch: byte-identical to contract v2, no text_state field at all.
+      if (!textRetention) return result(200, stored)
+      return result(200, { ...stored, text_state: textStateFor(id) })
+    },
+
+    // The only route that may carry text. Every refusal before 'available' is a 404 with no
+    // detail, so a caller cannot tell a missing tab from a wrong session from no consent.
+    readContextText (id, { session_id } = {}) {
+      const stored = contexts.get(id)
+      if (!stored) return error(404, 'not_found')
+      if (!textRetention) return result(200, stored)
+      if (!nonempty(session_id) || stored.session_id !== session_id) return error(404, 'not_found')
+      const entry = expireEntry(contextText.get(id), now())
+      if (!entry) return error(404, 'not_found')
+      if (entry.state === 'declined') return error(409, 'context_text_declined')
+      if (entry.state === 'expired') return error(410, 'context_text_expired')
+      if (entry.state === 'burned') return error(410, 'context_text_burned')
+      const burned_at = now()
+      const body = { ...stored, terminal_text: entry.text, text_state: 'delivered', burned_at }
+      entry.state = 'burned'
+      entry.burned_at = burned_at
+      burnText(entry)
+      return result(200, body)
     },
 
     createProposal ({ tab_id, session_id, risk, command, why = '' }) {

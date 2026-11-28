@@ -122,6 +122,7 @@ test('the context route remains distinct from the tab listing', async t => {
   assert.equal((await request(TABS, { json: tab })).status, 200)
   expectError(await request(contextPath, { method: 'GET' }), 404, 'not_found')
   assert.equal((await request(PUSH, { json: { ...push, range: { ...push.range, at: 100 } } })).status, 200)
-  expectShape(await request(contextPath, { method: 'GET' }), { status: 200, body: { ...ids, ...kept, at: 100 } },
+  // contract v3: the counters route reports text_state ('none' when no window was ever consented to).
+  expectShape(await request(contextPath, { method: 'GET' }), { status: 200, body: { ...ids, ...kept, at: 100, text_state: 'none' } },
     'context route must return the existing context metadata')
 })

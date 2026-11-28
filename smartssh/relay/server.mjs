@@ -53,7 +53,9 @@ export function createRelay ({ store = createStore() } = {}) {
         return send(res, error(401, 'token_invalid'))
       }
 
-      const path = req.url.split('?', 1)[0]
+      const queryIndex = req.url.indexOf('?')
+      const path = queryIndex === -1 ? req.url : req.url.slice(0, queryIndex)
+      const query = new URLSearchParams(queryIndex === -1 ? '' : req.url.slice(queryIndex + 1))
       if (faults && await faults.intercept(path, res, send)) {
         req.resume()
         return
@@ -63,7 +65,15 @@ export function createRelay ({ store = createStore() } = {}) {
       const proposal = /^\/v1\/proposal\/([^/]+)$/.exec(path)
       const reject = /^\/v1\/proposal\/([^/]+)\/reject$/.exec(path)
       if (req.method === 'GET' && path === '/v1/tabs') return send(res, store.listTabs())
-      if (req.method === 'GET' && tab) return send(res, store.getContext(tab[1]))
+      if (req.method === 'GET' && tab) {
+        // `include=text` is the only route allowed to carry terminal text; everything else is
+        // counters. A body that carries text is never cached, so the header is explicit here.
+        if (query.get('include') === 'text') {
+          return send(res, { ...store.readContextText(tab[1], { session_id: query.get('session_id') ?? undefined }),
+            headers: { 'Cache-Control': 'no-store' } })
+        }
+        return send(res, store.getContext(tab[1]))
+      }
       if (req.method === 'GET' && inbox) return send(res, store.inbox(inbox[1]))
       if (req.method === 'GET' && proposal) return send(res, store.getProposal(proposal[1]))
 
