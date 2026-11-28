@@ -76,7 +76,6 @@ import { DefaultColorSchemes } from './colorSchemes'
         TerminalSettingsTabComponent,
         SearchPanelComponent,
         SmartSSHBarComponent,
-        SmartSSHBarComponent,
         SmartSSHConsentComponent,
         StreamProcessingSettingsComponent,
         LoginScriptsSettingsComponent,
@@ -88,6 +87,11 @@ import { DefaultColorSchemes } from './colorSchemes'
         ColorPickerComponent,
         ColorSchemeSelectorComponent,
         SearchPanelComponent,
+        // Declared here is not enough: baseTerminalTab.component.pug is rendered by components in
+        // OTHER modules (tabby-local's terminalTab, tabby-ssh's sshTab), and an Angular template only
+        // resolves selectors from its own module's declarations plus imported modules' exports.
+        // Without this line <smartssh-bar> stays an inert, childless host — the bar never renders.
+        SmartSSHBarComponent,
         StreamProcessingSettingsComponent,
         LoginScriptsSettingsComponent,
         TerminalToolbarComponent,
