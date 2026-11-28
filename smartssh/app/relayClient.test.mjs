@@ -1,4 +1,4 @@
-// contract: v58
+// contract: v59
 // relayClient.test.mjs — the app client's contract v3 wire, checked against a recording fetch.
 //
 // These cases are deliberately server-free. The relay half (state.mjs / routes / canaries) is a

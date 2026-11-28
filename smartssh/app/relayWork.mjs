@@ -1,4 +1,4 @@
-// contract: v56
+// contract: v59
 import { RELAY_ERROR_CODES, RelayError } from './relayClient.mjs'
 
 /**

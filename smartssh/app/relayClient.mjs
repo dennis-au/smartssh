@@ -1,4 +1,4 @@
-// contract: v53
+// contract: v59
 // relayClient.mjs — the app-side HTTP client for relay v2 (smartssh/relay/server.mjs).
 //
 // Until this file existed the exe had no connection to the relay at all: every relay route was

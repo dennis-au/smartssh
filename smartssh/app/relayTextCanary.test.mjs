@@ -1,4 +1,4 @@
-// contract: v58
+// contract: v59
 // relayTextCanary.test.mjs — the one invariant that no other test can state in general:
 // terminal text must not reach a log, an audit event, or an error message.
 //
