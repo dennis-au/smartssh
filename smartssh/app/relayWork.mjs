@@ -121,7 +121,9 @@ export function createRelayWork ({
               samples: sampleCount(res?.prompt) })
           } else if (kind === 'proposal') {
             where = 'proposal'
-            if (typeof onProposal === 'function') await onProposal(item)
+            // The relay owns the target: hand the polled tab identity to the app so an approval can
+            // check the proposal is addressed to THIS tab before it runs anything (t_d2f53aeb).
+            if (typeof onProposal === 'function') await onProposal(item, { tabId: tab, sessionId: read(sessionId) })
             else await service.propose({ command: item.command, risk: item.risk, why: item.why ?? '' })
             if (!stopped) emit({ type: 'proposal', proposalId: item.proposal_id, risk: item.risk })
           } else {

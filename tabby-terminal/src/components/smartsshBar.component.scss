@@ -84,6 +84,9 @@
 }
 
 .why { margin: 0; font-size: 11px; opacity: .8; }
+/* A refused 批准 click has to be readable, not just present: it is the only signal that the click
+   did nothing on purpose (unarmed / wrong tab). */
+.why.refusal { color: var(--theme-red, #d9534f); opacity: 1; }
 
 .acts { display: flex; gap: var(--sms-gap); flex-wrap: wrap; }
 

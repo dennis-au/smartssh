@@ -255,6 +255,9 @@ export function createProposalService (options = {}) {
   let proposal = null          // the proposal the bar is showing
   let cause = ''               // offline cause: token | network
   let exitCode = null
+  // Why the last 批准/唔好 click did not execute. Rendered by the bar (t_d2f53aeb): a refusal the
+  // user cannot see is indistinguishable from a button that is not wired at all.
+  let refusal = null
   let proposedAt = 0
   let lastGate = { gate: GATE.DIRTY, reason: 'prompt_dirty' }
   // Whether the command the bar is showing was actually fed to the pty. `settling` is entered both
@@ -389,6 +392,10 @@ export function createProposalService (options = {}) {
       cause: state === 'offline' ? cause : '',
       exitCode: state === 'exited' ? exitCode : null,
       autoRun,
+      // The click was refused: the bar renders the sentence, and `refusal` carries the stable code
+      // the acceptance run asserts on. Empty means "nothing was refused".
+      refusal: refusal ? refusal.reason : '',
+      refusalMessage: refusal ? refusal.message : '',
     }
     // Validate against the DOM contract before anything can see it.
     const built = barModel(model)
@@ -408,11 +415,11 @@ export function createProposalService (options = {}) {
     if (metricsEnabled) captureMeasurements(model)
     const key = model === null ? 'null' : JSON.stringify([
       model.state, model.risk, model.command, model.gate.gate, model.gateReason,
-      model.cause, model.exitCode, model.autoRun,
+      model.cause, model.exitCode, model.autoRun, model.refusal, model.refusalMessage,
     ])
     const prev = published === null ? 'null' : JSON.stringify([
       published.state, published.risk, published.command, published.gate.gate, published.gateReason,
-      published.cause, published.exitCode, published.autoRun,
+      published.cause, published.exitCode, published.autoRun, published.refusal, published.refusalMessage,
     ])
     published = model
     if (key === prev) return
@@ -430,6 +437,8 @@ export function createProposalService (options = {}) {
 
   // ---------------------------------------------------------------- state moves
   function enter (next, extra = {}) {
+    // A state move answers the refusal: the sentence belonged to the click that was refused.
+    refusal = null
     if (next === 'hidden') { state = null; proposal = null; dispatched = false; emit(); return }
     if (!STATES.includes(next)) throw new Error(`unknown state: ${next}`)
     if (!mayEnter(next, { autoRun, gate: lastGate, risk: riskOf() })) {
@@ -510,6 +519,26 @@ export function createProposalService (options = {}) {
     if (stopped) return null
     enter(stateFor('dispatch_failed'))
     return state
+  }
+
+  /**
+   * Record why a 批准/唔好 click did not execute, so the bar can say it.
+   *
+   * The reason is not a state: the bar stays where it is (the user must still be able to correct the
+   * condition and press again), so this does not go through `enter()`. An empty or unknown reason is
+   * refused here rather than rendered as a blank line.
+   * @param {{reason: string, message?: string}} refusalInput
+   */
+  function noteRefusal (refusalInput = {}) {
+    const reason = typeof refusalInput.reason === 'string' ? refusalInput.reason.trim() : ''
+    if (reason.length === 0) throw new Error('noteRefusal() requires a reason')
+    const message = typeof refusalInput.message === 'string' && refusalInput.message.trim().length > 0
+      ? refusalInput.message.trim()
+      : reason
+    refusal = { reason, message }
+    if (stopped) return refusal
+    emit()
+    return refusal
   }
 
   // ---------------------------------------------------------------- tick
@@ -755,6 +784,9 @@ export function createProposalService (options = {}) {
     noteExit,
     noteOffline,
     dispatchFailed,
+    // click refusals (the bar renders these)
+    noteRefusal,
+    refusal: () => (refusal ? { ...refusal } : null),
     // metrics
     flushMetrics,
     metricsError: () => metricsError,

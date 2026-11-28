@@ -16,6 +16,7 @@ import { SearchPanelComponent } from '../components/searchPanel.component'
 import { MultifocusService } from '../services/multifocus.service'
 import { getTerminalBackgroundColor } from '../helpers'
 import { createProposalService } from '../../../smartssh/app/proposalService.mjs'
+import { createProposalActions } from '../../../smartssh/app/barActions.mjs'
 import { isMeasureEnabled } from '../../../smartssh/app/metricsPath.mjs'
 import { createRelayBridgeFromEnv } from '../../../smartssh/app/relayBridge.mjs'
 import { createRelayWork } from '../../../smartssh/app/relayWork.mjs'
@@ -107,6 +108,22 @@ export class BaseTerminalTabComponent<P extends BaseTerminalProfile> extends Bas
     /** The only writer of `smartsshProposal`; see startSmartSSHProposal(). */
     private smartsshProposalService: any = null
     private smartsshProposalUnsubscribe: (() => void)|null = null
+    /**
+     * The bar's 批准 / 唔好 buttons. One implementation (smartssh/app/barActions.mjs) shared by the
+     * DOM binding and the headless tests, so the click cannot be "wired" in the pug and absent here.
+     * Null until the proposal service starts; a click before then is a no-op, never a throw.
+     */
+    private smartsshProposalActions: any = null
+    /**
+     * The proposal's relay target, as the inbox poll reported it. This is the allowlist a 批准 click
+     * is checked against: a proposal addressed to another tab/session must not run here.
+     */
+    private smartsshProposalTarget: {tabId: string, sessionId: string} = { tabId: '', sessionId: '' }
+    /**
+     * Machine-readable record of every 批准/唔好 click — dispatched or refused — for the acceptance
+     * run. Fixed key set, no command text, no token: see actionRecord() in barActions.mjs.
+     */
+    smartsshActionLog: any[] = []
     /**
      * Relay side of the same feature: model events -> relay v2 HTTP calls. Null when the relay is
      * not configured or failed to start; the bar then shows `offline` and the app still works.
@@ -595,6 +612,34 @@ export class BaseTerminalTabComponent<P extends BaseTerminalProfile> extends Bas
             this.logger.warn('SmartSSH relay bridge failed to start', error)
             this.smartsshRelayBridge = null
         }
+        // The buttons. Built with the same service the bar subscribes to, so a click moves the one
+        // state machine the relay bridge watches: approve -> executing -> command.dispatch.
+        try {
+            this.smartsshProposalActions = createProposalActions({
+                service: this.smartsshProposalService,
+                proposalId: () => this.smartsshRelayContext.proposalId,
+                // The proposal's own relay identity (who it was pushed for) versus this tab's.
+                target: () => ({
+                    proposalId: this.smartsshRelayContext.proposalId,
+                    tabId: this.smartsshProposalTarget.tabId,
+                    sessionId: this.smartsshProposalTarget.sessionId,
+                }),
+                own: () => ({
+                    tabId: this.smartsshRelayContext.tabId || this.smartsshRelayLocalId,
+                    sessionId: this.smartsshRelayContext.sessionId || this.smartsshRelayLocalId,
+                }),
+                // An approved command must actually run: the bytes go to this tab's pty. sendInput()
+                // announces the feed to the settler in the same call, so the settle window starts
+                // from the byte that reached the shell. No session means no shell to run it in, and
+                // the click is refused before the bar can claim 執行中.
+                canFeed: () => !!this.session,
+                feed: (command: string) => this.sendInput(command + '\r'),
+                record: (entry: any) => this.recordSmartSSHAction(entry),
+            })
+        } catch (error) {
+            this.logger.warn('SmartSSH approval actions failed to start', error)
+            this.smartsshProposalActions = null
+        }
         this.smartsshProposalService.start()
         try {
             const relayClient = (this.smartsshRelayBridge as any)?.client
@@ -609,7 +654,7 @@ export class BaseTerminalTabComponent<P extends BaseTerminalProfile> extends Bas
                     sample: () => this.takeSmartSSHPromptSample(),
                     // ONE writer: the relay's echo reaches the app through setSmartSSHProposalToken().
                     apply: (token: string, trusted: boolean) => this.setSmartSSHProposalToken(token, trusted),
-                    onProposal: (item: any) => this.onSmartSSHRelayProposal(item),
+                    onProposal: (item: any, from?: any) => this.onSmartSSHRelayProposal(item, from),
                     pollMs: 1000,
                     onEvent: (event: any) => {
                         if (event?.type === 'prompt' || event?.type === 'push') {
@@ -762,13 +807,45 @@ export class BaseTerminalTabComponent<P extends BaseTerminalProfile> extends Bas
     }
 
     /** A proposal delivered by the relay: mount the bar through the app's own entry point. */
-    private onSmartSSHRelayProposal (item: any): void {
+    private onSmartSSHRelayProposal (item: any, from?: {tabId?: string, sessionId?: string}): void {
+        // The relay told us which tab/session this proposal was pushed for. Keep it: a 批准 click is
+        // only allowed to run a proposal addressed to this tab (barActions.targetAllowlist()).
+        this.smartsshProposalTarget = {
+            tabId: typeof from?.tabId === 'string' ? from.tabId : '',
+            sessionId: typeof from?.sessionId === 'string' ? from.sessionId : '',
+        }
         this.setSmartSSHRelayContext({
             proposalId: item?.proposal_id,
             tabId: this.smartsshRelayContext.tabId || this.smartsshRelayLocalId,
             sessionId: this.smartsshRelayContext.sessionId || this.smartsshRelayLocalId,
         })
         this.proposeSmartSSHCommand(item.command, item.risk, item.why ?? '', item.confirm_expected)
+    }
+
+    /**
+     * (approve) from the bar — the ONLY path from 批准 to execution.
+     *
+     * It runs the shared implementation in smartssh/app/barActions.mjs, which refuses (with a
+     * sentence the bar renders) when the session is unarmed or the proposal is not this tab's, and
+     * otherwise calls proposalService.approve(), feeds the command to this tab's pty, and records
+     * both the click and its outcome. Before this handler existed, `(approve)` had no binding at all
+     * and pressing 批准 did nothing (t_d2f53aeb).
+     */
+    approveSmartSSH (): any {
+        return this.smartsshProposalActions?.approve() ?? null
+    }
+
+    /** (reject) from the bar: proposalService.reject() -> relay POST /v1/proposal/<id>/reject. */
+    rejectSmartSSH (): any {
+        return this.smartsshProposalActions?.reject() ?? null
+    }
+
+    /** One record per 批准/唔好 click, capped, for the acceptance checklist. Never carries a token. */
+    private recordSmartSSHAction (entry: any): void {
+        this.smartsshActionLog.push(entry)
+        if (this.smartsshActionLog.length > 50) {
+            this.smartsshActionLog.shift()
+        }
     }
 
     /** Called by the SmartSSH relay when a push supplies the learned prompt token. */
@@ -823,6 +900,8 @@ export class BaseTerminalTabComponent<P extends BaseTerminalProfile> extends Bas
         this.smartsshRelayBridge = null
         this.smartsshProposalUnsubscribe?.()
         this.smartsshProposalUnsubscribe = null
+        this.smartsshProposalActions = null
+        this.smartsshProposalTarget = { tabId: '', sessionId: '' }
         this.smartsshProposalService?.stop()
         this.smartsshProposalService = null
         this.smartsshProposal = null

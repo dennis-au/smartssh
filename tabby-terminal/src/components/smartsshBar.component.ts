@@ -35,6 +35,8 @@ import { barModel, elementPolicy } from '../../../smartssh/core/barModel.mjs'
 
         <button class="cmd" type="button" [title]="command">{{ command }}</button>
         <p class="why" *ngIf="why">{{ why }}</p>
+        <!-- A refused click (unarmed, wrong tab) must say so: silence is what a dead button looks like. -->
+        <p class="why refusal" *ngIf="refusal" role="alert" [attr.data-refusal]="refusalReason">{{ refusal }}</p>
 
         <div class="acts">
             <button *ngIf="has('approve')" class="btn primary" (click)="approve.emit()">批准 <kbd>Enter</kbd></button>
@@ -75,6 +77,9 @@ export class SmartSSHBarComponent implements OnChanges {
     get command (): string { return this.model?.command ?? '' }
     get why (): string { return this.model?.why ?? '' }
     get time (): string { return this.model?.time ?? '' }
+    /** Why the last 批准 click did not execute (the service owns the sentence, not the template). */
+    get refusal (): string { return this.model?.refusalMessage ?? '' }
+    get refusalReason (): string { return this.model?.refusal ?? '' }
 
     get riskLabel (): string {
         return { read: '讀取', write: '寫入', danger: '危險' }[this.model?.risk] ?? ''

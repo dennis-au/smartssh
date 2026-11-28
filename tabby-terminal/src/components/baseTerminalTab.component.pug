@@ -9,7 +9,7 @@ search-panel(
     (close)='showSearchPanel = false; frontend.cancelSearch()'
 )
 
-smartssh-bar(*ngIf='smartsshProposal', [model]='smartsshProposal')
+smartssh-bar(*ngIf='smartsshProposal', [model]='smartsshProposal', (approve)='approveSmartSSH()', (reject)='rejectSmartSSH()')
 .smartssh-trust(
     [attr.data-smartssh-armed]='smartsshArmed ? "true" : "false"',
     [attr.data-smartssh-trust]='smartsshTrust',
