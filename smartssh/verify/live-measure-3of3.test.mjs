@@ -727,6 +727,50 @@ t('the stop retry has a bounded budget and reports every attempt it made', async
   assert.match(threw.note, /renderer went away/)
 })
 
+// ---------------------------------------------------------------- wiring (a green module proves nothing)
+
+/** Source with CRLF folded: the Windows runner checks out CRLF, the assertions are about tokens. */
+function readRepoFile (relative) {
+  return readFileSync(fileURLToPath(new URL('../../' + relative, import.meta.url)), 'utf8').replace(/\r\n/g, '\n')
+}
+
+t('the shipped app actually asks the renderer at a stop (wiring, not just the module)', () => {
+  const main = readRepoFile('app/lib/window.ts')
+  // The sweep passes a stop hook that goes through the bounded retry, and the retry reads through
+  // the IPC round trip. A module that can retry is not a fix until the app calls it.
+  assert.match(main, /measureAtStop/)
+  assert.match(main, /sweepWindowCases\(\{[\s\S]{0,400}?onStop:/)
+  assert.match(main, /read: \(attempt: number\) => this\.askRendererToMeasure\(caseId, attempt\)/)
+  assert.match(main, /webContents\.send\('smartssh-measure-read'/)
+  assert.match(main, /this\.on\('smartssh-measure-reading'/)
+
+  const renderer = readRepoFile('tabby-terminal/src/api/baseTerminalTab.component.ts')
+  // The tab subscribes to the host's read requests and answers with the service's own reading.
+  assert.match(renderer, /this\.hostApp\.measurementReadRequest\$\.subscribe/)
+  assert.match(renderer, /service\.measureNow\(request\.caseId/)
+  assert.match(renderer, /this\.hostApp\.sendMeasurementReading\(reply\)/)
+  // A read that cannot happen says why instead of handing back a silent {}.
+  assert.match(renderer, /the terminal has no layout yet/)
+
+  const hostApi = readRepoFile('tabby-core/src/api/hostApp.ts')
+  assert.match(hostApi, /measurementReadRequest\$/)
+  assert.match(hostApi, /sendMeasurementReading/)
+
+  const electronHost = readRepoFile('tabby-electron/src/services/hostApp.service.ts')
+  assert.match(electronHost, /ipcRenderer\.on\('smartssh-measure-read'/)
+  assert.match(electronHost, /ipcRenderer\.send\('smartssh-measure-reading'/)
+})
+
+t('the sweep\u2019s stop hook is not decoration: deleting it turns the wiring test red', () => {
+  if (process.env.SMARTSSH_SKIP_MUTANTS === '1') return
+  runWithMutant(
+    fileURLToPath(new URL('../../app/lib/window.ts', import.meta.url)),
+    'onStop: ({ caseId }) => measureAtStop({',
+    'onStopDisabled: ({ caseId }) => measureAtStop({',
+    /FAIL {2}the shipped app actually asks the renderer at a stop/,
+  )
+})
+
 // The single runner: every assertion above has run by the time the exit code is decided.
 for (const [name, fn] of tests) {
   try {
