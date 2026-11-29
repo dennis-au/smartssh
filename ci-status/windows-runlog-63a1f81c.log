@@ -1,0 +1,137 @@
+﻿[04:17:09] exe_under_test=C:\work\v255\exe\smartssh-1.0.255-portable-x64.exe
+[04:17:09] session=1 user=NT AUTHORITY\SYSTEM
+[04:17:09] free_c_mb=8575
+[04:17:26] exe=C:\work\v255\exe\smartssh-1.0.255-portable-x64.exe sha=63A1F81CEF3B90B274F38370D34CE4FB28D8789923C2389276EB305F51B70114 size=127830375
+[04:17:26] buildinfo_staged=C:\work\v255\exe\resources\extras\smartssh-buildinfo.json sha=3F5D8B6CE0FE4122E9A827CC93D3E7206EC2D11BCBEDA2676B024C5C9D49739D content={ "base": "1.0.255", "build": "sms.98", "commit": "742d1a2", "builtAt": "2026-11-29T19:14:34Z" }
+[04:17:26] relay_pid=9440 port=8816
+[04:17:26] relay_ready=200
+[04:17:27] cfg_written=C:\work\v255\cfg profile=qaprof-b relay_url=[http://127.0.0.1:8816] token_present=True
+[04:17:27] allowlist=local measure=1 measurePath=C:\work\v255\out9\metrics.json cfg=C:\work\v255\cfg
+[04:17:27] launcher_pid=5304
+[04:20:29] tab_registered=bae05bb9-658d-45e1-8d71-f7f46898dc58
+[04:20:32] sweep_poll=0 cases=3 measured=3
+[04:20:32] SWEEP_3OF3=True
+[04:20:32] metrics_at_sweep_sha256=69207F71E2E3342734680FB4DA23D9C9FD3A6C10B5B427C8405A94512034C334
+[04:20:32] prearm case=683x512 measured=True dprSource=runtime window={"wCss":683,"hCss":512,"dpr":1} viewport={"heightPx":436,"rows":18,"cols":93,"cellHeightPx":24.22222222222222} armed=False gateReason=token_empty
+[04:20:32] prearm case=911x512 measured=True dprSource=runtime window={"wCss":911,"hCss":512,"dpr":1} viewport={"heightPx":436,"rows":18,"cols":126,"cellHeightPx":24.22222222222222} armed=False gateReason=token_empty
+[04:20:32] prearm case=900-high-split measured=True dprSource=runtime window={"wCss":1280,"hCss":900,"dpr":1} viewport={"heightPx":824,"rows":34,"cols":179,"cellHeightPx":24.235294117647058} armed=False gateReason=token_empty
+[04:21:48] drive_exit=0
+[04:21:48]   2026-11-29T20:20:33.314Z tabs 1 [{"tab_id":"bae05bb9-658d-45e1-8d71-f7f46898dc58","host":"local","prompt":null}]
+[04:21:48]   2026-11-29T20:20:33.668Z terminal focus point {"x":334,"y":284}
+[04:21:48]   2026-11-29T20:20:45.669Z handoff main window + custom title bar {"flag":"C:\\work\\v255\\out9\\main-ready.flag","ack":"C:\\work\\v255\\out9\\qmp0-done.flag","acked":true}
+[04:21:48]   2026-11-29T20:21:05.657Z round 1 [{"tab_id":"bae05bb9-658d-45e1-8d71-f7f46898dc58","prompt":{"trusted":false,"samples":1}}]
+[04:21:48]   2026-11-29T20:21:08.269Z round 2 [{"tab_id":"bae05bb9-658d-45e1-8d71-f7f46898dc58","prompt":{"trusted":true,"samples":2}}]
+[04:21:48]   2026-11-29T20:21:08.270Z armed tab bae05bb9-658d-45e1-8d71-f7f46898dc58 {"trusted":true,"samples":2}
+[04:21:48]   2026-11-29T20:21:08.282Z metricsPreArm [{"case":"683x512","measured":true,"declared":false,"dprSource":"runtime","devicePixelRatio":1,"window":{"wCss":683,"hCss":512,"dpr":1},"viewport":{"heightPx":436,"rows":18,"cols":93,"cellHeightPx":24.22222222222222},"armed":false,"where":"tab","gateReason":"token_untrusted","measurementNote":null,"bar":"proposed"},{"case":"911x512","measured":true,"declared":false,"dprSource":"runtime","devicePixelRatio":1,"window":{"wCss":911,"hCss":512,"dpr":1},"viewport":{"heightPx":436,"rows":18,"cols":126,"cellHeightPx":24.22222222222222},"armed":false,"where":"tab","gateReason":"token_untrusted","measurementNote":null,"bar":"proposed"},{"case":"900-high-split","measured":true,"declared":false,"dprSource":"runtime","devicePixelRatio":1,"window":{"wCss":1280,"hCss":900,"dpr":1},"viewport":{"heightPx":824,"rows":34,"cols":179,"cellHeightPx":24.235294117647058},"armed":false,"where":"statusbar","gateReason":"token_untrusted","measurementNote":null,"bar":"proposed"}]
+[04:21:48]   2026-11-29T20:21:09.294Z metricsArmed yes [{"case":"683x512","measured":true,"declared":false,"dprSource":"runtime","devicePixelRatio":1,"window":{"wCss":683,"hCss":512,"dpr":1},"viewport":{"heightPx":436,"rows":18,"cols":93,"cellHeightPx":24.22222222222222},"armed":true,"where":"tab","gateReason":"clean","measurementNote":null,"bar":"proposed"},{"case":"911x512","measured":true,"declared":false,"dprSource":"runtime","devicePixelRatio":1,"window":{"wCss":911,"hCss":512,"dpr":1},"viewport":{"heightPx":436,"rows":18,"cols":126,"cellHeightPx":24.22222222222222},"armed":true,"where":"tab","gateReason":"clean","measurementNote":null,"bar":"proposed"},{"case":"900-high-split","measured":true,"declared":false,"dprSource":"runtime","devicePixelRatio":1,"window":{"wCss":1280,"hCss":900,"dpr":1},"viewport":{"heightPx":824,"rows":34,"cols":179,"cellHeightPx":24.235294117647058},"armed":true,"where":"statusbar","gateReason":"clean","measurementNote":null,"bar":"proposed"}]
+[04:21:48]   2026-11-29T20:21:09.298Z proposal 200 {"proposal_id":"d771a6fc-c2c2-49ec-9d2b-ea11454b0bc9","risk":"write","expires_at":1795983789298}
+[04:21:48]   2026-11-29T20:21:27.465Z proposalStatusTimeline [{"t":0,"httpStatus":200,"status":"proposed","reason":null},{"t":1,"httpStatus":200,"status":"proposed","reason":null},{"t":2,"httpStatus":200,"status":"proposed","reason":null},{"t":3,"httpStatus":200,"status":"proposed","reason":null},{"t":4,"httpStatus":200,"status":"proposed","reason":null},{"t":5,"httpStatus":200,"status":"proposed","reason":null},{"t":6,"httpStatus":200,"status":"proposed","reason":null},{"t":7,"httpStatus":200,"status":"proposed","reason":null},{"t":8,"httpStatus":200,"status":"proposed","reason":null},{"t":9,"httpStatus":200,"status":"proposed","reason":null},{"t":10,"httpStatus":200,"status":"proposed","reason":null},{"t":11,"httpStatus":200,"status":"proposed","reason":null}]
+[04:21:48]   2026-11-29T20:21:27.470Z domBefore {"mounted":true,"state":"proposed","gate":"clean","gateReason":"","refusal":null,"text":"Hermes µÅÉµíêσ»½σàÑecho DISPATCH_255_OKµë╣σçå EnterτòÑΘüÄ Escσà¿µûç F1.0.255 armed dispatch + terminal-state + four-shot acceptance","done":null,"onScreen":true,"rect":{"x":8,"y":423,"w":667,"h":81},"buttons":[{"text":"echo DISPATCH_255_OK","cls":"cmd","rect":{"x":162,"y":432,"w":216,"h":40},"center":{"x":270,"y":452},"disabled":false,"visible":true},{"text":"µë╣σçå Enter","cls":"btn approve ng-star-inserted","rect":{"x":392,"y":434,"w":97,"h":35},"center":{"x":440,"y":452},"disabled":false,"visible":true},{"text":"τòÑΘüÄ Esc","cls":"btn skip ng-star-inserted","rect":{"x":496,"y":434,"w":86,"h":35},"center":{"x":539,"y":452},"disabled":false,"visible":true},{"text":"σà¿µûç F","cls":"btn ghost ng-star-inserted","rect":{"x":590,"y":434,"w":75,"h":35},"center":{"x":627,"y":452},"disabled":false,"visible":true}]} approve= [{"text":"µë╣σçå Enter","cls":"btn approve ng-star-inserted","rect":{"x":392,"y":434,"w":97,"h":35},"center":{"x":440,"y":452},"disabled":false,"visible":true}] timeline= [{"i":0,"barState":"proposed","buttons":["echo DISPATCH_255_OK","µë╣σçå Enter","τòÑΘüÄ Esc","σà¿µûç F"],"approve":1}]
+[04:21:48]   2026-11-29T20:21:36.590Z handoff bar pending approval (Σ╕ëτ▓ÆµÄú) {"flag":"C:\\work\\v255\\out9\\bar-ready.flag","ack":"C:\\work\\v255\\out9\\qmp-done.flag","acked":true}
+[04:21:48]   2026-11-29T20:21:36.593Z domAfterQmp {"bar":{"mounted":true,"state":"proposed","gate":"clean","gateReason":"","refusal":null,"text":"Hermes µÅÉµíêσ»½σàÑecho DISPATCH_255_OKµë╣σçå EnterτòÑΘüÄ Escσà¿µûç F1.0.255 armed dispatch + terminal-state + four-shot acceptance","done":null,"onScreen":true,"rect":{"x":8,"y":423,"w":667,"h":81},"buttons":[{"text":"echo DISPATCH_255_OK","cls":"cmd","rect":{"x":162,"y":432,"w":216,"h":40},"center":{"x":270,"y":452},"disabled":false,"visible":true},{"text":"µë╣σçå Enter","cls":"btn approve ng-star-inserted","rect":{"x":392,"y":434,"w":97,"h":35},"center":{"x":440,"y":452},"disabled":false,"visible":true},{"text":"τòÑΘüÄ Esc","cls":"btn skip ng-star-inserted","rect":{"x":496,"y":434,"w":86,"h":35},"center":{"x":539,"y":452},"disabled":false,"visible":true},{"text":"σà¿µûç F","cls":"btn ghost ng-star-inserted","rect":{"x":590,"y":434,"w":75,"h":35},"center":{"x":627,"y":452},"disabled":false,"visible":true}]},"chips":[{"attr":"true","trust":"propose","text":"σ╗║Φ¡░ ┬╖ σ╖▓µ¡ªΦú¥","visible":true,"onScreen":true,"rect":{"x":593,"y":66,"w":80,"h":20}}],"approve":[{"text":"µë╣σçå Enter","cls":"btn approve ng-star-inserted","rect":{"x":392,"y":434,"w":97,"h":35},"center":{"x":440,"y":452},"disabled":false,"visible":true}]}
+[04:21:48]   2026-11-29T20:21:36.632Z clickGuard {"tag":"KBD","text":"µë╣σçå Enter","isButton":true,"inBar":true}
+[04:21:48]   2026-11-29T20:21:36.837Z clicked approve at {"x":440,"y":452} text= µë╣σçå Enter
+[04:21:48]   2026-11-29T20:21:37.204Z second press {"tag":"BUTTON","text":"echo DISPATCH_255_OK","isButton":true,"inBar":true}
+[04:21:48]   2026-11-29T20:21:38.719Z dispatch {"count":1,"status":"executing"}
+[04:21:48]   2026-11-29T20:21:38.722Z terminal {"state":"exited","text":"Hermes µÅÉµíêσ╖▓σƒ╖Φíî ┬╖ 04:21:36echo DISPATCH_255_OKµö╢ Esc1.0.255 armed dispatch + terminal-state + four-shot acceptance","done":"σ╖▓σƒ╖Φíî ┬╖ 04:21:36","approveCount":0,"buttons":["echo DISPATCH_255_OK","µö╢ Esc"],"refusal":null}
+[04:21:48]   2026-11-29T20:21:45.766Z handoff approved terminal state σ╖▓σƒ╖Φíî {"flag":"C:\\work\\v255\\out9\\bar-terminal.flag","ack":"C:\\work\\v255\\out9\\qmp2-done.flag","acked":true}
+[04:21:48]   2026-11-29T20:21:48.515Z terminalNoApprove {"hitAtApproveSpot":{"tag":"BUTTON","text":"echo DISPATCH_255_OK","isButton":true,"inBar":true},"approveCandidatesNow":0,"barStateNow":"exited","observerCountBefore":1,"observerCountAfter":1,"clickLog":[{"at":1795983696736,"trusted":true,"text":"µë╣σçå Enter","cls":"btn approve ng-star-inserted","inBar":true},{"at":1795983697148,"trusted":true,"text":"echo DISPATCH_255_OK","cls":"cmd","inBar":true},{"at":1795983705946,"trusted":true,"text":"echo DISPATCH_255_OK","cls":"cmd dim","inBar":true}]}
+[04:21:48]   2026-11-29T20:21:48.515Z settings step skipped (second window handles it)
+[04:21:48]   2026-11-29T20:21:48.710Z verdict PASS checks {"armed":true,"measure3of3":true,"dispatchOnce":true,"terminalState":true,"executedChip":true,"noSecondDispatch":true,"metricsBuild":true} metricsGates {"caseCount":3,"measuredCount":3,"measuredAll":true,"dprAllRuntime":true,"viewports":[{"case":"683x512","measured":true,"dprSource":"runtime","window":{"wCss":683,"hCss":512,"dpr":1},"viewport":{"heightPx":346.75,"rows":14,"cols":93,"cellHeightPx":24.767857142857142},"note":null},{"case":"911x512","measured":true,"dprSource":"runtime","window":{"wCss":911,"hCss":512,"dpr":1},"viewport":{"heightPx":436,"rows":18,"cols":126,"cellHeightPx":24.22222222222222},"note":null},{"case":"900-high-split","measured":true,"dprSource":"runtime","window":{"wCss":1280,"hCss":900,"dpr":1},"viewport":{"heightPx":824,"rows":34,"cols":179,"cellHeightPx":24.235294117647058},"note":null}],"armedAll":true,"version":"1.0.255 ┬╖ sms.98 ┬╖ 742d1a2","versionHasTarget":true,"buildSha256":"63A1F81CEF3B90B274F38370D34CE4FB28D8789923C2389276EB305F51B70114","shaMatchesExe":true}
+[04:21:56] launcher2_pid=2884 measure_off
+[04:23:51] cdp_page_ready_after=63s
+[04:24:23] settings_exit=0
+[04:24:23]   2026-11-29T20:23:59.262Z grow {"before":600,"windowId":null,"afterCdp":600,"maximiseClick":{"x":731,"y":16,"cls":"btn btn-dark ng-star-inserted","label":"µ£Çσñºσîû∩╝êMaximize∩╝ë"},"afterMax":1032}
+[04:24:23]   2026-11-29T20:24:14.563Z settings before {"page":true,"inner":{"w":1920,"h":1032},"heading":"Hermes ΘÇúτ╖Ü","groups":[{"title":"Relay Σ╜ìσ¥Ç","top":125,"bottom":234,"onScreen":true},{"title":"Profile","top":242,"bottom":386,"onScreen":true},{"title":"µåæΦ¡ë","top":394,"bottom":553,"onScreen":true}],"relay":{"value":"http://127.0.0.1:8816"},"profile":{"value":"qaprof-b","options":["","qaprof-b"],"profileState":"ready"},"token":{"present":true,"hasValue":false,"placeholder":"σ╖▓Φ¿¡σ«Ü∩╝êτòÖτ⌐║∩╝¥Σ┐¥τòÖ∩╝ë","valueMasked":""},"chip":null,"message":null,"test":{"text":"µ╕¼Φ⌐ªΘÇúτ╖Ü","disabled":false,"top":575,"bottom":610,"center":{"x":346,"y":593}},"save":{"text":"µ╕àΘÖñσ╖▓σä▓σ¡ÿτÜä token","disabled":false,"top":520,"bottom":549,"center":{"x":314,"y":535}}}
+[04:24:23]   2026-11-29T20:24:14.793Z clicked µ╕¼Φ⌐ªΘÇúτ╖Ü {"x":346,"y":593}
+[04:24:23]   2026-11-29T20:24:15.500Z settings after {"text":"µêÉσèƒ","code":"ok","cls":"chip chip-success","center":{"x":274,"y":652}} "σ╖▓ΘÇúΣ╕è relay http://127.0.0.1:8816∩╝ê2 σÇï tab Φ¿╗σåèΣ╕¡∩╝ëπÇé"
+[04:24:23]   2026-11-29T20:24:23.550Z acked true
+[04:24:23]   2026-11-29T20:24:23.643Z verdict PASS {"page":true,"threeGroups":true,"groupOnScreen":true,"chipPresent":true,"chipGreen":true,"relayValue":true,"profileSelected":true,"tokenWriteOnly":true}
+[04:24:23] metrics_file=C:\work\v255\out9\metrics.json size=2291 sha256=3592D44C705E5A150707730C7E216ADB491C92A02BF0BBC6C97CB6028F7A822A
+[04:24:23] metrics_build={"version":"1.0.255 · sms.98 · 742d1a2","sha256":"63A1F81CEF3B90B274F38370D34CE4FB28D8789923C2389276EB305F51B70114","commit":"742d1a2"}
+[04:24:23] metrics_cases=3
+[04:24:23] case 683x512 measured=True dprSource=runtime devicePixelRatio=1 window={"wCss":683,"hCss":512,"dpr":1} viewport={"heightPx":346.75,"rows":14,"cols":93,"cellHeightPx":24.767857142857142} armed=True trust=propose gate=clean/clean bar=exited note=
+[04:24:23] case 911x512 measured=True dprSource=runtime devicePixelRatio=1 window={"wCss":911,"hCss":512,"dpr":1} viewport={"heightPx":436,"rows":18,"cols":126,"cellHeightPx":24.22222222222222} armed=True trust=propose gate=clean/clean bar=proposed note=
+[04:24:23] case 900-high-split measured=True dprSource=runtime devicePixelRatio=1 window={"wCss":1280,"hCss":900,"dpr":1} viewport={"heightPx":824,"rows":34,"cols":179,"cellHeightPx":24.235294117647058} armed=True trust=propose gate=clean/clean bar=proposed note=
+[04:24:23] VERSION_HAS_1255=True version=1.0.255 · sms.98 · 742d1a2
+[04:24:23] SHA_MATCHES_EXE=True metrics_sha=63A1F81CEF3B90B274F38370D34CE4FB28D8789923C2389276EB305F51B70114
+[04:24:23] ARMED_ALL=True MEASURED_ALL=True DPR_ALL_RUNTIME=True
+[04:25:10] CHECKLIST_EXIT=0
+[04:25:10]   PASS     vc++-runtime  vcruntime140.dll=C:\Windows\System32 msvcp140.dll=C:\Windows\System32
+[04:25:10]   PASS     sha256  file=63A1F81CEF3B90B274F38370D34CE4FB28D8789923C2389276EB305F51B70114 expected=63A1F81CEF3B90B274F38370D34CE4FB28D8789923C2389276EB305F51B70114
+[04:25:10]   PASS     size  121.9 MB
+[04:25:10]   PASS     signature  status=NotSigned
+[04:25:10]   MEASURE  baseline = smartssh-1.0.255-portable-x64.before.json
+[04:25:10]   PASS     read-only launch survives  pid=1780 exited=False
+[04:25:10]   PASS     no silent fallback to %LOCALAPPDATA%  data dir created=False
+[04:25:10]   judge rules: 2
+[04:25:10]   PASS     armed coverage is exercised (>=1 armed case or an explicit waiver)  armed coverage: 3/3 cases armed (armed>=1 required)
+[04:25:10]   PASS     at least one required case is present  matched 3/3
+[04:25:10]   PASS     metrics build.commit matches the exe  742d1a2 vs 742d1a2
+[04:25:10]   PASS     metrics build.sha256 matches the exe under test  63A1F81CEF3B90B274F38370D34CE4FB28D8789923C2389276EB305F51B70114 vs 63A1F81CEF3B90B274F38370D34CE4FB28D8789923C2389276EB305F51B70114
+[04:25:10]   PASS     683x512 rows is an integer >= 6  rows=14
+[04:25:10]   PASS     683x512 viewport numbers are non-negative  heightPx=346.75 cellHeightPx=24.767857142857142
+[04:25:10]   PASS     683x512 theme recorded  theme=dark
+[04:25:10]   PASS     683x512 chrome is per-case and non-negative  titlebar=0 tabs=28 statusbar=0
+[04:25:10]   PASS     683x512 dockMode  dockMode=rail
+[04:25:10]   PASS     683x512 gate is one of five  gate=clean
+[04:25:10]   PASS     683x512 trust is one of four  trust=propose
+[04:25:10]   PASS     683x512 autoRun is on/off  autoRun=off
+[04:25:10]   PASS     683x512 bar state is one of nine  state=exited
+[04:25:10]   PASS     683x512 bar has no proposal => not mounted  mounted=false
+[04:25:10]   PASS     683x512 armed state visible with the statusbar hidden  where=tab armed=true
+[04:25:10]   PASS     683x512 armed flag is derived from the live trust level  armed=true trust=propose gateReason=clean
+[04:25:10]   PASS     683x512 armed case gateReason is a real gate reason, not a token state  armed=true gateReason="clean" ΓÇö ok
+[04:25:10]   PASS     683x512 armed case records one gateReason, not two disagreeing copies  case gateReason="clean" trustVisible.gateReason="clean"
+[04:25:10]   PASS     683x512 bar collapsed after 8000ms  afterMs=8000 heightPx=0
+[04:25:10]   PASS     683x512 collapsed but still mounted (no unmount / no display:none)  stillMounted=true display=flex
+[04:25:10]   PASS     911x512 rows is an integer >= 6  rows=18
+[04:25:10]   PASS     911x512 viewport numbers are non-negative  heightPx=436 cellHeightPx=24.22222222222222
+[04:25:10]   PASS     911x512 theme recorded  theme=light
+[04:25:10]   PASS     911x512 chrome is per-case and non-negative  titlebar=0 tabs=28 statusbar=0
+[04:25:10]   PASS     911x512 dockMode  dockMode=rail
+[04:25:10]   PASS     911x512 gate is one of five  gate=clean
+[04:25:10]   PASS     911x512 trust is one of four  trust=propose
+[04:25:10]   PASS     911x512 autoRun is on/off  autoRun=off
+[04:25:10]   PASS     911x512 bar state is one of nine  state=proposed
+[04:25:10]   PASS     911x512 bar has no proposal => not mounted  mounted=false
+[04:25:10]   PASS     911x512 armed state visible with the statusbar hidden  where=tab armed=true
+[04:25:10]   PASS     911x512 armed flag is derived from the live trust level  armed=true trust=propose gateReason=clean
+[04:25:10]   PASS     911x512 armed case gateReason is a real gate reason, not a token state  armed=true gateReason="clean" ΓÇö ok
+[04:25:10]   PASS     911x512 armed case records one gateReason, not two disagreeing copies  case gateReason="clean" trustVisible.gateReason="clean"
+[04:25:10]   PASS     900-high-split rows is an integer >= 6  rows=34
+[04:25:10]   PASS     900-high-split viewport numbers are non-negative  heightPx=824 cellHeightPx=24.235294117647058
+[04:25:10]   PASS     900-high-split theme recorded  theme=dark
+[04:25:10]   PASS     900-high-split chrome is per-case and non-negative  titlebar=0 tabs=38 statusbar=26
+[04:25:10]   PASS     900-high-split dockMode  dockMode=full
+[04:25:10]   PASS     900-high-split gate is one of five  gate=clean
+[04:25:10]   PASS     900-high-split trust is one of four  trust=propose
+[04:25:10]   PASS     900-high-split autoRun is on/off  autoRun=off
+[04:25:10]   PASS     900-high-split bar state is one of nine  state=proposed
+[04:25:10]   PASS     900-high-split bar has no proposal => not mounted  mounted=false
+[04:25:10]   PASS     900-high-split armed state visible somewhere  where=statusbar armed=true
+[04:25:10]   PASS     900-high-split armed flag is derived from the live trust level  armed=true trust=propose gateReason=clean
+[04:25:10]   PASS     900-high-split armed case gateReason is a real gate reason, not a token state  armed=true gateReason="clean" ΓÇö ok
+[04:25:10]   PASS     900-high-split armed case records one gateReason, not two disagreeing copies  case gateReason="clean" trustVisible.gateReason="clean"
+[04:25:10]   PASS     900-high-split reports >= 2 panes  panes=2
+[04:25:10]   PASS     900-high-split: exactly one pane compact (@container, not @media)  compact=1/2
+[04:25:10]   PASS     900-high-split: panes carry real style numbers  [92,76]
+[04:25:10]   PASS     683x512 geometry source is stated exactly once (measured xor declared)  measured=true declared=false
+[04:25:10]   PASS     683x512 live case carries real devicePixelRatio provenance  devicePixelRatio=1 source=runtime
+[04:25:10]   PASS     911x512 geometry source is stated exactly once (measured xor declared)  measured=true declared=false
+[04:25:10]   PASS     911x512 live case carries real devicePixelRatio provenance  devicePixelRatio=1 source=runtime
+[04:25:10]   PASS     900-high-split geometry source is stated exactly once (measured xor declared)  measured=true declared=false
+[04:25:10]   PASS     900-high-split live case carries real devicePixelRatio provenance  devicePixelRatio=1 source=runtime
+[04:25:10]   PASS     live measurements are counted from measured:true only  3 live / 0 declared (of 3)
+[04:25:10]   PASS     at least one case is a live measurement (measured:true)  3 of 3 cases are measured:true
+[04:25:10]   PASS     at least one dark-theme case  themes=dark,light,dark
+[04:25:10]   armed coverage: 3/3 cases armed (armed>=1 required)
+[04:25:10]   
+[04:25:10]   60 pass / 0 fail / 0 skipped
+[04:25:10]   live measurements: 3/3 (measured:true only; declared cases excluded)
+[04:25:10]   PASS     UI metrics judged (see lines above)
+[04:25:10]   MEASURE  armed coverage  armed coverage: 3/3 cases armed (armed>=1 required)
+[04:25:10]   
+[04:25:10]   ALL CHECKS PASSED (skipped: 0)
+[04:25:10] sha8=63A1F81C evidence=True shot_main=True shot_bar=True shot_term=True shot_set=True
+[04:25:10] END

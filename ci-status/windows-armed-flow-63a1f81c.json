@@ -1,0 +1,1332 @@
+{
+ "kind": "windows-armed-flow",
+ "task": "t_e5e15b20",
+ "generatedAt": "2026-11-29T20:20:33.074Z",
+ "relay": "http://127.0.0.1:8816",
+ "tab": {
+  "tab_id": "bae05bb9-658d-45e1-8d71-f7f46898dc58",
+  "host": "local",
+  "prompt": {
+   "trusted": true,
+   "samples": 2
+  }
+ },
+ "rounds": [
+  {
+   "attempt": 1,
+   "requests": [
+    {
+     "tab_id": "bae05bb9-658d-45e1-8d71-f7f46898dc58",
+     "status": 200,
+     "request_id": "fab579e4-2908-47d3-9ad7-9694ff5c7091"
+    }
+   ],
+   "tabs": [
+    {
+     "tab_id": "bae05bb9-658d-45e1-8d71-f7f46898dc58",
+     "prompt": {
+      "trusted": false,
+      "samples": 1
+     }
+    }
+   ]
+  },
+  {
+   "attempt": 2,
+   "requests": [
+    {
+     "tab_id": "bae05bb9-658d-45e1-8d71-f7f46898dc58",
+     "status": 200,
+     "request_id": "9d184962-8cbd-48e9-bc1f-32bdb31ecf1c"
+    }
+   ],
+   "tabs": [
+    {
+     "tab_id": "bae05bb9-658d-45e1-8d71-f7f46898dc58",
+     "prompt": {
+      "trusted": true,
+      "samples": 2
+     }
+    }
+   ]
+  }
+ ],
+ "proposal": {
+  "proposal_id": "d771a6fc-c2c2-49ec-9d2b-ea11454b0bc9",
+  "risk": "write"
+ },
+ "metricsPreArm": {
+  "build": {
+   "version": "1.0.255 · sms.98 · 742d1a2",
+   "sha256": "63A1F81CEF3B90B274F38370D34CE4FB28D8789923C2389276EB305F51B70114",
+   "commit": "742d1a2"
+  },
+  "cases": [
+   {
+    "case": "683x512",
+    "measured": true,
+    "declared": false,
+    "dprSource": "runtime",
+    "devicePixelRatio": 1,
+    "window": {
+     "wCss": 683,
+     "hCss": 512,
+     "dpr": 1
+    },
+    "viewport": {
+     "heightPx": 436,
+     "rows": 18,
+     "cols": 93,
+     "cellHeightPx": 24.22222222222222
+    },
+    "armed": false,
+    "where": "tab",
+    "gateReason": "token_untrusted",
+    "measurementNote": null,
+    "bar": "proposed"
+   },
+   {
+    "case": "911x512",
+    "measured": true,
+    "declared": false,
+    "dprSource": "runtime",
+    "devicePixelRatio": 1,
+    "window": {
+     "wCss": 911,
+     "hCss": 512,
+     "dpr": 1
+    },
+    "viewport": {
+     "heightPx": 436,
+     "rows": 18,
+     "cols": 126,
+     "cellHeightPx": 24.22222222222222
+    },
+    "armed": false,
+    "where": "tab",
+    "gateReason": "token_untrusted",
+    "measurementNote": null,
+    "bar": "proposed"
+   },
+   {
+    "case": "900-high-split",
+    "measured": true,
+    "declared": false,
+    "dprSource": "runtime",
+    "devicePixelRatio": 1,
+    "window": {
+     "wCss": 1280,
+     "hCss": 900,
+     "dpr": 1
+    },
+    "viewport": {
+     "heightPx": 824,
+     "rows": 34,
+     "cols": 179,
+     "cellHeightPx": 24.235294117647058
+    },
+    "armed": false,
+    "where": "statusbar",
+    "gateReason": "token_untrusted",
+    "measurementNote": null,
+    "bar": "proposed"
+   }
+  ]
+ },
+ "metricsArmed": {
+  "build": {
+   "version": "1.0.255 · sms.98 · 742d1a2",
+   "sha256": "63A1F81CEF3B90B274F38370D34CE4FB28D8789923C2389276EB305F51B70114",
+   "commit": "742d1a2"
+  },
+  "cases": [
+   {
+    "case": "683x512",
+    "measured": true,
+    "declared": false,
+    "dprSource": "runtime",
+    "devicePixelRatio": 1,
+    "window": {
+     "wCss": 683,
+     "hCss": 512,
+     "dpr": 1
+    },
+    "viewport": {
+     "heightPx": 436,
+     "rows": 18,
+     "cols": 93,
+     "cellHeightPx": 24.22222222222222
+    },
+    "armed": true,
+    "where": "tab",
+    "gateReason": "clean",
+    "measurementNote": null,
+    "bar": "proposed"
+   },
+   {
+    "case": "911x512",
+    "measured": true,
+    "declared": false,
+    "dprSource": "runtime",
+    "devicePixelRatio": 1,
+    "window": {
+     "wCss": 911,
+     "hCss": 512,
+     "dpr": 1
+    },
+    "viewport": {
+     "heightPx": 436,
+     "rows": 18,
+     "cols": 126,
+     "cellHeightPx": 24.22222222222222
+    },
+    "armed": true,
+    "where": "tab",
+    "gateReason": "clean",
+    "measurementNote": null,
+    "bar": "proposed"
+   },
+   {
+    "case": "900-high-split",
+    "measured": true,
+    "declared": false,
+    "dprSource": "runtime",
+    "devicePixelRatio": 1,
+    "window": {
+     "wCss": 1280,
+     "hCss": 900,
+     "dpr": 1
+    },
+    "viewport": {
+     "heightPx": 824,
+     "rows": 34,
+     "cols": 179,
+     "cellHeightPx": 24.235294117647058
+    },
+    "armed": true,
+    "where": "statusbar",
+    "gateReason": "clean",
+    "measurementNote": null,
+    "bar": "proposed"
+   }
+  ]
+ },
+ "domBefore": {
+  "bar": {
+   "mounted": true,
+   "state": "proposed",
+   "gate": "clean",
+   "gateReason": "",
+   "refusal": null,
+   "text": "Hermes 提案寫入echo DISPATCH_255_OK批准 Enter略過 Esc全文 F1.0.255 armed dispatch + terminal-state + four-shot acceptance",
+   "done": null,
+   "onScreen": true,
+   "rect": {
+    "x": 8,
+    "y": 423,
+    "w": 667,
+    "h": 81
+   },
+   "buttons": [
+    {
+     "text": "echo DISPATCH_255_OK",
+     "cls": "cmd",
+     "rect": {
+      "x": 162,
+      "y": 432,
+      "w": 216,
+      "h": 40
+     },
+     "center": {
+      "x": 270,
+      "y": 452
+     },
+     "disabled": false,
+     "visible": true
+    },
+    {
+     "text": "批准 Enter",
+     "cls": "btn approve ng-star-inserted",
+     "rect": {
+      "x": 392,
+      "y": 434,
+      "w": 97,
+      "h": 35
+     },
+     "center": {
+      "x": 440,
+      "y": 452
+     },
+     "disabled": false,
+     "visible": true
+    },
+    {
+     "text": "略過 Esc",
+     "cls": "btn skip ng-star-inserted",
+     "rect": {
+      "x": 496,
+      "y": 434,
+      "w": 86,
+      "h": 35
+     },
+     "center": {
+      "x": 539,
+      "y": 452
+     },
+     "disabled": false,
+     "visible": true
+    },
+    {
+     "text": "全文 F",
+     "cls": "btn ghost ng-star-inserted",
+     "rect": {
+      "x": 590,
+      "y": 434,
+      "w": 75,
+      "h": 35
+     },
+     "center": {
+      "x": 627,
+      "y": 452
+     },
+     "disabled": false,
+     "visible": true
+    }
+   ]
+  },
+  "hostCount": 1,
+  "sections": [
+   {
+    "state": "proposed",
+    "gate": "clean",
+    "gateReason": "",
+    "risk": "write",
+    "refusal": null,
+    "text": "Hermes 提案寫入echo DISPATCH_255_OK批准 Enter略過 Esc全文 F1.0.255 armed dispatch + terminal-state + four-shot acceptance",
+    "done": null,
+    "rect": {
+     "x": 8,
+     "y": 423,
+     "w": 667,
+     "h": 81
+    },
+    "onScreen": true,
+    "buttons": [
+     {
+      "text": "echo DISPATCH_255_OK",
+      "cls": "cmd",
+      "rect": {
+       "x": 162,
+       "y": 432,
+       "w": 216,
+       "h": 40
+      },
+      "center": {
+       "x": 270,
+       "y": 452
+      },
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "text": "批准 Enter",
+      "cls": "btn approve ng-star-inserted",
+      "rect": {
+       "x": 392,
+       "y": 434,
+       "w": 97,
+       "h": 35
+      },
+      "center": {
+       "x": 440,
+       "y": 452
+      },
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "text": "略過 Esc",
+      "cls": "btn skip ng-star-inserted",
+      "rect": {
+       "x": 496,
+       "y": 434,
+       "w": 86,
+       "h": 35
+      },
+      "center": {
+       "x": 539,
+       "y": 452
+      },
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "text": "全文 F",
+      "cls": "btn ghost ng-star-inserted",
+      "rect": {
+       "x": 590,
+       "y": 434,
+       "w": 75,
+       "h": 35
+      },
+      "center": {
+       "x": 627,
+       "y": 452
+      },
+      "disabled": false,
+      "visible": true
+     }
+    ]
+   }
+  ],
+  "chips": [
+   {
+    "attr": "true",
+    "trust": "propose",
+    "text": "建議 · 已武裝",
+    "visible": true,
+    "onScreen": true,
+    "rect": {
+     "x": 593,
+     "y": 66,
+     "w": 80,
+     "h": 20
+    }
+   }
+  ],
+  "approveCandidates": [
+   {
+    "text": "批准 Enter",
+    "cls": "btn approve ng-star-inserted",
+    "rect": {
+     "x": 392,
+     "y": 434,
+     "w": 97,
+     "h": 35
+    },
+    "center": {
+     "x": 440,
+     "y": 452
+    },
+    "disabled": false,
+    "visible": true
+   }
+  ],
+  "titleBar": {
+   "cls": "content main h-100 ng-tns-c28-0 tabs-on-top tabs-titlebar-enabled ng-star-inserted",
+   "text": "1Administrator: C:\\Windows\\SYSTEM32\\cmd.exe×File transfersHermes 提案寫入echo DISPATCH_255_OK批准 Enter略過 Esc全文 F1.0.255 armed",
+   "rect": {
+    "x": 0,
+    "y": 32,
+    "w": 683,
+    "h": 480
+   }
+  },
+  "inner": {
+   "w": 683,
+   "h": 512
+  },
+  "dpr": 1,
+  "visibility": "visible",
+  "clickLog": null
+ },
+ "click": null,
+ "secondPress": {
+  "at": {
+   "x": 440,
+   "y": 452
+  },
+  "hit": {
+   "tag": "BUTTON",
+   "text": "echo DISPATCH_255_OK",
+   "isButton": true,
+   "inBar": true
+  }
+ },
+ "dispatch": {
+  "count": 1,
+  "proposalStatus": "executing",
+  "calls": [
+   {
+    "at": "2026-11-29T20:21:36.748Z",
+    "path": "/v1/command.dispatch",
+    "httpStatus": 200,
+    "relayBodyStatus": "executing",
+    "replay": false,
+    "proposalId": "d771a6fc-c2c2-49ec-9d2b-ea11454b0bc9",
+    "commandIdHash": "1e8130415728f337c968e4db15769fdcdce97b75315336813931705859daa0fa",
+    "idempotencyKeyHash": "1e8130415728f337c968e4db15769fdcdce97b75315336813931705859daa0fa",
+    "tabId": "bae05bb9-658d-45e1-8d71-f7f46898dc58",
+    "sessionId": "bae05bb9-658d-45e1-8d71-f7f46898dc58",
+    "origin": null,
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) tabby/1.0.255 Chrome/150.0.7871.250 Electron/43.7.0 Safari/537.36",
+    "contentType": "application/json"
+   }
+  ]
+ },
+ "terminal": {
+  "state": "exited",
+  "text": "Hermes 提案已執行 · 04:21:36echo DISPATCH_255_OK收 Esc1.0.255 armed dispatch + terminal-state + four-shot acceptance",
+  "done": "已執行 · 04:21:36",
+  "approveCount": 0,
+  "buttons": [
+   "echo DISPATCH_255_OK",
+   "收 Esc"
+  ],
+  "refusal": null
+ },
+ "terminalNoApprove": {
+  "hitAtApproveSpot": {
+   "tag": "BUTTON",
+   "text": "echo DISPATCH_255_OK",
+   "isButton": true,
+   "inBar": true
+  },
+  "approveCandidatesNow": 0,
+  "barStateNow": "exited",
+  "observerCountBefore": 1,
+  "observerCountAfter": 1,
+  "clickLog": [
+   {
+    "at": 1795983696736,
+    "trusted": true,
+    "text": "批准 Enter",
+    "cls": "btn approve ng-star-inserted",
+    "inBar": true
+   },
+   {
+    "at": 1795983697148,
+    "trusted": true,
+    "text": "echo DISPATCH_255_OK",
+    "cls": "cmd",
+    "inBar": true
+   },
+   {
+    "at": 1795983705946,
+    "trusted": true,
+    "text": "echo DISPATCH_255_OK",
+    "cls": "cmd dim",
+    "inBar": true
+   }
+  ]
+ },
+ "settings": {
+  "skipped": true
+ },
+ "mica": "not_logged",
+ "metricsFinal": {
+  "build": {
+   "version": "1.0.255 · sms.98 · 742d1a2",
+   "sha256": "63A1F81CEF3B90B274F38370D34CE4FB28D8789923C2389276EB305F51B70114",
+   "commit": "742d1a2"
+  },
+  "cases": [
+   {
+    "case": "683x512",
+    "measured": true,
+    "declared": false,
+    "dprSource": "runtime",
+    "devicePixelRatio": 1,
+    "window": {
+     "wCss": 683,
+     "hCss": 512,
+     "dpr": 1
+    },
+    "viewport": {
+     "heightPx": 346.75,
+     "rows": 14,
+     "cols": 93,
+     "cellHeightPx": 24.767857142857142
+    },
+    "armed": true,
+    "where": "tab",
+    "gateReason": "clean",
+    "measurementNote": null,
+    "bar": "exited"
+   },
+   {
+    "case": "911x512",
+    "measured": true,
+    "declared": false,
+    "dprSource": "runtime",
+    "devicePixelRatio": 1,
+    "window": {
+     "wCss": 911,
+     "hCss": 512,
+     "dpr": 1
+    },
+    "viewport": {
+     "heightPx": 436,
+     "rows": 18,
+     "cols": 126,
+     "cellHeightPx": 24.22222222222222
+    },
+    "armed": true,
+    "where": "tab",
+    "gateReason": "clean",
+    "measurementNote": null,
+    "bar": "proposed"
+   },
+   {
+    "case": "900-high-split",
+    "measured": true,
+    "declared": false,
+    "dprSource": "runtime",
+    "devicePixelRatio": 1,
+    "window": {
+     "wCss": 1280,
+     "hCss": 900,
+     "dpr": 1
+    },
+    "viewport": {
+     "heightPx": 824,
+     "rows": 34,
+     "cols": 179,
+     "cellHeightPx": 24.235294117647058
+    },
+    "armed": true,
+    "where": "statusbar",
+    "gateReason": "clean",
+    "measurementNote": null,
+    "bar": "proposed"
+   }
+  ]
+ },
+ "screenshots": {
+  "handoffMain": {
+   "label": "main window + custom title bar",
+   "flag": "C:\\work\\v255\\out9\\main-ready.flag",
+   "ack": "C:\\work\\v255\\out9\\qmp0-done.flag",
+   "acked": true,
+   "dom": {
+    "bar": {
+     "mounted": false
+    },
+    "chips": [
+     {
+      "attr": "false",
+      "trust": "off",
+      "text": "信任：關",
+      "visible": true,
+      "onScreen": true,
+      "rect": {
+       "x": 611,
+       "y": 66,
+       "w": 62,
+       "h": 20
+      }
+     }
+    ],
+    "titleBar": {
+     "cls": "content main h-100 ng-tns-c28-0 tabs-on-top tabs-titlebar-enabled ng-star-inserted",
+     "text": "1Administrator: C:\\Windows\\SYSTEM32\\cmd.exe×File transfers信任：關Administrator: C:\\Windows\\SYSTEM32\\cmd.exe",
+     "rect": {
+      "x": 0,
+      "y": 32,
+      "w": 683,
+      "h": 480
+     }
+    },
+    "inner": {
+     "w": 683,
+     "h": 512
+    }
+   }
+  },
+  "cdpMain": "C:\\work\\v255\\out9\\main.png",
+  "handoffBar": {
+   "label": "bar pending approval (三粒掣)",
+   "flag": "C:\\work\\v255\\out9\\bar-ready.flag",
+   "ack": "C:\\work\\v255\\out9\\qmp-done.flag",
+   "acked": true,
+   "dom": {
+    "bar": {
+     "mounted": true,
+     "state": "proposed",
+     "gate": "clean",
+     "gateReason": "",
+     "refusal": null,
+     "text": "Hermes 提案寫入echo DISPATCH_255_OK批准 Enter略過 Esc全文 F1.0.255 armed dispatch + terminal-state + four-shot acceptance",
+     "done": null,
+     "onScreen": true,
+     "rect": {
+      "x": 8,
+      "y": 423,
+      "w": 667,
+      "h": 81
+     },
+     "buttons": [
+      {
+       "text": "echo DISPATCH_255_OK",
+       "cls": "cmd",
+       "rect": {
+        "x": 162,
+        "y": 432,
+        "w": 216,
+        "h": 40
+       },
+       "center": {
+        "x": 270,
+        "y": 452
+       },
+       "disabled": false,
+       "visible": true
+      },
+      {
+       "text": "批准 Enter",
+       "cls": "btn approve ng-star-inserted",
+       "rect": {
+        "x": 392,
+        "y": 434,
+        "w": 97,
+        "h": 35
+       },
+       "center": {
+        "x": 440,
+        "y": 452
+       },
+       "disabled": false,
+       "visible": true
+      },
+      {
+       "text": "略過 Esc",
+       "cls": "btn skip ng-star-inserted",
+       "rect": {
+        "x": 496,
+        "y": 434,
+        "w": 86,
+        "h": 35
+       },
+       "center": {
+        "x": 539,
+        "y": 452
+       },
+       "disabled": false,
+       "visible": true
+      },
+      {
+       "text": "全文 F",
+       "cls": "btn ghost ng-star-inserted",
+       "rect": {
+        "x": 590,
+        "y": 434,
+        "w": 75,
+        "h": 35
+       },
+       "center": {
+        "x": 627,
+        "y": 452
+       },
+       "disabled": false,
+       "visible": true
+      }
+     ]
+    },
+    "chips": [
+     {
+      "attr": "true",
+      "trust": "propose",
+      "text": "建議 · 已武裝",
+      "visible": true,
+      "onScreen": true,
+      "rect": {
+       "x": 593,
+       "y": 66,
+       "w": 80,
+       "h": 20
+      }
+     }
+    ],
+    "titleBar": {
+     "cls": "content main h-100 ng-tns-c28-0 tabs-on-top tabs-titlebar-enabled ng-star-inserted",
+     "text": "1Administrator: C:\\Windows\\SYSTEM32\\cmd.exe×File transfersHermes 提案寫入echo DISPATCH_255_OK批准 Enter略過 Esc全文 F1.0.255 armed",
+     "rect": {
+      "x": 0,
+      "y": 32,
+      "w": 683,
+      "h": 480
+     }
+    },
+    "inner": {
+     "w": 683,
+     "h": 512
+    }
+   }
+  },
+  "cdpBar": "C:\\work\\v255\\out9\\bar.png",
+  "handoffTerminal": {
+   "label": "approved terminal state 已執行",
+   "flag": "C:\\work\\v255\\out9\\bar-terminal.flag",
+   "ack": "C:\\work\\v255\\out9\\qmp2-done.flag",
+   "acked": true,
+   "dom": {
+    "bar": {
+     "mounted": true,
+     "state": "exited",
+     "gate": "clean",
+     "gateReason": "",
+     "refusal": null,
+     "text": "Hermes 提案已執行 · 04:21:36echo DISPATCH_255_OK收 Esc1.0.255 armed dispatch + terminal-state + four-shot acceptance",
+     "done": "已執行 · 04:21:36",
+     "onScreen": true,
+     "rect": {
+      "x": 8,
+      "y": 423,
+      "w": 667,
+      "h": 81
+     },
+     "buttons": [
+      {
+       "text": "echo DISPATCH_255_OK",
+       "cls": "cmd dim",
+       "rect": {
+        "x": 220,
+        "y": 432,
+        "w": 357,
+        "h": 40
+       },
+       "center": {
+        "x": 399,
+        "y": 452
+       },
+       "disabled": false,
+       "visible": true
+      },
+      {
+       "text": "收 Esc",
+       "cls": "btn ghost ng-star-inserted",
+       "rect": {
+        "x": 591,
+        "y": 434,
+        "w": 73,
+        "h": 35
+       },
+       "center": {
+        "x": 628,
+        "y": 452
+       },
+       "disabled": false,
+       "visible": true
+      }
+     ]
+    },
+    "chips": [
+     {
+      "attr": "true",
+      "trust": "propose",
+      "text": "建議 · 已武裝",
+      "visible": true,
+      "onScreen": true,
+      "rect": {
+       "x": 593,
+       "y": 66,
+       "w": 80,
+       "h": 20
+      }
+     }
+    ],
+    "titleBar": {
+     "cls": "content main h-100 ng-tns-c28-0 tabs-on-top tabs-titlebar-enabled ng-star-inserted",
+     "text": "1Administrator: C:\\Windows\\SYSTEM32\\cmd.exe×File transfersHermes 提案已執行 · 04:21:36echo DISPATCH_255_OK收 Esc1.0.255 armed ",
+     "rect": {
+      "x": 0,
+      "y": 32,
+      "w": 683,
+      "h": 480
+     }
+    },
+    "inner": {
+     "w": 683,
+     "h": 512
+    }
+   }
+  },
+  "cdpTerm": "C:\\work\\v255\\out9\\bar-after.png"
+ },
+ "verdict": "PASS",
+ "testedArtifact": {
+  "exePath": "C:\\work\\v255\\exe\\smartssh-1.0.255-portable-x64.exe",
+  "sha256": "63a1f81cef3b90b274f38370d34ce4fb28d8789923c2389276eb305f51b70114",
+  "sizeBytes": 127830375
+ },
+ "tabs": [
+  {
+   "tab_id": "bae05bb9-658d-45e1-8d71-f7f46898dc58",
+   "host": "local",
+   "prompt": null
+  }
+ ],
+ "focusPoint": {
+  "x": 334,
+  "y": 284
+ },
+ "proposalStatusTimeline": [
+  {
+   "t": 0,
+   "httpStatus": 200,
+   "status": "proposed",
+   "reason": null
+  },
+  {
+   "t": 1,
+   "httpStatus": 200,
+   "status": "proposed",
+   "reason": null
+  },
+  {
+   "t": 2,
+   "httpStatus": 200,
+   "status": "proposed",
+   "reason": null
+  },
+  {
+   "t": 3,
+   "httpStatus": 200,
+   "status": "proposed",
+   "reason": null
+  },
+  {
+   "t": 4,
+   "httpStatus": 200,
+   "status": "proposed",
+   "reason": null
+  },
+  {
+   "t": 5,
+   "httpStatus": 200,
+   "status": "proposed",
+   "reason": null
+  },
+  {
+   "t": 6,
+   "httpStatus": 200,
+   "status": "proposed",
+   "reason": null
+  },
+  {
+   "t": 7,
+   "httpStatus": 200,
+   "status": "proposed",
+   "reason": null
+  },
+  {
+   "t": 8,
+   "httpStatus": 200,
+   "status": "proposed",
+   "reason": null
+  },
+  {
+   "t": 9,
+   "httpStatus": 200,
+   "status": "proposed",
+   "reason": null
+  },
+  {
+   "t": 10,
+   "httpStatus": 200,
+   "status": "proposed",
+   "reason": null
+  },
+  {
+   "t": 11,
+   "httpStatus": 200,
+   "status": "proposed",
+   "reason": null
+  }
+ ],
+ "barTimeline": [
+  {
+   "i": 0,
+   "barState": "proposed",
+   "buttons": [
+    "echo DISPATCH_255_OK",
+    "批准 Enter",
+    "略過 Esc",
+    "全文 F"
+   ],
+   "approve": 1
+  }
+ ],
+ "domAfterQmp": {
+  "bar": {
+   "mounted": true,
+   "state": "proposed",
+   "gate": "clean",
+   "gateReason": "",
+   "refusal": null,
+   "text": "Hermes 提案寫入echo DISPATCH_255_OK批准 Enter略過 Esc全文 F1.0.255 armed dispatch + terminal-state + four-shot acceptance",
+   "done": null,
+   "onScreen": true,
+   "rect": {
+    "x": 8,
+    "y": 423,
+    "w": 667,
+    "h": 81
+   },
+   "buttons": [
+    {
+     "text": "echo DISPATCH_255_OK",
+     "cls": "cmd",
+     "rect": {
+      "x": 162,
+      "y": 432,
+      "w": 216,
+      "h": 40
+     },
+     "center": {
+      "x": 270,
+      "y": 452
+     },
+     "disabled": false,
+     "visible": true
+    },
+    {
+     "text": "批准 Enter",
+     "cls": "btn approve ng-star-inserted",
+     "rect": {
+      "x": 392,
+      "y": 434,
+      "w": 97,
+      "h": 35
+     },
+     "center": {
+      "x": 440,
+      "y": 452
+     },
+     "disabled": false,
+     "visible": true
+    },
+    {
+     "text": "略過 Esc",
+     "cls": "btn skip ng-star-inserted",
+     "rect": {
+      "x": 496,
+      "y": 434,
+      "w": 86,
+      "h": 35
+     },
+     "center": {
+      "x": 539,
+      "y": 452
+     },
+     "disabled": false,
+     "visible": true
+    },
+    {
+     "text": "全文 F",
+     "cls": "btn ghost ng-star-inserted",
+     "rect": {
+      "x": 590,
+      "y": 434,
+      "w": 75,
+      "h": 35
+     },
+     "center": {
+      "x": 627,
+      "y": 452
+     },
+     "disabled": false,
+     "visible": true
+    }
+   ]
+  },
+  "chips": [
+   {
+    "attr": "true",
+    "trust": "propose",
+    "text": "建議 · 已武裝",
+    "visible": true,
+    "onScreen": true,
+    "rect": {
+     "x": 593,
+     "y": 66,
+     "w": 80,
+     "h": 20
+    }
+   }
+  ],
+  "approve": [
+   {
+    "text": "批准 Enter",
+    "cls": "btn approve ng-star-inserted",
+    "rect": {
+     "x": 392,
+     "y": 434,
+     "w": 97,
+     "h": 35
+    },
+    "center": {
+     "x": 440,
+     "y": 452
+    },
+    "disabled": false,
+    "visible": true
+   }
+  ]
+ },
+ "clickGuard": {
+  "tag": "KBD",
+  "text": "批准 Enter",
+  "isButton": true,
+  "inBar": true
+ },
+ "metricsGates": {
+  "caseCount": 3,
+  "measuredCount": 3,
+  "measuredAll": true,
+  "dprAllRuntime": true,
+  "viewports": [
+   {
+    "case": "683x512",
+    "measured": true,
+    "dprSource": "runtime",
+    "window": {
+     "wCss": 683,
+     "hCss": 512,
+     "dpr": 1
+    },
+    "viewport": {
+     "heightPx": 346.75,
+     "rows": 14,
+     "cols": 93,
+     "cellHeightPx": 24.767857142857142
+    },
+    "note": null
+   },
+   {
+    "case": "911x512",
+    "measured": true,
+    "dprSource": "runtime",
+    "window": {
+     "wCss": 911,
+     "hCss": 512,
+     "dpr": 1
+    },
+    "viewport": {
+     "heightPx": 436,
+     "rows": 18,
+     "cols": 126,
+     "cellHeightPx": 24.22222222222222
+    },
+    "note": null
+   },
+   {
+    "case": "900-high-split",
+    "measured": true,
+    "dprSource": "runtime",
+    "window": {
+     "wCss": 1280,
+     "hCss": 900,
+     "dpr": 1
+    },
+    "viewport": {
+     "heightPx": 824,
+     "rows": 34,
+     "cols": 179,
+     "cellHeightPx": 24.235294117647058
+    },
+    "note": null
+   }
+  ],
+  "armedAll": true,
+  "version": "1.0.255 · sms.98 · 742d1a2",
+  "versionHasTarget": true,
+  "buildSha256": "63A1F81CEF3B90B274F38370D34CE4FB28D8789923C2389276EB305F51B70114",
+  "shaMatchesExe": true
+ },
+ "checks": {
+  "armed": true,
+  "measure3of3": true,
+  "dispatchOnce": true,
+  "terminalState": true,
+  "executedChip": true,
+  "noSecondDispatch": true,
+  "metricsBuild": true
+ },
+ "console": [
+  {
+   "kind": "log",
+   "text": "Window bootstrap data: Object"
+  },
+  {
+   "kind": "log",
+   "text": "Found core in C:\\Windows\\TEMP\\3MnIKY2wxZw0IlNNxQlmBFYr8AN\\resources\\builtin-plugins"
+  },
+  {
+   "kind": "log",
+   "text": "Found local in C:\\Windows\\TEMP\\3MnIKY2wxZw0IlNNxQlmBFYr8AN\\resources\\builtin-plugins"
+  },
+  {
+   "kind": "log",
+   "text": "Found linkifier in C:\\Windows\\TEMP\\3MnIKY2wxZw0IlNNxQlmBFYr8AN\\resources\\builtin-plugins"
+  },
+  {
+   "kind": "log",
+   "text": "Found auto-sudo-password in C:\\Windows\\TEMP\\3MnIKY2wxZw0IlNNxQlmBFYr8AN\\resources\\builtin-plugins"
+  },
+  {
+   "kind": "log",
+   "text": "Found settings in C:\\Windows\\TEMP\\3MnIKY2wxZw0IlNNxQlmBFYr8AN\\resources\\builtin-plugins"
+  },
+  {
+   "kind": "log",
+   "text": "Found electron in C:\\Windows\\TEMP\\3MnIKY2wxZw0IlNNxQlmBFYr8AN\\resources\\builtin-plugins"
+  },
+  {
+   "kind": "log",
+   "text": "Found ssh in C:\\Windows\\TEMP\\3MnIKY2wxZw0IlNNxQlmBFYr8AN\\resources\\builtin-plugins"
+  },
+  {
+   "kind": "log",
+   "text": "Found terminal in C:\\Windows\\TEMP\\3MnIKY2wxZw0IlNNxQlmBFYr8AN\\resources\\builtin-plugins"
+  },
+  {
+   "kind": "log",
+   "text": "Found serial in C:\\Windows\\TEMP\\3MnIKY2wxZw0IlNNxQlmBFYr8AN\\resources\\builtin-plugins"
+  },
+  {
+   "kind": "log",
+   "text": "Found plugin-manager in C:\\Windows\\TEMP\\3MnIKY2wxZw0IlNNxQlmBFYr8AN\\resources\\builtin-plugins"
+  },
+  {
+   "kind": "log",
+   "text": "Found telnet in C:\\Windows\\TEMP\\3MnIKY2wxZw0IlNNxQlmBFYr8AN\\resources\\builtin-plugins"
+  },
+  {
+   "kind": "log",
+   "text": "Found community-color-schemes in C:\\Windows\\TEMP\\3MnIKY2wxZw0IlNNxQlmBFYr8AN\\resources\\builtin-plugins"
+  },
+  {
+   "kind": "log",
+   "text": "Starting with plugins: Array(12)"
+  },
+  {
+   "kind": "info",
+   "text": "Loading terminal: C:\\Windows\\TEMP\\3MnIKY2wxZw0IlNNxQlmBFYr8AN\\resources\\builtin-plugins\\tabby-terminal\\dist\\index.js"
+  },
+  {
+   "kind": "info",
+   "text": "Loading telnet: C:\\Windows\\TEMP\\3MnIKY2wxZw0IlNNxQlmBFYr8AN\\resources\\builtin-plugins\\tabby-telnet\\dist\\index.js"
+  },
+  {
+   "kind": "info",
+   "text": "Loading ssh: C:\\Windows\\TEMP\\3MnIKY2wxZw0IlNNxQlmBFYr8AN\\resources\\builtin-plugins\\tabby-ssh\\dist\\index.js"
+  },
+  {
+   "kind": "info",
+   "text": "Loading settings: C:\\Windows\\TEMP\\3MnIKY2wxZw0IlNNxQlmBFYr8AN\\resources\\builtin-plugins\\tabby-settings\\dist\\index.js"
+  },
+  {
+   "kind": "info",
+   "text": "Loading serial: C:\\Windows\\TEMP\\3MnIKY2wxZw0IlNNxQlmBFYr8AN\\resources\\builtin-plugins\\tabby-serial\\dist\\index.js"
+  },
+  {
+   "kind": "info",
+   "text": "Loading plugin-manager: C:\\Windows\\TEMP\\3MnIKY2wxZw0IlNNxQlmBFYr8AN\\resources\\builtin-plugins\\tabby-plugin-manager\\dist\\index.js"
+  },
+  {
+   "kind": "info",
+   "text": "Loading local: C:\\Windows\\TEMP\\3MnIKY2wxZw0IlNNxQlmBFYr8AN\\resources\\builtin-plugins\\tabby-local\\dist\\index.js"
+  },
+  {
+   "kind": "info",
+   "text": "Loading linkifier: C:\\Windows\\TEMP\\3MnIKY2wxZw0IlNNxQlmBFYr8AN\\resources\\builtin-plugins\\tabby-linkifier\\dist\\index.js"
+  },
+  {
+   "kind": "info",
+   "text": "Loading electron: C:\\Windows\\TEMP\\3MnIKY2wxZw0IlNNxQlmBFYr8AN\\resources\\builtin-plugins\\tabby-electron\\dist\\index.js"
+  },
+  {
+   "kind": "info",
+   "text": "Loading core: C:\\Windows\\TEMP\\3MnIKY2wxZw0IlNNxQlmBFYr8AN\\resources\\builtin-plugins\\tabby-core\\dist\\index.js"
+  },
+  {
+   "kind": "info",
+   "text": "Loading community-color-schemes: C:\\Windows\\TEMP\\3MnIKY2wxZw0IlNNxQlmBFYr8AN\\resources\\builtin-plugins\\tabby-community-color-schemes\\dist\\index.js"
+  },
+  {
+   "kind": "info",
+   "text": "Loading auto-sudo-password: C:\\Windows\\TEMP\\3MnIKY2wxZw0IlNNxQlmBFYr8AN\\resources\\builtin-plugins\\tabby-auto-sudo-password\\dist\\index.js"
+  },
+  {
+   "kind": "info",
+   "text": "%c[main] color: #aaa v 1.0.255"
+  },
+  {
+   "kind": "debug",
+   "text": "%c[translate] color: #aaa Setting language to en-US"
+  },
+  {
+   "kind": "info",
+   "text": "%c[hostApp] color: #aaa CLI arguments received: Object"
+  },
+  {
+   "kind": "error",
+   "text": "Error reading SSH config file: undefinedundefined\\.ssh\\config Error: ENOENT: no such file or directory, stat 'C:\\Windows\\TEMP\\3MnIKY2wxZw0IlNNxQlmBFYr8AN\\undefinedundefined\\.ssh\\config'"
+  },
+  {
+   "kind": "info",
+   "text": "%c[hostApp] color: #aaa CLI handler matched: AutoOpenTabCLIHandler"
+  },
+  {
+   "kind": "error",
+   "text": "Error reading SSH config file: undefinedundefined\\.ssh\\config Error: ENOENT: no such file or directory, stat 'C:\\Windows\\TEMP\\3MnIKY2wxZw0IlNNxQlmBFYr8AN\\undefinedundefined\\.ssh\\config'"
+  },
+  {
+   "kind": "info",
+   "text": "%c[terminal] color: #aaa Starting profile CMD (clink) ConfigProxy"
+  },
+  {
+   "kind": "warning",
+   "text": "Ignoring invalid CWD: undefinedundefined"
+  },
+  {
+   "kind": "debug",
+   "text": "Linkifier regexp /(((([A-Za-z]{3,9}:(?:\\/\\/)?)(?:[\\-;:&=\\+\\$,\\w]+@)?[A-Za-z0-9\\.\\-]+|(?:www\\.|[\\-;:&=\\+\\$,\\w]+@)[A-Za-z0-9\\.\\-]+)((:((6553[0-5])|(655[0-2][0-9])|(65[0-4][0-9]{2})|(6[0-4][0-9]{3})|([1-5][0-9]{4})|([0-5]{1,5})|([0-9]{1,4})))?(?:\\/[\\+~%\\/\\.\\w\\-_]*)?\\??(?:[\\-\\+=&;%@\\.\\w_]*)#?(?:[\\.\\!\\/\\\\\\w-]*))?)(?<!;))|(\\b((2[0-4]\\d|25[0-5]|[01]?\\d\\d?)\\.){3}(2[0-4]\\d|25[0-5]|[01]?\\d\\d?))|([~]?(\\/[\\w\\d.~-]{1,100})+)|((([a-zA-Z]:|\\\\|~)[\\\\/][\\w\\-()\\\\/.]{1,1024}|\"([a-zA-Z]:|\\\\)[\\\\/][\\w\\s\\-()\\\\/.]{1,102"
+  },
+  {
+   "kind": "warning",
+   "text": "task queue exceeded allotted deadline by 68ms"
+  },
+  {
+   "kind": "debug",
+   "text": "%c[terminalTab] color: #aaa Resizing to 85x18"
+  },
+  {
+   "kind": "info",
+   "text": "Could not read working directory: Error: NtQueryInformationProcess failed to fetch ProcessBasicInformation-1073741816\n    at getWorkingDirectoryFromPID (C:\\Windows\\TEMP\\3MnIKY2wxZw0IlNNxQlmBFYr8AN\\resources\\app.asar\\node_modules\\native-process-working-directory\\index.js:25:36)\n    at ElectronPTYProxy.<anonymous> (C:\\Windows\\TEMP\\3MnIKY2wxZw0IlNNxQlmBFYr8AN\\resources\\builtin-plugins\\tabby-electron\\dist\\index.js:33521:93)\n    at Generator.next (<anonymous>)\n    at fulfilled (C:\\Windows\\TEMP\\3MnIKY"
+  },
+  {
+   "kind": "info",
+   "text": "Could not read working directory: Error: NtQueryInformationProcess failed to fetch ProcessBasicInformation-1073741816\n    at getWorkingDirectoryFromPID (C:\\Windows\\TEMP\\3MnIKY2wxZw0IlNNxQlmBFYr8AN\\resources\\app.asar\\node_modules\\native-process-working-directory\\index.js:25:36)\n    at ElectronPTYProxy.<anonymous> (C:\\Windows\\TEMP\\3MnIKY2wxZw0IlNNxQlmBFYr8AN\\resources\\builtin-plugins\\tabby-electron\\dist\\index.js:33521:93)\n    at Generator.next (<anonymous>)\n    at fulfilled (C:\\Windows\\TEMP\\3MnIKY"
+  },
+  {
+   "kind": "debug",
+   "text": "%c[terminalTab] color: #aaa Resizing to 93x18"
+  },
+  {
+   "kind": "debug",
+   "text": "%c[terminalTab] color: #aaa Resizing to 126x18"
+  },
+  {
+   "kind": "debug",
+   "text": "%c[terminalTab] color: #aaa Resizing to 179x34"
+  },
+  {
+   "kind": "debug",
+   "text": "%c[terminalTab] color: #aaa Resizing to 93x18"
+  },
+  {
+   "kind": "info",
+   "text": "Could not read working directory: Error: NtQueryInformationProcess failed to fetch ProcessBasicInformation-1073741816\n    at getWorkingDirectoryFromPID (C:\\Windows\\TEMP\\3MnIKY2wxZw0IlNNxQlmBFYr8AN\\resources\\app.asar\\node_modules\\native-process-working-directory\\index.js:25:36)\n    at ElectronPTYProxy.<anonymous> (C:\\Windows\\TEMP\\3MnIKY2wxZw0IlNNxQlmBFYr8AN\\resources\\builtin-plugins\\tabby-electron\\dist\\index.js:33521:93)\n    at Generator.next (<anonymous>)\n    at fulfilled (C:\\Windows\\TEMP\\3MnIKY"
+  },
+  {
+   "kind": "debug",
+   "text": "%c[terminalTab] color: #aaa Resizing to 93x14"
+  },
+  {
+   "kind": "info",
+   "text": "Could not read working directory: Error: NtQueryInformationProcess failed to fetch ProcessBasicInformation-1073741816\n    at getWorkingDirectoryFromPID (C:\\Windows\\TEMP\\3MnIKY2wxZw0IlNNxQlmBFYr8AN\\resources\\app.asar\\node_modules\\native-process-working-directory\\index.js:25:36)\n    at ElectronPTYProxy.<anonymous> (C:\\Windows\\TEMP\\3MnIKY2wxZw0IlNNxQlmBFYr8AN\\resources\\builtin-plugins\\tabby-electron\\dist\\index.js:33521:93)\n    at Generator.next (<anonymous>)\n    at fulfilled (C:\\Windows\\TEMP\\3MnIKY"
+  }
+ ]
+}

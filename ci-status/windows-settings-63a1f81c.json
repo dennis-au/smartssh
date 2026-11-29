@@ -1,0 +1,240 @@
+{
+ "kind": "windows-settings-connect",
+ "at": "2026-11-29T20:23:52.838Z",
+ "steps": [
+  {
+   "step": "cdp",
+   "ok": true,
+   "url": "file:///C:/Windows/TEMP/3MnIKY2wxZw0IlNNxQlmBFYr8AN/resources/app.asar/dist/index.html"
+  },
+  {
+   "step": "grow",
+   "ok": true,
+   "grow": {
+    "before": 600,
+    "windowId": null,
+    "afterCdp": 600,
+    "maximiseClick": {
+     "x": 731,
+     "y": 16,
+     "cls": "btn btn-dark ng-star-inserted",
+     "label": "最大化（Maximize）"
+    },
+    "afterMax": 1032
+   }
+  },
+  {
+   "step": "open-settings",
+   "ok": true
+  },
+  {
+   "step": "test-connection",
+   "ok": true,
+   "chip": {
+    "text": "成功",
+    "code": "ok",
+    "cls": "chip chip-success",
+    "center": {
+     "x": 274,
+     "y": 652
+    }
+   }
+  }
+ ],
+ "verdict": "PASS",
+ "window": {
+  "before": 600,
+  "windowId": null,
+  "afterCdp": 600,
+  "maximiseClick": {
+   "x": 731,
+   "y": 16,
+   "cls": "btn btn-dark ng-star-inserted",
+   "label": "最大化（Maximize）"
+  },
+  "afterMax": 1032
+ },
+ "settingsBefore": {
+  "page": true,
+  "inner": {
+   "w": 1920,
+   "h": 1032
+  },
+  "heading": "Hermes 連線",
+  "groups": [
+   {
+    "title": "Relay 位址",
+    "top": 125,
+    "bottom": 234,
+    "onScreen": true
+   },
+   {
+    "title": "Profile",
+    "top": 242,
+    "bottom": 386,
+    "onScreen": true
+   },
+   {
+    "title": "憑證",
+    "top": 394,
+    "bottom": 553,
+    "onScreen": true
+   }
+  ],
+  "relay": {
+   "value": "http://127.0.0.1:8816"
+  },
+  "profile": {
+   "value": "qaprof-b",
+   "options": [
+    "",
+    "qaprof-b"
+   ],
+   "profileState": "ready"
+  },
+  "token": {
+   "present": true,
+   "hasValue": false,
+   "placeholder": "已設定（留空＝保留）",
+   "valueMasked": ""
+  },
+  "chip": null,
+  "message": null,
+  "test": {
+   "text": "測試連線",
+   "disabled": false,
+   "top": 575,
+   "bottom": 610,
+   "center": {
+    "x": 346,
+    "y": 593
+   }
+  },
+  "save": {
+   "text": "清除已儲存的 token",
+   "disabled": false,
+   "top": 520,
+   "bottom": 549,
+   "center": {
+    "x": 314,
+    "y": 535
+   }
+  }
+ },
+ "settingsAfter": {
+  "page": true,
+  "inner": {
+   "w": 1920,
+   "h": 1032
+  },
+  "heading": "Hermes 連線",
+  "groups": [
+   {
+    "title": "Relay 位址",
+    "top": 125,
+    "bottom": 234,
+    "onScreen": true
+   },
+   {
+    "title": "Profile",
+    "top": 242,
+    "bottom": 386,
+    "onScreen": true
+   },
+   {
+    "title": "憑證",
+    "top": 394,
+    "bottom": 553,
+    "onScreen": true
+   }
+  ],
+  "relay": {
+   "value": "http://127.0.0.1:8816"
+  },
+  "profile": {
+   "value": "qaprof-b",
+   "options": [
+    "",
+    "qaprof-b"
+   ],
+   "profileState": "ready"
+  },
+  "token": {
+   "present": true,
+   "hasValue": false,
+   "placeholder": "已設定（留空＝保留）",
+   "valueMasked": ""
+  },
+  "chip": {
+   "text": "成功",
+   "code": "ok",
+   "cls": "chip chip-success",
+   "center": {
+    "x": 274,
+    "y": 652
+   }
+  },
+  "message": "已連上 relay http://127.0.0.1:8816（2 個 tab 註冊中）。",
+  "test": {
+   "text": "測試連線",
+   "disabled": false,
+   "top": 575,
+   "bottom": 610,
+   "center": {
+    "x": 346,
+    "y": 593
+   }
+  },
+  "save": {
+   "text": "清除已儲存的 token",
+   "disabled": false,
+   "top": 520,
+   "bottom": 549,
+   "center": {
+    "x": 314,
+    "y": 535
+   }
+  }
+ },
+ "acked": true,
+ "checks": {
+  "page": true,
+  "threeGroups": true,
+  "groupOnScreen": true,
+  "chipPresent": true,
+  "chipGreen": true,
+  "relayValue": true,
+  "profileSelected": true,
+  "tokenWriteOnly": true
+ },
+ "groups": [
+  {
+   "title": "Relay 位址",
+   "top": 125,
+   "bottom": 234,
+   "onScreen": true
+  },
+  {
+   "title": "Profile",
+   "top": 242,
+   "bottom": 386,
+   "onScreen": true
+  },
+  {
+   "title": "憑證",
+   "top": 394,
+   "bottom": 553,
+   "onScreen": true
+  }
+ ],
+ "chip": {
+  "text": "成功",
+  "code": "ok",
+  "cls": "chip chip-success",
+  "center": {
+   "x": 274,
+   "y": 652
+  }
+ },
+ "message": "已連上 relay http://127.0.0.1:8816（2 個 tab 註冊中）。"
+}
