@@ -379,7 +379,13 @@ t('sweepWindowCases restores the original size even when the stop hook throws', 
 t('the three measured cases pass the unchanged judge with live measurements: 3/3', async () => {
   const win = mockWindow()
   const result = await measureAllCases({ window: win, measure: measureFromWindow(win), env: { SMARTSSH_MEASURE: '1' }, ...offline })
-  const document = writeMetrics({ build, cases: result.measurements.map(decorate) })
+  // The armed coverage rule (core/armedCoverage.mjs) demands an armed case or a stated waiver; this
+  // test is about geometry, so it declares the waiver instead of faking an armed token.
+  const document = writeMetrics({
+    build,
+    cases: result.measurements.map(decorate),
+    armedWaived: { reason: 'geometry test: no token is armed here; armed coverage is judged in metrics-evidence.test.mjs' },
+  })
   const run = runJudge(document)
   assert.equal(run.status, 0, run.stdout + run.stderr)
   assert.match(run.stdout, /live measurements: 3\/3/)
@@ -418,6 +424,10 @@ t('the sweep drives the real writer to 3/3 on disk, and stop() keeps it', async 
       metrics: true,
       metricsPath: file,
       build,
+      // The armed coverage rule (core/armedCoverage.mjs) needs an armed case or a stated reason.
+      // This test drives geometry only — no token is ever set — so it declares the waiver the
+      // product already supports; the armed path is judged in verify/metrics-evidence.test.mjs.
+      armedWaived: 'live-measure-3of3 proves the resize sweep yields 3/3 live measurements; no token is armed in this fixture, and the armed path is proven in metrics-evidence.test.mjs',
       // measureSmartSSHCase in the app: report the window this renderer is actually in.
       measurement: () => {
         const [wCss, hCss] = win.getContentSize()
