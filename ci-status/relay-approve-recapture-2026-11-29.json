@@ -1,0 +1,99 @@
+{
+  "kind": "relay-approve-recapture",
+  "verdict": "PASS",
+  "date": "2026-11-29",
+  "supersedes": {
+    "file": "ci-status/d1-approve-click.png",
+    "why": "d1-approve-click.png was byte-identical to c1-proposal-bar.png (sha256 e6534806566f2e35673ad9209c412d7077f0ca4fc32eae20e8018191ed424a64) because the frame was cut before the CDP click reached the bar, so the approve action was not proven by the picture."
+  },
+  "method": {
+    "app": "SmartSSH 1.0.251 portable (sha AF11340B…) on VM 210 WIN-ACCEPT 192.168.0.32, fresh --user-data-dir, relay_url=https://smartssh.dentools.dev, no ssh -L on the app path",
+    "arming": "two terminal Enters + two relay request_context calls; relay reported prompt {token: '# ', trusted: true, samples: 3} before the proposal",
+    "proposal": "node smartssh/hermes/cli.mjs create_proposal --profile project-manager --tab_id 17cf4593-… --risk write --command 'echo W26_APPROVE_PROOF_1 && date -u && sleep 4 && echo W26_APPROVE_PROOF_2 && date -u'",
+    "approve": "CDP Input.dispatchMouseEvent on the button whose text is 批准 (clicktext guard ok) at viewport [72,1013]",
+    "capture": "QMP screendump on pve (qmp_rec.py, nominal 0.12 s; measured 133.164 ms/frame over 330 frames, 1920x1080)",
+    "dom_probe": "Runtime.evaluate on section.smartssh-bar before and after the click (the same page session that clicked)"
+  },
+  "timeline_pve_clock_ms": {
+    "record-start": 1795945772562,
+    "C1-proposal-created": 1795945773463,
+    "D1a-before-approve": 1795945782143,
+    "D1b-click-approve": 1795945785583,
+    "D2-bar-changed": 1795945795531,
+    "D2b-dispatch-recorded": 1795945796335,
+    "D3-executed": 1795945807057,
+    "END": 1795945809192,
+    "measured_frame_interval_ms": 133.164,
+    "click_to_bar_change_frames": 15
+  },
+  "dom_before_click": {
+    "state": "proposed",
+    "data-gate": "clean",
+    "data-risk": "write",
+    "command": "echo W26_APPROVE_PROOF_1 && date -u && sleep 4 && echo W26_APPROVE_PROOF_2 && date -u",
+    "buttons": [
+      "批准 Enter",
+      "唔好 Esc",
+      "全文 F"
+    ]
+  },
+  "dom_after_click": {
+    "state": "exited",
+    "data-exit-code": "null",
+    "buttons": [
+      "收 Esc"
+    ],
+    "approve_button_present": false,
+    "refusal_message": null
+  },
+  "frames": [
+    {
+      "file": "ci-status/d1a-before-approve.png",
+      "source_frame": "/root/w26rec3/f00146.ppm",
+      "sha256": "aaca4a4269f40b652114712e82394a1c2a8d80cd88867189d0eb29bee8c0641c",
+      "bytes": 58200,
+      "resolution": "1920x1080",
+      "shows": "bar in state=proposed: command + why + 批准 / 唔好 / 全文, terminal still idle at the root prompt"
+    },
+    {
+      "file": "ci-status/d1b-after-approve.png",
+      "source_frame": "/root/w26rec3/f00147.ppm",
+      "sha256": "a3daeb1699c398a2bbcca66e66758cfd52c59e3725824eb18bf112f1c1a0ba12",
+      "bytes": 62809,
+      "resolution": "1920x1080",
+      "shows": "same bar after the click: 批准 / 唔好 / 全文 are gone and the bar renders the executing control (Ctrl+C 斷) — the command has left the app and is running"
+    },
+    {
+      "file": "ci-status/d3-executed.png",
+      "source_frame": "/root/w26rec3/f00293.ppm",
+      "sha256": "8fe0b3d69dd7c64c4984410305450d57d41ac2f3cfbc470cf7535945d294e7f5",
+      "bytes": 67253,
+      "resolution": "1920x1080",
+      "shows": "terminal shows W26_APPROVE_PROOF_1 / date / W26_APPROVE_PROOF_2 / date (4 s apart) and the bar has settled to state=exited with only 收"
+    }
+  ],
+  "proof_the_command_ran": {
+    "relay": "GET /v1/proposal/f59bd0bc-6706-488f-8743-a0b062582d2b -> status executing",
+    "terminal": [
+      "W26_APPROVE_PROOF_1",
+      "Sun Nov 29 09:49:30 AM UTC 2026",
+      "W26_APPROVE_PROOF_2",
+      "Sun Nov 29 09:49:34 AM UTC 2026"
+    ],
+    "clock_note": "test01's clock is 15.1 s behind the host (measured 2026-11-29 18:27 HKT: host 1795948044836 vs test01 1795948029724), so the guest's own date lines read 17:49:30 / 17:49:34 HKT = 17:49:45 / 17:49:49 host time, i.e. 0–4 s after the click mark. The 4 s gap is the command's own sleep 4."
+  },
+  "product_finding_not_fixed_here": {
+    "what": "tabby-terminal/src/components/baseTerminalTab.component.pug binds only (approve) and (reject) on <smartssh-bar>. (dismiss)/(expand)/(ctrl_c)/(retry)/(ask_again)/(cancel)/(run_now)/(reset_token)/(copy_diag) emit into nothing.",
+    "effect": "the 收 button never dismisses the bar; a finished bar holds proposalService state !== null, and propose() then returns {queued:false, reason:'busy'}, so a second proposal cannot mount in that tab until the app is restarted",
+    "observed": "2026-11-29 17:25–17:28: the W24 proposal's bar sat in state=exited through two 收 clicks (CDP click and element.click()), and proposal 2ebee1bd-… was accepted by the relay (status proposed) but never rendered; dispatch stayed 'proposed'. After restarting the app at 17:30 the same flow worked first try.",
+    "scope": "evidence only — no product code was changed on this card"
+  },
+  "artifacts": {
+    "marks": "cache/scratch/marks-w26run4.jsonl",
+    "dom_dumps": "cache/scratch/dom-w26run4.txt",
+    "timings": "cache/scratch/timings-w26run4.txt",
+    "frames_on_pve": "/root/w26rec3/f00000..f00329.ppm",
+    "proposal_json": "cache/scratch/proposal-w26run4.json",
+    "dispatch_json": "cache/scratch/dispatch-w26run4.json"
+  }
+}
