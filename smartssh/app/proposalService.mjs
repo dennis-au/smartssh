@@ -761,10 +761,93 @@ export function createProposalService (options = {}) {
   //    changed, otherwise at most every `metricsWriteMs`. Disk is not polled at 120ms.
   //  * flushMetrics()/stop() re-flush the cache only; by then the frontend may already be gone.
   const measurements = new Map()
+  // `caseId -> { attempts, firstReason, lastReason }` for every sweep stop that asked for a reading.
+  // A stop's own reason is evidence: it says what the window looked like *while it was at that
+  // geometry*. A later tick only ever sees the window after the sweep restored it, so it may not
+  // overwrite a stop failure with "runtime window 683x512 is not case 900-high-split" (t_b10bd9b5).
+  const stopEvidence = new Map()
   let last = null
   let liveVersion = 0        // bumped when a case gains real geometry: that evidence is written now
   let writtenLiveVersion = -1
   let lastWriteAt = 0
+
+  /** Read one case right now, exactly as the poll would: the raw reading plus its judged record. */
+  function readCaseNow (caseId) {
+    const barState = last?.state ?? state ?? 'proposed'
+    const reading = typeof options.measurement === 'function'
+      ? (options.measurement(caseId, { state: barState, model: last ?? null, gate: lastGate }) ?? {})
+      : { measurementNote: 'the host has no runtime measurement hook, so no viewport was read' }
+    const measurement = buildMeasurement(caseId, {
+      ...measurementOptions, ...reading, state: barState, armed: armed(), gateReason: lastGate.reason,
+    })
+    return { reading, measurement }
+  }
+
+  /** The sentence a case keeps when the stop itself could not produce a viewport. */
+  function stopNote (caseId, stop) {
+    const first = stop.firstReason || 'no reason was reported'
+    const head = `sweep stop reading for ${caseId} (attempt ${stop.attempts}): ${first}`
+    return stop.lastReason && stop.lastReason !== first ? `${head}; last: ${stop.lastReason}` : head
+  }
+
+  /**
+   * One reading taken because the sweep stopped here and asked for it, instead of the 120ms poll
+   * happening to look at the right moment.
+   *
+   * Two things this adds over a poll tick:
+   *  * the stop is recorded even when the poll would have missed it entirely (a resize leaves the
+   *    terminal without layout for a few frames);
+   *  * when the stop cannot read the case, the reason is kept as that case's evidence and no later
+   *    tick may replace it.
+   *
+   * The returned object is also the reply the main process waits for, so the sweep can retry until
+   * `measured` is true or its budget is spent.
+   *
+   * @param {string} caseId
+   * @param {{attempt?: number}} [opts]
+   */
+  function measureNow (caseId, opts = {}) {
+    if (!CASE_IDS.includes(caseId)) throw new Error(`unknown case id: ${caseId}`)
+    const attempt = Number.isInteger(opts.attempt) && opts.attempt > 0 ? opts.attempt : 1
+    let reading = {}
+    let next = null
+    let reason = ''
+    try {
+      ({ reading, measurement: next } = readCaseNow(caseId))
+      reason = next.measured === true ? '' : (next.measurementNote ?? '')
+    } catch (error) {
+      noteMetricsError(error, 'stop')
+      reason = `reading ${caseId} at the sweep stop failed: ${error && error.message ? error.message : String(error)}`
+    }
+    const prevStop = stopEvidence.get(caseId)
+    const stop = {
+      attempts: Math.max(prevStop?.attempts ?? 0, attempt),
+      firstReason: prevStop?.firstReason || reason || 'no reason was reported',
+      lastReason: reason || prevStop?.lastReason || 'no reason was reported',
+    }
+    stopEvidence.set(caseId, stop)
+
+    const known = measurements.get(caseId)
+    if (next && next.measured === true) {
+      if (known?.measured !== true) liveVersion++
+      measurements.set(caseId, next)
+    } else if (next && known?.measured !== true) {
+      measurements.set(caseId, { ...next, measurementNote: stopNote(caseId, stop) })
+    }
+    // A stop happens once per case per run: write straight away so the reason survives a crash,
+    // instead of waiting for the 1s heartbeat or for teardown.
+    try {
+      if (measurements.size > 0) writeMetricsFile()
+    } catch (error) {
+      noteMetricsError(error, 'stop-write')
+    }
+    return {
+      measured: next?.measured === true,
+      measuredViewport: next?.measured === true ? (reading.measuredViewport ?? null) : null,
+      note: next?.measured === true ? '' : stopNote(caseId, stop),
+      attempts: stop.attempts,
+    }
+  }
 
   function captureMeasurements (model) {
     if (typeof options.measurement !== 'function') return false
@@ -788,6 +871,10 @@ export function createProposalService (options = {}) {
       // Evidence, not a cache entry: only another real measurement may replace a live one. An
       // empty reading here means the frontend is gone or the window now matches a different case.
       if (prev?.measured === true && next.measured !== true) continue
+      // A stop's own reason outranks a later tick. Anything the poll sees now is the window after
+      // the sweep moved on or restored it -- it describes the sweep, not the stop that failed.
+      const stop = stopEvidence.get(id)
+      if (stop && next.measured !== true) next = { ...next, measurementNote: stopNote(id, stop) }
       // Real geometry arrives once per window layout, not once per gate flip: only that bumps
       // liveVersion, so a settling<->clean flip cannot turn the 120ms poll into a write loop.
       if (next.measured === true && prev?.measured !== true) liveVersion++
@@ -894,6 +981,11 @@ export function createProposalService (options = {}) {
   return {
     // observation
     tick,
+    /**
+     * Read one case because the sweep stopped at its geometry and asked (t_b10bd9b5). The stop is
+     * recorded as that case's evidence; a failed stop keeps its own reason for ever.
+     */
+    measureNow,
     subscribe,
     start,
     stop,

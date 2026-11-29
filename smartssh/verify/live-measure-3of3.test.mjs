@@ -10,6 +10,7 @@ import {
   MEASURE_CASES,
   RESIZE_TOLERANCE_CSS,
   measureAllCases,
+  measureAtStop,
   measurementPlan,
   measurementWindow,
   readContentSize,
@@ -472,6 +473,258 @@ t('the sweep drives the real writer to 3/3 on disk, and stop() keeps it', async 
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
+})
+
+// ---------------------------------------------------------------- stop confirmation (t_b10bd9b5)
+
+/**
+ * The field flake: while the window sits at 1280x900 the terminal briefly has no layout --
+ * `xterm.rows` is 0 and the content rect is 0px high -- so `measureSmartSSHCase()` answers with a
+ * reason and no viewport. `blindReads` is how many reads stay blind at that geometry before
+ * layout recovers (Infinity = it never does). The measurement is otherwise honest: it reports the
+ * window it can really see.
+ */
+function splitStopMeasure (win, { blindReads = Infinity, dpr = 1 } = {}) {
+  let remaining = blindReads
+  const reads = []
+  const measure = (caseId) => {
+    const [wCss, hCss] = win.getContentSize()
+    reads.push({ caseId, wCss, hCss })
+    if (wCss === 1280 && hCss === 900 && remaining > 0) {
+      remaining--
+      return { measurementNote: 'the terminal had no layout at this stop (content rect height is 0)' }
+    }
+    const rows = Math.max(1, Math.round((hCss - 76) / 17.33))
+    return {
+      measuredViewport: { wCss, hCss, devicePixelRatio: dpr, rows, cols: 177, heightPx: rows * 17.33, cellHeightPx: 17.33 },
+    }
+  }
+  measure.reads = reads
+  return measure
+}
+
+/** The writer, wired the way the app wires it: metrics on, no token, the live window as the source. */
+function measureService (file, measure) {
+  return createProposalService({
+    buffer: () => ({
+      rows: 1, cols: 80, cursorX: 3, baseY: 0, viewportY: 0,
+      altScreen: false, selection: false,
+      getLine: () => ({ translateToString: () => 'tok' }),
+    }),
+    intervalMs: 0,
+    schedule: false,
+    metrics: true,
+    metricsPath: file,
+    build,
+    armedWaived: 'resize-sweep stop tests: no token is armed here; armed coverage is judged in metrics-evidence.test.mjs',
+    measurement: measure,
+  })
+}
+
+t('the tick-only sweep loses the split stop when the terminal has no layout (the field flake, reproduced)', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'smartssh-sweep-flake-'))
+  try {
+    const file = join(dir, 'data', 'metrics.json')
+    const win = mockWindow()
+    const svc = measureService(file, splitStopMeasure(win))
+    svc.tick()
+    // What v1.0.253 did: the sweep only resized the window, and the 120ms poll had to hit each
+    // stop by luck. One blind tick at the third stop was enough to lose the case.
+    const plan = measurementPlan({ SMARTSSH_MEASURE: '1' })
+    await sweepWindowCases({ window: win, cases: plan.cases, onStop: () => { svc.tick() } })
+    svc.tick()
+    // Teardown flush: this is the file an acceptance run reads (the 1s heartbeat is not due yet).
+    svc.stop()
+    const live = parseMetrics(readFileSync(file, 'utf8')).metrics
+    assert.equal(countLive(live), 2)
+    assert.deepEqual(live.cases.map(c => [c.case, c.measured]), [
+      ['683x512', true],
+      ['911x512', true],
+      ['900-high-split', false],
+    ])
+    // ...and the reason on the case is the window *after* the sweep restored it, so the stop's
+    // own failure left no trace. This sentence is the observability defect the card names.
+    assert.match(live.cases[2].measurementNote, /runtime window 683x512 is not case 900-high-split/)
+    svc.stop()
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+t('the sweep asks the renderer at each stop and retries: a momentarily blind stop still measures 3/3', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'smartssh-sweep-stop-'))
+  try {
+    const file = join(dir, 'data', 'metrics.json')
+    const win = mockWindow()
+    const svc = measureService(file, splitStopMeasure(win, { blindReads: 3 }))
+    svc.tick()
+    const plan = measurementPlan({ SMARTSSH_MEASURE: '1' })
+    const sweep = await sweepWindowCases({
+      window: win,
+      cases: plan.cases,
+      onStop: ({ caseId }) => measureAtStop({
+        caseId,
+        read: attempt => svc.measureNow(caseId, { attempt }),
+        retryMs: 1,
+        delay: async () => {},
+      }),
+    })
+    assert.deepEqual(sweep.stops.map(s => s.resized), [true, true, true])
+    const split = sweep.stops[2]
+    assert.equal(split.reading.measured, true)
+    // Three blind reads, then the layout came back: the retry is what saved the case.
+    assert.equal(split.reading.attempts, 4)
+    assert.equal(split.reading.note, '')
+
+    svc.tick()
+    // Teardown flush: the acceptance run's file is written here, so the flush is part of the case.
+    svc.stop()
+    const live = parseMetrics(readFileSync(file, 'utf8')).metrics
+    assert.equal(countLive(live), 3)
+    assert.deepEqual(live.cases.map(c => [c.case, c.measured, c.dprSource]), [
+      ['683x512', true, 'runtime'],
+      ['911x512', true, 'runtime'],
+      ['900-high-split', true, 'runtime'],
+    ])
+    const judge = spawnSync(process.execPath, [check, '--metrics', file, '--exe-sha', build.sha256], { encoding: 'utf8' })
+    assert.equal(judge.status, 0, judge.stdout + judge.stderr)
+    assert.match(judge.stdout, /live measurements: 3\/3/)
+    svc.stop()
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+t('a stop that never gets a reading keeps the stop reason, and later ticks cannot overwrite it', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'smartssh-sweep-stop-reason-'))
+  try {
+    const file = join(dir, 'data', 'metrics.json')
+    const win = mockWindow()
+    const svc = measureService(file, splitStopMeasure(win, { blindReads: Infinity }))
+    svc.tick()
+    const plan = measurementPlan({ SMARTSSH_MEASURE: '1' })
+    const sweep = await sweepWindowCases({
+      window: win,
+      cases: plan.cases,
+      onStop: ({ caseId }) => measureAtStop({
+        caseId,
+        read: attempt => svc.measureNow(caseId, { attempt }),
+        attempts: 4,
+        retryMs: 1,
+        delay: async () => {},
+      }),
+    })
+    const split = sweep.stops[2]
+    assert.equal(split.reading.measured, false)
+    assert.equal(split.reading.attempts, 4)
+    assert.match(split.reading.note, /sweep stop reading for 900-high-split \(attempt 4\)/)
+    assert.match(split.reading.note, /the terminal had no layout at this stop/)
+    // The sweep put the window back; every later tick sees 683x512.
+    assert.deepEqual(readContentSize(win), { wCss: 683, hCss: 512 })
+    svc.tick()
+    // The flush is where the last tick wins the file: that is exactly how the field note
+    // ("runtime window 683x512 is not case 900-high-split") replaced the stop's own reason.
+    svc.stop()
+    const live = parseMetrics(readFileSync(file, 'utf8')).metrics
+    const declared = live.cases[2]
+    assert.equal(countLive(live), 2)
+    assert.equal(declared.measured, false)
+    assert.equal(declared.declared, true)
+    assert.equal(declared.dprSource, 'CASE_SPEC')
+    assert.match(declared.measurementNote, /sweep stop reading for 900-high-split \(attempt 4\)/)
+    assert.match(declared.measurementNote, /the terminal had no layout at this stop/)
+    assert.doesNotMatch(declared.measurementNote, /683x512 is not case 900-high-split/)
+    // No threshold moved and no case was relabelled: the judge still sees two live cases.
+    const judge = spawnSync(process.execPath, [check, '--metrics', file, '--exe-sha', build.sha256], { encoding: 'utf8' })
+    assert.match(judge.stdout, /live measurements: 2\/3/)
+    assert.doesNotMatch(judge.stdout, /live measurements: 3\/3/)
+    svc.stop()
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+/**
+ * Reverse mutants: each guard below must be the only thing standing between the suite and a red
+ * run. The child runs this same file with one source line defused, so a guard that silently stops
+ * guarding is caught here instead of by an acceptance run months later.
+ */
+function runWithMutant (target, from, to, expectFail) {
+  const original = readFileSync(target, 'utf8')
+  const dir = mkdtempSync(join(tmpdir(), 'smartssh-stop-mutant-'))
+  const backup = join(dir, 'original.txt')
+  writeFileSync(backup, original)
+  try {
+    const mutated = original.replace(from, to)
+    // A mutation that does not apply proves nothing: fail loudly instead of passing vacuously.
+    assert.notEqual(mutated, original, `the mutant did not apply to ${target}`)
+    writeFileSync(target, mutated)
+    const run = spawnSync(process.execPath, [fileURLToPath(import.meta.url)], {
+      encoding: 'utf8',
+      cwd: process.cwd(),
+      env: { ...process.env, SMARTSSH_SKIP_MUTANTS: '1' },
+    })
+    const output = `${run.stdout ?? ''}${run.stderr ?? ''}`
+    assert.notEqual(run.status, 0, `mutant must turn the suite red:\n${output}`)
+    assert.match(output, expectFail)
+  } finally {
+    writeFileSync(target, readFileSync(backup, 'utf8'))
+    assert.equal(readFileSync(target, 'utf8'), original, `${target} must be restored byte for byte`)
+    rmSync(dir, { recursive: true, force: true })
+  }
+}
+
+t('a later tick cannot overwrite the stop reason: removing the guard turns the suite red', () => {
+  if (process.env.SMARTSSH_SKIP_MUTANTS === '1') return
+  runWithMutant(
+    fileURLToPath(new URL('../app/proposalService.mjs', import.meta.url)),
+    'if (stop && next.measured !== true) next = { ...next, measurementNote: stopNote(id, stop) }',
+    'if (false && stop && next.measured !== true) next = { ...next, measurementNote: stopNote(id, stop) }',
+    /FAIL {2}a stop that never gets a reading keeps the stop reason/,
+  )
+})
+
+t('the stop really retries: capping the budget at one attempt turns the suite red', () => {
+  if (process.env.SMARTSSH_SKIP_MUTANTS === '1') return
+  runWithMutant(
+    fileURLToPath(new URL('../app/measureWindow.mjs', import.meta.url)),
+    'for (let attempt = 1; attempt <= budget; attempt++) {',
+    'for (let attempt = 1; attempt <= 1; attempt++) {',
+    /FAIL {2}the sweep asks the renderer at each stop and retries/,
+  )
+})
+
+t('the stop retry has a bounded budget and reports every attempt it made', async () => {
+  let calls = 0
+  const delays = []
+  const failed = await measureAtStop({
+    caseId: '900-high-split',
+    attempts: 3,
+    retryMs: 50,
+    delay: async ms => { delays.push(ms) },
+    read: attempt => { calls++; return { measured: false, note: `blind read ${attempt}` } },
+  })
+  assert.equal(calls, 3)
+  assert.deepEqual(delays, [50, 50])
+  assert.equal(failed.measured, false)
+  assert.equal(failed.attempts, 3)
+  assert.equal(failed.note, 'blind read 3')
+
+  const ok = await measureAtStop({
+    caseId: '683x512',
+    attempts: 5,
+    delay: async () => {},
+    read: () => ({ measured: true, measuredViewport: { wCss: 683, hCss: 512 } }),
+  })
+  assert.deepEqual(ok, { measured: true, measuredViewport: { wCss: 683, hCss: 512 }, note: '', attempts: 1 })
+
+  // A read that throws is an attempt with a reason, not an abort.
+  const threw = await measureAtStop({
+    caseId: '683x512', attempts: 2, retryMs: 1, delay: async () => {},
+    read: () => { throw new Error('renderer went away') },
+  })
+  assert.equal(threw.attempts, 2)
+  assert.match(threw.note, /renderer went away/)
 })
 
 // The single runner: every assertion above has run by the time the exit code is decided.

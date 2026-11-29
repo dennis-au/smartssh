@@ -120,6 +120,7 @@ export class BaseTerminalTabComponent<P extends BaseTerminalProfile> extends Bas
     /** The only writer of `smartsshProposal`; see startSmartSSHProposal(). */
     private smartsshProposalService: any = null
     private smartsshProposalUnsubscribe: (() => void)|null = null
+    private smartsshMeasurementReadUnsubscribe: (() => void)|null = null
     /**
      * The bar's 批准 / 唔好 buttons. One implementation (smartssh/app/barActions.mjs) shared by the
      * DOM binding and the headless tests, so the click cannot be "wired" in the pug and absent here.
@@ -617,6 +618,19 @@ export class BaseTerminalTabComponent<P extends BaseTerminalProfile> extends Bas
                 this.syncSmartSSHChip()
             })
         })
+        // SMARTSSH_MEASURE=1: the main process stops the window at a case geometry and asks *this*
+        // tab for the viewport it has right then. The sweep waits for the answer, so the stop is
+        // confirmed instead of sampled (t_b10bd9b5); the 120ms poll is only a second pair of eyes.
+        if (isMeasureEnabled((globalThis as any).process?.env ?? {})) {
+            try {
+                const subscription = this.hostApp.measurementReadRequest$.subscribe((request: any) => {
+                    this.answerSmartSSHMeasurementRead(request)
+                })
+                this.smartsshMeasurementReadUnsubscribe = () => subscription.unsubscribe()
+            } catch (error) {
+                this.logger.warn('SmartSSH measurement read requests are unavailable', error)
+            }
+        }
         // Relay transport for the same model events. The operator's saved selection (Settings →
         // 「Hermes 連線」) decides the endpoint and token; when nothing is selected the explicit
         // SMARTSSH_RELAY_URL/RELAY_TOKEN switches still apply, and with neither the bridge is null
@@ -763,6 +777,44 @@ export class BaseTerminalTabComponent<P extends BaseTerminalProfile> extends Bas
         }
     }
 
+    /**
+     * Answer one sweep-stop read (t_b10bd9b5). The service records the stop as this case's
+     * evidence (and keeps a failed stop's reason); the reply tells the main process whether the
+     * window really is that geometry yet, so it can retry instead of moving on.
+     */
+    private answerSmartSSHMeasurementRead (request: { requestId: string, caseId: string, attempt?: number }): void {
+        const requestId = request?.requestId
+        if (typeof requestId !== 'string') {
+            return
+        }
+        let reply: any
+        try {
+            const service = this.smartsshProposalService
+            if (!service || typeof service.measureNow !== 'function') {
+                reply = {
+                    requestId,
+                    caseId: request.caseId,
+                    measured: false,
+                    note: 'the terminal tab has no measurement service yet, so no viewport was read',
+                }
+            } else {
+                reply = { requestId, caseId: request.caseId, ...service.measureNow(request.caseId, { attempt: request.attempt }) }
+            }
+        } catch (error) {
+            reply = {
+                requestId,
+                caseId: request.caseId,
+                measured: false,
+                note: `the renderer could not read ${request.caseId}: ${(error as any)?.message ?? String(error)}`,
+            }
+        }
+        try {
+            this.hostApp.sendMeasurementReading(reply)
+        } catch (error) {
+            this.logger.warn('SmartSSH measurement reading could not be sent back to the host', error)
+        }
+    }
+
     /** The injectable buffer reader: a live view over this tab's xterm buffer. */
     private smartSSHBuffer (): any {
         const xterm = (this.frontend as any)?.xterm
@@ -789,13 +841,20 @@ export class BaseTerminalTabComponent<P extends BaseTerminalProfile> extends Bas
         const xterm = (this.frontend as any)?.xterm
         const el: HTMLElement|undefined = this.content?.nativeElement
         if (!xterm || !el || typeof window === 'undefined') {
-            return {}
+            // Say *why* there is no reading: an empty `{}` was indistinguishable from "the window
+            // is at another case", which is how a missed sweep stop used to leave no evidence.
+            return { measurementNote: 'the terminal frontend is not available, so no viewport was read' }
         }
         const rect = el.getBoundingClientRect()
         const { devicePixelRatio } = window
         if (!(rect.height > 0) || !(xterm.rows > 0) || !(xterm.cols > 0) ||
             !Number.isFinite(devicePixelRatio) || devicePixelRatio <= 0) {
-            return {}
+            // The window was resized and the terminal has not been laid out yet: this is the state
+            // that made a sweep stop look like "no measurement" instead of "read again in a frame".
+            return {
+                measurementNote: `the terminal has no layout yet (content rect ${Math.round(rect.width)}x${Math.round(rect.height)}px, ` +
+                    `xterm ${xterm.cols}x${xterm.rows}, dpr ${devicePixelRatio})`,
+            }
         }
         // `caseId` is only a label here: buildMeasurement() decides whether this real viewport IS
         // that case, and falls back to a declared CASE_SPEC value (with a note) when it is not.
@@ -1003,6 +1062,8 @@ export class BaseTerminalTabComponent<P extends BaseTerminalProfile> extends Bas
         this.smartsshRelayBridge = null
         this.smartsshProposalUnsubscribe?.()
         this.smartsshProposalUnsubscribe = null
+        this.smartsshMeasurementReadUnsubscribe?.()
+        this.smartsshMeasurementReadUnsubscribe = null
         this.smartsshProposalActions = null
         this.smartsshProposalTarget = { tabId: '', sessionId: '' }
         this.smartsshProposalService?.stop()

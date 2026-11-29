@@ -7,7 +7,7 @@ import { enable as enableRemote } from '@electron/remote/main'
 import * as path from 'path'
 import macOSRelease from 'macos-release'
 import { compare as compareVersions } from 'compare-versions'
-import { measurementPlan, measurementWindow, sweepWindowCases } from '../../smartssh/app/measureWindow.mjs'
+import { measurementPlan, measurementWindow, sweepWindowCases, measureAtStop } from '../../smartssh/app/measureWindow.mjs'
 
 import type { Application } from './app'
 import { parseArgs } from './cli'
@@ -37,6 +37,16 @@ const activityIcon = nativeImage.createFromPath(`${app.getAppPath()}/assets/acti
  */
 const MEASURE_SETTLE_MS = 350
 const MEASURE_DWELL_MS = 900
+/**
+ * SMARTSSH_MEASURE=1, sweep stops (t_b10bd9b5): a stop is *confirmed*, never sampled. The main
+ * process asks the renderer what viewport it has right now and re-asks until the answer is the
+ * geometry the window was put at, because a freshly resized window can report no terminal layout
+ * for a few frames — and one blind 120ms tick used to cost a case for a whole run.
+ */
+const MEASURE_STOP_ATTEMPTS = 12
+const MEASURE_STOP_RETRY_MS = 100
+/** How long one stop read may wait for the renderer's answer before it counts as a failed attempt. */
+const MEASURE_STOP_REPLY_TIMEOUT_MS = 1000
 
 export class Window {
     ready: Promise<void>
@@ -57,6 +67,9 @@ export class Window {
     private measureSweepActive = false
     /** One sweep per window: the geometry evidence only has to be collected once. */
     private measureSweepDone = false
+    /** Stop reads waiting for the renderer's `smartssh-measure-reading` answer, by request id. */
+    private measureReadReplies = new Map<string, (reply: any) => void>()
+    private measureReadSeq = 0
 
     get visible$ (): Observable<boolean> { return this.visible }
     get closed$ (): Observable<void> { return this.closed }
@@ -209,6 +222,35 @@ export class Window {
     }
 
     /**
+     * Ask the renderer what viewport it has *right now* — the sweep-stop read (t_b10bd9b5).
+     *
+     * Only the renderer can say whether the terminal got a layout at the new geometry, and only the
+     * renderer's own `buildMeasurement` verdict counts here, so the sweep waits for the answer (or
+     * for a named timeout) instead of hoping the 120ms poll lands well.
+     */
+    private askRendererToMeasure (caseId: string, attempt: number): Promise<any> {
+        if (!this.window || this.window.isDestroyed()) {
+            return Promise.resolve({ measured: false, note: 'the window is gone, so no viewport could be read' })
+        }
+        const requestId = `m${++this.measureReadSeq}`
+        return new Promise(resolve => {
+            const timer = setTimeout(() => {
+                this.measureReadReplies.delete(requestId)
+                resolve({
+                    measured: false,
+                    note: `the renderer did not answer the ${caseId} read within ${MEASURE_STOP_REPLY_TIMEOUT_MS}ms`,
+                })
+            }, MEASURE_STOP_REPLY_TIMEOUT_MS)
+            this.measureReadReplies.set(requestId, reply => {
+                clearTimeout(timer)
+                this.measureReadReplies.delete(requestId)
+                resolve(reply)
+            })
+            this.window!.webContents.send('smartssh-measure-read', { requestId, caseId, attempt })
+        })
+    }
+
+    /**
      * SMARTSSH_MEASURE=1: put the window at every case geometry in turn so the renderer can record
      * a real viewport for each, then restore the size the window had before the sweep.
      *
@@ -216,6 +258,10 @@ export class Window {
      * viewport it actually sees, `buildMeasurement` marks the case `measured:true` only when that
      * viewport is the case geometry (+/-2 CSS px), and a window that cannot be resized (or that the
      * host clamps) leaves the case declared with a reason. Nothing here can fabricate a measurement.
+     *
+     * Each stop is confirmed before the window moves on: `onStop` asks the renderer and retries, so
+     * a stop that is briefly unreadable (no layout yet) is read a few frames later instead of being
+     * lost. A stop that stays unreadable keeps its own reason on the case.
      */
     private async runMeasurementSweep (): Promise<void> {
         if (this.measureSweepActive || this.measureSweepDone) {
@@ -235,12 +281,24 @@ export class Window {
                 cases: plan.cases,
                 settleMs: MEASURE_SETTLE_MS,
                 dwellMs: MEASURE_DWELL_MS,
+                onStop: ({ caseId }) => measureAtStop({
+                    caseId,
+                    attempts: MEASURE_STOP_ATTEMPTS,
+                    retryMs: MEASURE_STOP_RETRY_MS,
+                    read: (attempt: number) => this.askRendererToMeasure(caseId, attempt),
+                }),
             })
             for (const stop of result.stops) {
                 if (stop.resized) {
                     console.log(`SmartSSH measurement: ${stop.caseId} window is ${stop.actual.wCss}x${stop.actual.hCss}`)
                 } else {
                     console.warn(`SmartSSH measurement: ${stop.caseId} keeps its declared geometry -- ${stop.note}`)
+                }
+                const reading = stop.reading
+                if (reading && reading.measured === true) {
+                    console.log(`SmartSSH measurement: ${stop.caseId} confirmed at the stop after ${reading.attempts} attempt(s)`)
+                } else if (reading) {
+                    console.warn(`SmartSSH measurement: ${stop.caseId} stop reading failed after ${reading.attempts} attempt(s) -- ${reading.note}`)
                 }
             }
             if (result.restored && result.restored.ok !== true) {
@@ -589,6 +647,18 @@ export class Window {
         // geometry here; the renderer records what it really sees at each size.
         this.on('smartssh-measure-sweep', () => {
             void this.runMeasurementSweep()
+        })
+
+        // The renderer's answer to one stop read. The sweep is parked on this promise, so a stop
+        // cannot move on before the reading (or the reason there is none) has arrived.
+        this.on('smartssh-measure-reading', (_event, reply) => {
+            if (!reply || typeof reply.requestId !== 'string') {
+                return
+            }
+            const settle = this.measureReadReplies.get(reply.requestId)
+            if (settle) {
+                settle(reply)
+            }
         })
 
         this.window.webContents.setWindowOpenHandler(() => {

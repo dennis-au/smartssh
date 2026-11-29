@@ -49,6 +49,14 @@ export class ElectronHostAppService extends HostAppService {
             this.configChangeBroadcast.next()
         }))
 
+        // SMARTSSH_MEASURE=1: the main process stops the window at a case geometry and asks for the
+        // viewport this renderer has right now. Answering is what confirms the stop (t_b10bd9b5).
+        electron.ipcRenderer.on('smartssh-measure-read', (_event, request) => {
+            if (request && typeof request.requestId === 'string') {
+                this.measurementReadRequest.next(request)
+            }
+        })
+
         if (isWindowsBuild(WIN_BUILD_FLUENT_BG_SUPPORTED)) {
             electron.ipcRenderer.send('window-set-disable-vibrancy-while-dragging', true)
         }
@@ -60,6 +68,10 @@ export class ElectronHostAppService extends HostAppService {
 
     requestMeasurementSweep (): void {
         this.electron.ipcRenderer.send('smartssh-measure-sweep')
+    }
+
+    sendMeasurementReading (reply: { requestId: string, caseId: string, measured: boolean, measuredViewport?: any, note?: string, attempts?: number }): void {
+        this.electron.ipcRenderer.send('smartssh-measure-reading', reply)
     }
 
     async saveConfig (data: string): Promise<void> {

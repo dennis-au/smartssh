@@ -5,6 +5,19 @@
 
 ## [未發佈]
 
+### sweep 每個 stop 都要「確認」，唔可以靠 120ms tick 撞彩（t_b10bd9b5）
+- 實測問題：同一隻 exe、同一部機，第一次啟動只量到 2/3，第三次 3/3。原因係 sweep 只做 resize，
+  讀數交畀 renderer 每 120ms 嘅 poll；視窗啱啱 resize 完嘅頭幾格 frame，終端可能仲未有 layout
+  （`xterm.rows === 0`、content rect 高 0），嗰個 stop 就冇讀數，個 case 就跌落 `declared`。
+- 修法：sweep 每個 stop 由 main process 主動問 renderer（`smartssh-measure-read` →
+  `smartssh-measure-reading`），`measureAtStop()` 有界重試（12 次 × 100ms）直到 renderer 報
+  「就係呢個 case 幾何」為止，先至畀個窗移去下一個 case。stop 讀數由 `proposalService.measureNow()`
+  記落該 case，唔使等 poll。
+- 可觀測性：stop 讀唔到嘅原因會變成該 case 嘅 `measurementNote`
+  （`sweep stop reading for 900-high-split (attempt 12): the terminal has no layout yet (...)`），
+  之後嘅 tick 唔可以再覆蓋佢；`measureSmartSSHCase()` 讀唔到時亦會講原因，唔再交一個靜默 `{}`。
+- 門檻冇動：幾何判斷照舊 `±2px`，讀唔到就係 `declared`，judge 冇放寬。
+
 ### 三個 case 全部真量測（resize sweep）
 - 量測模式再唔係「一個 app 啟動只度到一個 case」：第一個終端分頁開始捕捉之後，main process 用
   `BrowserWindow.setContentSize` 依次把視窗 resize 去 `683x512`、`911x512`、`900-high-split`，

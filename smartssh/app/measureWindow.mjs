@@ -16,6 +16,10 @@ export const DEFAULT_RESIZE_POLL_MS = 25
 export const DEFAULT_SETTLE_MS = 0
 /** Extra wait after a reading, before the window moves to the next case. */
 export const DEFAULT_DWELL_MS = 0
+/** How many times a sweep stop re-asks the renderer for its viewport before giving up. */
+export const DEFAULT_STOP_ATTEMPTS = 12
+/** How long a sweep stop waits between two reads (one is enough when the layout is already there). */
+export const DEFAULT_STOP_RETRY_MS = 100
 
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms))
 const hasOwn = (object, key) => Object.prototype.hasOwnProperty.call(object, key)
@@ -176,6 +180,56 @@ export async function resizeWindowTo (win, target, options = {}) {
     await delay(pollMs)
     actual = readContentSize(win)
   }
+}
+
+/**
+ * Read the renderer at one sweep stop, re-asking until it reports a viewport that IS this case.
+ *
+ * The 120ms poll is a race against the stop: a window that has just been resized can be reported
+ * with no layout at all for a few frames (`xterm.rows === 0`, a 0px-high content rect), and a
+ * single blind tick was enough to lose a case for a whole acceptance run (t_b10bd9b5). A stop is
+ * therefore *confirmed*, not sampled: the sweep asks, and keeps asking until the renderer answers
+ * with the geometry the window was put at, or the bounded budget runs out and the last reason is
+ * reported honestly.
+ *
+ * `read(attempt)` returns `{ measured, measuredViewport?, note? }` -- the renderer's own verdict for
+ * this case (`buildMeasurement`). A read that throws is one attempt with a reason, never an abort.
+ *
+ * @param {{
+ *   caseId: string,
+ *   read: (attempt: number) => Promise<{measured?: boolean, measuredViewport?: any, note?: string}>|{measured?: boolean, measuredViewport?: any, note?: string},
+ *   attempts?: number, retryMs?: number, delay?: (ms: number) => Promise<void>,
+ * }} options
+ * @returns {Promise<{measured: boolean, measuredViewport: any|null, note: string, attempts: number}>}
+ */
+export async function measureAtStop (options = {}) {
+  const caseId = options.caseId
+  const read = options.read
+  const budget = Math.max(1, Math.trunc(options.attempts ?? DEFAULT_STOP_ATTEMPTS))
+  const retryMs = options.retryMs ?? DEFAULT_STOP_RETRY_MS
+  const delay = options.delay ?? wait
+  if (typeof read !== 'function') {
+    return { measured: false, measuredViewport: null, attempts: 0, note: `the host has no way to read ${caseId} at this stop` }
+  }
+  let reason = ''
+  for (let attempt = 1; attempt <= budget; attempt++) {
+    let reply
+    try {
+      reply = await read(attempt)
+    } catch (error) {
+      reply = {
+        measured: false,
+        note: `reading ${caseId} at the stop threw: ${error && error.message ? error.message : String(error)}`,
+      }
+    }
+    if (reply && reply.measured === true && reply.measuredViewport) {
+      return { measured: true, measuredViewport: reply.measuredViewport, attempts: attempt, note: '' }
+    }
+    const note = reply && typeof reply.note === 'string' ? reply.note.trim() : ''
+    reason = note || `the renderer supplied no runtime viewport for ${caseId} (attempt ${attempt} of ${budget})`
+    if (attempt < budget) await delay(retryMs)
+  }
+  return { measured: false, measuredViewport: null, attempts: budget, note: reason }
 }
 
 /** Put the original content size back; a failed restore is reported, not thrown. */

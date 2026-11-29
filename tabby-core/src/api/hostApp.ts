@@ -46,6 +46,24 @@ export abstract class HostAppService {
     // eslint-disable-next-line @typescript-eslint/no-empty-function
     requestMeasurementSweep (): void { }
 
+    /**
+     * SmartSSH measurement (`SMARTSSH_MEASURE=1`): the host stops the window at one case geometry
+     * and asks this window to read the terminal viewport it has *right now*. Only the renderer can
+     * tell whether the terminal got a layout at the new size, so the sweep waits for
+     * `sendMeasurementReading()` instead of sampling a poll (t_b10bd9b5).
+     */
+    protected measurementReadRequest = new Subject<{ requestId: string, caseId: string, attempt?: number }>()
+    get measurementReadRequest$ (): Observable<{ requestId: string, caseId: string, attempt?: number }> {
+        return this.measurementReadRequest
+    }
+
+    /**
+     * Answer a `measurementReadRequest$`. `measured` is the renderer's own verdict for the case;
+     * the host retries until it is true or its budget runs out.
+     */
+    // eslint-disable-next-line @typescript-eslint/no-empty-function, @typescript-eslint/no-unused-vars
+    sendMeasurementReading (reply: { requestId: string, caseId: string, measured: boolean, measuredViewport?: any, note?: string, attempts?: number }): void { }
+
     // eslint-disable-next-line @typescript-eslint/no-empty-function
     emitReady (): void { }
 
