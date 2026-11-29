@@ -1,0 +1,16 @@
+{
+    "run":  76,
+    "commit":  "235b5c015f91cf96a4be766ce0f4929e7ef71b93",
+    "status":  "success",
+    "steps":  {
+                  "install":  "success",
+                  "tests":  "success",
+                  "webpack":  "success",
+                  "buildinfo":  "success",
+                  "portable":  "skipped",
+                  "setup":  "skipped",
+                  "hash":  "skipped"
+              },
+    "sha256":  "",
+    "exe":  ""
+}
