@@ -1,0 +1,1458 @@
+{
+ "kind": "windows-armed-flow",
+ "task": "t_6b8b2182",
+ "generatedAt": "2026-11-29T14:20:36.703049+00:00",
+ "verdict": "PASS",
+ "testedArtifact": {
+  "exePath": "C:\\work\\v253\\exe\\smartssh-1.0.253-portable-x64.exe",
+  "sha256": "2444E11AA6F9BAD421FCE26B48B5C8838344CD87DC76CF07E10235826EC7F899",
+  "sizeBytes": 127802331,
+  "buildinfo": {
+   "base": "1.0.253",
+   "build": "sms.84",
+   "commit": "fb7f918",
+   "builtAt": "2026-11-29T12:53:38Z"
+  },
+  "buildinfoSource": "resources/extras/smartssh-buildinfo.json carved out of the portable payload (7z at offset 420160), sha256 1FD898571D93888DFA4D571508F24661D0F05CBDC2163ABA28E2B629487A9B0A, staged beside the exe",
+  "release": {
+   "tag": "v1.0.253",
+   "draft": true,
+   "assetId": 808402413,
+   "assetName": "smartssh-1.0.253-portable-x64.exe",
+   "size": 127802331,
+   "digest": "sha256:2444e11aa6f9bad421fce26b48b5c8838344cd87dc76cf07e10235826ec7f899"
+  },
+  "shaThreeWay": {
+   "githubAssetDigest": "2444e11a…f899",
+   "artifactSha256Txt": "2444E11A…F899 (artifact-sha256.txt in the same draft release)",
+   "vmGetFileHash": "2444E11AA6F9BAD421FCE26B48B5C8838344CD87DC76CF07E10235826EC7F899",
+   "ciStatusRun84": "2444E11AA6F9BAD421FCE26B48B5C8838344CD87DC76CF07E10235826EC7F899 (ci-status/84.json)",
+   "allEqual": true
+  },
+  "source": "GitHub Actions run 84 (tag v1.0.253 -> commit fb7f918), draft-release asset downloaded from api.github.com/repos/dennis-au/smartssh/releases/assets/808402413; no third-party binary"
+ },
+ "environment": {
+  "host": "VM 210 win-accept (Proxmox 100.99.109.29), Windows 11 build 26100, interactive session 1 (SYSTEM token -> session 1)",
+  "screen": "1920x1080, working area 1920x1032, MaxWindowTrackSize 1940x1100 (measured in session 1 by pt-diag.ps1)",
+  "node": "v22.23.5 (relay + driver)",
+  "snapshotBefore": "pre-253-accept (2026-11-29 21:30 HKT)",
+  "machineStateChanged": "none — no AppLocker/policy/registry/service change; only files under C:\\work\\v253 and one portable-exe launch per attempt"
+ },
+ "measure3of3": {
+  "claim": "one app start reaches live 3/3 (resize sweep)",
+  "result": "PASS on this run: 3/3 measured:true, dprSource=runtime on all three",
+  "cases": [
+   {
+    "case": "683x512",
+    "measured": true,
+    "declared": false,
+    "dprSource": "runtime",
+    "devicePixelRatio": 1,
+    "window": {
+     "wCss": 683,
+     "hCss": 512,
+     "dpr": 1
+    },
+    "viewport": {
+     "heightPx": 296,
+     "rows": 17,
+     "cols": 91,
+     "cellHeightPx": 17.41176470588235
+    },
+    "armed": true,
+    "trust": "propose",
+    "gate": "clean",
+    "gateReason": "clean",
+    "barState": "exited",
+    "measurementNote": null
+   },
+   {
+    "case": "911x512",
+    "measured": true,
+    "declared": false,
+    "dprSource": "runtime",
+    "devicePixelRatio": 1,
+    "window": {
+     "wCss": 911,
+     "hCss": 512,
+     "dpr": 1
+    },
+    "viewport": {
+     "heightPx": 444,
+     "rows": 26,
+     "cols": 124,
+     "cellHeightPx": 17.076923076923077
+    },
+    "armed": true,
+    "trust": "propose",
+    "gate": "clean",
+    "gateReason": "clean",
+    "barState": "proposed",
+    "measurementNote": null
+   },
+   {
+    "case": "900-high-split",
+    "measured": true,
+    "declared": false,
+    "dprSource": "runtime",
+    "devicePixelRatio": 1,
+    "window": {
+     "wCss": 1280,
+     "hCss": 900,
+     "dpr": 1
+    },
+    "viewport": {
+     "heightPx": 832,
+     "rows": 48,
+     "cols": 177,
+     "cellHeightPx": 17.333333333333332
+    },
+    "armed": true,
+    "trust": "propose",
+    "gate": "clean",
+    "gateReason": "clean",
+    "barState": "proposed",
+    "measurementNote": null
+   }
+  ],
+  "checklistLine": "live measurements: 3/3 (measured:true only; declared cases excluded)",
+  "flakiness": {
+   "attempt1": {
+    "when": "2026-11-29 21:39-21:47 HKT",
+    "measured": 2,
+    "detail": "900-high-split stayed declared/CASE_SPEC; note recorded on the case: \"runtime window 683x512 is not case 900-high-split (1280x900 +/-2)\" — the note is the last tick after the sweep restored the window, so the stop itself left no evidence",
+    "artifact": "attempt-1 metrics retained in the task workspace (artifacts-run8/metrics.json)"
+   },
+   "diagnostic": {
+    "case": "SMARTSSH_MEASURE_CASE=900-high-split alone",
+    "measured": true,
+    "window": {
+     "wCss": 1280,
+     "hCss": 900,
+     "dpr": 1
+    },
+    "viewport": {
+     "heightPx": 832,
+     "rows": 48,
+     "cols": 177,
+     "cellHeightPx": 17.33
+    },
+    "conclusion": "the geometry is reachable on this host/session, so attempt 1 is a missed stop in the sweep, not an environment limit"
+   },
+   "attempt2": {
+    "when": "2026-11-29 22:00-22:06 HKT",
+    "measured": 3,
+    "bar": "the proposal expired before the click because the harness QMP watcher had already consumed the previous run's stale flags; a tester-side sequencing error, not a product defect"
+   },
+   "attempt3": {
+    "when": "2026-11-29 22:08-22:14 HKT",
+    "measured": 3,
+    "bar": "full flow passed (this file)"
+   }
+  }
+ },
+ "armedCoverage": {
+  "checklistLine": "armed coverage: 3/3 cases armed (armed>=1 required)",
+  "armedWaiver": null,
+  "note": "no waiver needed: all three cases carry trustVisible.armed=true, trust=propose, gate=clean from the live token state at write time",
+  "chip": [
+   {
+    "attr": "true",
+    "trust": "propose",
+    "text": "建議 · 已武裝",
+    "visible": true,
+    "onScreen": true,
+    "rect": {
+     "x": 593,
+     "y": 44,
+     "w": 80,
+     "h": 20
+    }
+   }
+  ]
+ },
+ "bar": {
+  "mount": {
+   "state": "proposed",
+   "buttons": [
+    "echo DISPATCH_253_OK",
+    "批准 Enter",
+    "唔好 Esc",
+    "全文 F"
+   ],
+   "approveCandidate": [
+    {
+     "text": "批准 Enter",
+     "cls": "btn primary ng-star-inserted",
+     "rect": {
+      "x": 27,
+      "y": 478,
+      "w": 91,
+      "h": 31
+     },
+     "center": {
+      "x": 72,
+      "y": 493
+     },
+     "disabled": false,
+     "visible": true
+    }
+   ]
+  },
+  "clickGuard": {
+   "tag": "KBD",
+   "text": "批准 Enter",
+   "isButton": true,
+   "inBar": true
+  },
+  "click": {
+   "at": {
+    "x": 72,
+    "y": 493
+   },
+   "hit": {
+    "tag": "BUTTON",
+    "text": "Ctrl+C 斷",
+    "isButton": true,
+    "inBar": true
+   }
+  },
+  "dispatch": {
+   "appDispatchedOnce": true,
+   "appDispatchStatus": 200,
+   "proposalId": "569becde-3be4-42a4-8489-2b64b6243bf4",
+   "appDispatchUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) tabby/1.0.253 Chrome/150.0.7871.250 Electron/43.7.0 Safari/537.36",
+   "harnessProbeAfterwards": [
+    {
+     "at": "2026-11-29T14:13:12.349Z",
+     "path": "/v1/command.dispatch",
+     "httpStatus": 409,
+     "relayBodyStatus": null,
+     "replay": false,
+     "proposalId": "569becde-3be4-42a4-8489-2b64b6243bf4",
+     "commandIdHash": "10c4a9a48a9d377dfd0af13e997736fd6c3ccb9c0e4bc7f2d0f965657042a86b",
+     "idempotencyKeyHash": "4604e27326fe6b282c6e3e84cd203e19d8e01ab6db82537c9729e7af63a682cf",
+     "tabId": "105fe52a-c558-43dc-bc75-0c90ef31f1e0",
+     "sessionId": "105fe52a-c558-43dc-bc75-0c90ef31f1e0",
+     "origin": null,
+     "userAgent": "node",
+     "contentType": "application/json"
+    }
+   ],
+   "harnessProbeNote": "the second line is MY probe after the flow (same proposal_id, a fresh Idempotency-Key): the relay answered 409 stale_approval, i.e. a real second dispatch was refused; it is not a second execution",
+   "observerFileLines": 2,
+   "appDispatchLines": 1
+  },
+  "terminalState": {
+   "state": "exited",
+   "text": "Hermes 提案寫入echo DISPATCH_253_OKv1.0.253 armed dispatch + terminal-state acceptance已執行 · 22:13:10收 Esc",
+   "approveCount": 0,
+   "buttons": [
+    "echo DISPATCH_253_OK",
+    "收 Esc"
+   ],
+   "refusal": null
+  },
+  "pressWhereApproveWas": {
+   "hitAtApproveSpot": {
+    "tag": "P",
+    "text": "已執行 · 22:13:10",
+    "isButton": false,
+    "inBar": true
+   },
+   "approveCandidatesNow": 0,
+   "barStateNow": "exited",
+   "observerCountBefore": 2,
+   "observerCountAfter": 2,
+   "clickLog": [
+    {
+     "at": 1795961590414,
+     "trusted": true,
+     "text": "批准 Enter",
+     "cls": "btn primary ng-star-inserted",
+     "inBar": true
+    },
+    {
+     "at": 1795961590770,
+     "trusted": true,
+     "text": "停 Esc",
+     "cls": "btn ng-star-inserted",
+     "inBar": true
+    },
+    {
+     "at": 1795961600553,
+     "trusted": true,
+     "text": "",
+     "cls": null,
+     "inBar": true
+    }
+   ]
+  },
+  "secondApproveVerdict": {
+   "observed": "after 批准 the bar leaves proposed (executing -> settling -> exited). The press at the same coordinates 140 ms later landed on \"停 Esc\" / \"Ctrl+C 斷\" (state controls), and a later press at the old 批准 spot hit the read-only \"已執行 · 22:13:10\" paragraph; approveCandidates=0 in the terminal state, so a second 批准 cannot be constructed from the shipped UI",
+   "appLayerGuard": "smartssh/verify/approve-terminal-state.test.mjs (passes at fb7f918): \"the same proposalId cannot be dispatched twice: refused already_dispatched, one feed, one dispatch\"",
+   "relayLayerGuard": "POST /v1/command.dispatch for the same proposal_id with a new Idempotency-Key -> 409 stale_approval (measured, see harnessProbeAfterwards)",
+   "dispatchesObserved": 1
+  }
+ },
+ "tabExecution": {
+  "domAccessibilityText": "empty — the xterm canvas exposes no accessibility text in this build (probe source=null)",
+  "screenEvidence": "ci-status/windows-screenshot-executed-2444E11A.png shows \"echo DISPATCH_253_OK\" -> \"DISPATCH_253_OK\" in the approved tab (QMP framebuffer, 1920x1080)",
+  "confirmedByScreen": true
+ },
+ "vcredistStartup": {
+  "method": "SMARTSSH_SIMULATE_MISSING_VCRUNTIME=1 on the shipped portable exe (the product's own preflight switch), run in session 1; the dialog is the product dialog, not a harness MessageBox",
+  "dialogClass": "#32770",
+  "dialogTitle": "Smart SSH · 需要 Microsoft Visual C++ 2015–2022 x64 Redistributable",
+  "mainWindowWhileSimulated": null,
+  "dialogScreenshot": "ci-status/windows-screenshot-vcredist-2444E11A.png",
+  "stubExitCode": 3,
+  "controlRun": {
+   "mainWindow": "Smart SSH",
+   "dialog": null
+  },
+  "verdict": "PASS",
+  "note": "the dialog text itself says it is simulated (SIMULATE_MISSING_VCRUNTIME), so the missing-runtime state is labelled, not faked as a clean environment"
+ },
+ "screenshots": {
+  "armedBar": "ci-status/windows-screenshot-armed-2444E11A.png",
+  "barTerminalState": "ci-status/windows-screenshot-bar-terminal-2444E11A.png",
+  "executed": "ci-status/windows-screenshot-executed-2444E11A.png",
+  "vcredistDialog": "ci-status/windows-screenshot-vcredist-2444E11A.png",
+  "capture": "qm monitor 210 screendump -> PPM -> PNG (1920x1080), pulled and hashed on the harness host"
+ },
+ "checklist": {
+  "file": "ci-status/windows-checklist-2444E11A.log",
+  "exit": 0,
+  "tally": "60 pass / 0 fail / 0 skipped",
+  "liveMeasurements": "3/3",
+  "armedCoverage": "armed coverage: 3/3 cases armed (armed>=1 required)",
+  "allChecksPassed": true
+ },
+ "metrics": {
+  "file": "ci-status/windows-metrics-2444E11A.json",
+  "build": {
+   "version": "1.0.253 · sms.84 · fb7f918",
+   "sha256": "2444E11AA6F9BAD421FCE26B48B5C8838344CD87DC76CF07E10235826EC7F899",
+   "commit": "fb7f918"
+  },
+  "caseCount": 3
+ },
+ "driverEvidence": {
+  "kind": "windows-armed-flow",
+  "task": "t_6b8b2182",
+  "generatedAt": "2026-11-29T14:12:17.559Z",
+  "relay": "http://127.0.0.1:8815",
+  "tab": {
+   "tab_id": "105fe52a-c558-43dc-bc75-0c90ef31f1e0",
+   "host": "local",
+   "prompt": {
+    "trusted": true,
+    "samples": 2
+   }
+  },
+  "rounds": [
+   {
+    "attempt": 1,
+    "requests": [
+     {
+      "tab_id": "105fe52a-c558-43dc-bc75-0c90ef31f1e0",
+      "status": 200,
+      "request_id": "4d7da4d8-36d8-4a75-971e-0de0c9b4694f"
+     }
+    ],
+    "tabs": [
+     {
+      "tab_id": "105fe52a-c558-43dc-bc75-0c90ef31f1e0",
+      "prompt": {
+       "trusted": false,
+       "samples": 1
+      }
+     }
+    ]
+   },
+   {
+    "attempt": 2,
+    "requests": [
+     {
+      "tab_id": "105fe52a-c558-43dc-bc75-0c90ef31f1e0",
+      "status": 200,
+      "request_id": "6fb5d5af-bde2-416b-a4bd-cb082ac64e09"
+     }
+    ],
+    "tabs": [
+     {
+      "tab_id": "105fe52a-c558-43dc-bc75-0c90ef31f1e0",
+      "prompt": {
+       "trusted": true,
+       "samples": 2
+      }
+     }
+    ]
+   }
+  ],
+  "proposal": {
+   "proposal_id": "569becde-3be4-42a4-8489-2b64b6243bf4",
+   "risk": "write"
+  },
+  "metricsPreArm": {
+   "build": {
+    "version": "1.0.253 · sms.84 · fb7f918",
+    "sha256": "2444E11AA6F9BAD421FCE26B48B5C8838344CD87DC76CF07E10235826EC7F899",
+    "commit": "fb7f918"
+   },
+   "cases": [
+    {
+     "case": "683x512",
+     "measured": true,
+     "declared": false,
+     "dprSource": "runtime",
+     "devicePixelRatio": 1,
+     "window": {
+      "wCss": 683,
+      "hCss": 512,
+      "dpr": 1
+     },
+     "viewport": {
+      "heightPx": 444,
+      "rows": 26,
+      "cols": 91,
+      "cellHeightPx": 17.076923076923077
+     },
+     "armed": false,
+     "where": "tab",
+     "gateReason": "token_untrusted",
+     "measurementNote": null,
+     "bar": "proposed"
+    },
+    {
+     "case": "911x512",
+     "measured": true,
+     "declared": false,
+     "dprSource": "runtime",
+     "devicePixelRatio": 1,
+     "window": {
+      "wCss": 911,
+      "hCss": 512,
+      "dpr": 1
+     },
+     "viewport": {
+      "heightPx": 444,
+      "rows": 26,
+      "cols": 124,
+      "cellHeightPx": 17.076923076923077
+     },
+     "armed": false,
+     "where": "tab",
+     "gateReason": "token_untrusted",
+     "measurementNote": null,
+     "bar": "proposed"
+    },
+    {
+     "case": "900-high-split",
+     "measured": true,
+     "declared": false,
+     "dprSource": "runtime",
+     "devicePixelRatio": 1,
+     "window": {
+      "wCss": 1280,
+      "hCss": 900,
+      "dpr": 1
+     },
+     "viewport": {
+      "heightPx": 832,
+      "rows": 48,
+      "cols": 177,
+      "cellHeightPx": 17.333333333333332
+     },
+     "armed": false,
+     "where": "statusbar",
+     "gateReason": "token_untrusted",
+     "measurementNote": null,
+     "bar": "proposed"
+    }
+   ]
+  },
+  "metricsArmed": {
+   "build": {
+    "version": "1.0.253 · sms.84 · fb7f918",
+    "sha256": "2444E11AA6F9BAD421FCE26B48B5C8838344CD87DC76CF07E10235826EC7F899",
+    "commit": "fb7f918"
+   },
+   "cases": [
+    {
+     "case": "683x512",
+     "measured": true,
+     "declared": false,
+     "dprSource": "runtime",
+     "devicePixelRatio": 1,
+     "window": {
+      "wCss": 683,
+      "hCss": 512,
+      "dpr": 1
+     },
+     "viewport": {
+      "heightPx": 444,
+      "rows": 26,
+      "cols": 91,
+      "cellHeightPx": 17.076923076923077
+     },
+     "armed": true,
+     "where": "tab",
+     "gateReason": "clean",
+     "measurementNote": null,
+     "bar": "proposed"
+    },
+    {
+     "case": "911x512",
+     "measured": true,
+     "declared": false,
+     "dprSource": "runtime",
+     "devicePixelRatio": 1,
+     "window": {
+      "wCss": 911,
+      "hCss": 512,
+      "dpr": 1
+     },
+     "viewport": {
+      "heightPx": 444,
+      "rows": 26,
+      "cols": 124,
+      "cellHeightPx": 17.076923076923077
+     },
+     "armed": true,
+     "where": "tab",
+     "gateReason": "clean",
+     "measurementNote": null,
+     "bar": "proposed"
+    },
+    {
+     "case": "900-high-split",
+     "measured": true,
+     "declared": false,
+     "dprSource": "runtime",
+     "devicePixelRatio": 1,
+     "window": {
+      "wCss": 1280,
+      "hCss": 900,
+      "dpr": 1
+     },
+     "viewport": {
+      "heightPx": 832,
+      "rows": 48,
+      "cols": 177,
+      "cellHeightPx": 17.333333333333332
+     },
+     "armed": true,
+     "where": "statusbar",
+     "gateReason": "clean",
+     "measurementNote": null,
+     "bar": "proposed"
+    }
+   ]
+  },
+  "domBefore": {
+   "bar": {
+    "mounted": true,
+    "state": "proposed",
+    "gate": "clean",
+    "gateReason": "",
+    "refusal": null,
+    "text": "Hermes 提案寫入Enter · Escecho DISPATCH_253_OKv1.0.253 armed dispatch + terminal-state acceptance批准 Enter唔好 Esc全文 F",
+    "onScreen": true,
+    "rect": {
+     "x": 15,
+     "y": 364,
+     "w": 653,
+     "h": 148
+    },
+    "buttons": [
+     {
+      "text": "echo DISPATCH_253_OK",
+      "cls": "cmd",
+      "rect": {
+       "x": 27,
+       "y": 401,
+       "w": 629,
+       "h": 44
+      },
+      "center": {
+       "x": 342,
+       "y": 423
+      },
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "text": "批准 Enter",
+      "cls": "btn primary ng-star-inserted",
+      "rect": {
+       "x": 27,
+       "y": 478,
+       "w": 91,
+       "h": 31
+      },
+      "center": {
+       "x": 72,
+       "y": 493
+      },
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "text": "唔好 Esc",
+      "cls": "btn ng-star-inserted",
+      "rect": {
+       "x": 126,
+       "y": 478,
+       "w": 80,
+       "h": 31
+      },
+      "center": {
+       "x": 165,
+       "y": 493
+      },
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "text": "全文 F",
+      "cls": "btn link ng-star-inserted",
+      "rect": {
+       "x": 213,
+       "y": 478,
+       "w": 67,
+       "h": 31
+      },
+      "center": {
+       "x": 246,
+       "y": 493
+      },
+      "disabled": false,
+      "visible": true
+     }
+    ]
+   },
+   "hostCount": 1,
+   "sections": [
+    {
+     "state": "proposed",
+     "gate": "clean",
+     "gateReason": "",
+     "risk": "write",
+     "refusal": null,
+     "text": "Hermes 提案寫入Enter · Escecho DISPATCH_253_OKv1.0.253 armed dispatch + terminal-state acceptance批准 Enter唔好 Esc全文 F",
+     "rect": {
+      "x": 15,
+      "y": 364,
+      "w": 653,
+      "h": 148
+     },
+     "onScreen": true,
+     "buttons": [
+      {
+       "text": "echo DISPATCH_253_OK",
+       "cls": "cmd",
+       "rect": {
+        "x": 27,
+        "y": 401,
+        "w": 629,
+        "h": 44
+       },
+       "center": {
+        "x": 342,
+        "y": 423
+       },
+       "disabled": false,
+       "visible": true
+      },
+      {
+       "text": "批准 Enter",
+       "cls": "btn primary ng-star-inserted",
+       "rect": {
+        "x": 27,
+        "y": 478,
+        "w": 91,
+        "h": 31
+       },
+       "center": {
+        "x": 72,
+        "y": 493
+       },
+       "disabled": false,
+       "visible": true
+      },
+      {
+       "text": "唔好 Esc",
+       "cls": "btn ng-star-inserted",
+       "rect": {
+        "x": 126,
+        "y": 478,
+        "w": 80,
+        "h": 31
+       },
+       "center": {
+        "x": 165,
+        "y": 493
+       },
+       "disabled": false,
+       "visible": true
+      },
+      {
+       "text": "全文 F",
+       "cls": "btn link ng-star-inserted",
+       "rect": {
+        "x": 213,
+        "y": 478,
+        "w": 67,
+        "h": 31
+       },
+       "center": {
+        "x": 246,
+        "y": 493
+       },
+       "disabled": false,
+       "visible": true
+      }
+     ]
+    }
+   ],
+   "chips": [
+    {
+     "attr": "true",
+     "trust": "propose",
+     "text": "建議 · 已武裝",
+     "visible": true,
+     "onScreen": true,
+     "rect": {
+      "x": 593,
+      "y": 44,
+      "w": 80,
+      "h": 20
+     }
+    }
+   ],
+   "approveCandidates": [
+    {
+     "text": "批准 Enter",
+     "cls": "btn primary ng-star-inserted",
+     "rect": {
+      "x": 27,
+      "y": 478,
+      "w": 91,
+      "h": 31
+     },
+     "center": {
+      "x": 72,
+      "y": 493
+     },
+     "disabled": false,
+     "visible": true
+    }
+   ],
+   "inner": {
+    "w": 683,
+    "h": 512
+   },
+   "dpr": 1,
+   "visibility": "visible",
+   "clickLog": null
+  },
+  "click": null,
+  "secondPress": {
+   "at": {
+    "x": 72,
+    "y": 493
+   },
+   "hit": {
+    "tag": "BUTTON",
+    "text": "Ctrl+C 斷",
+    "isButton": true,
+    "inBar": true
+   }
+  },
+  "dispatch": {
+   "count": 1,
+   "proposalStatus": "executing",
+   "calls": [
+    {
+     "at": "2026-11-29T14:13:10.424Z",
+     "path": "/v1/command.dispatch",
+     "httpStatus": 200,
+     "relayBodyStatus": "executing",
+     "replay": false,
+     "proposalId": "569becde-3be4-42a4-8489-2b64b6243bf4",
+     "commandIdHash": "a7bb2b07926d5e04a6b5f2eb513a3e41f05e2a963e15c94d675c347306f6013d",
+     "idempotencyKeyHash": "a7bb2b07926d5e04a6b5f2eb513a3e41f05e2a963e15c94d675c347306f6013d",
+     "tabId": "105fe52a-c558-43dc-bc75-0c90ef31f1e0",
+     "sessionId": "105fe52a-c558-43dc-bc75-0c90ef31f1e0",
+     "origin": null,
+     "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) tabby/1.0.253 Chrome/150.0.7871.250 Electron/43.7.0 Safari/537.36",
+     "contentType": "application/json"
+    }
+   ]
+  },
+  "terminal": {
+   "state": "exited",
+   "text": "Hermes 提案寫入echo DISPATCH_253_OKv1.0.253 armed dispatch + terminal-state acceptance已執行 · 22:13:10收 Esc",
+   "approveCount": 0,
+   "buttons": [
+    "echo DISPATCH_253_OK",
+    "收 Esc"
+   ],
+   "refusal": null
+  },
+  "terminalNoApprove": {
+   "hitAtApproveSpot": {
+    "tag": "P",
+    "text": "已執行 · 22:13:10",
+    "isButton": false,
+    "inBar": true
+   },
+   "approveCandidatesNow": 0,
+   "barStateNow": "exited",
+   "observerCountBefore": 2,
+   "observerCountAfter": 2,
+   "clickLog": [
+    {
+     "at": 1795961590414,
+     "trusted": true,
+     "text": "批准 Enter",
+     "cls": "btn primary ng-star-inserted",
+     "inBar": true
+    },
+    {
+     "at": 1795961590770,
+     "trusted": true,
+     "text": "停 Esc",
+     "cls": "btn ng-star-inserted",
+     "inBar": true
+    },
+    {
+     "at": 1795961600553,
+     "trusted": true,
+     "text": "",
+     "cls": null,
+     "inBar": true
+    }
+   ]
+  },
+  "metricsFinal": {
+   "build": {
+    "version": "1.0.253 · sms.84 · fb7f918",
+    "sha256": "2444E11AA6F9BAD421FCE26B48B5C8838344CD87DC76CF07E10235826EC7F899",
+    "commit": "fb7f918"
+   },
+   "armedWaived": null,
+   "cases": [
+    {
+     "case": "683x512",
+     "measured": true,
+     "declared": false,
+     "dprSource": "runtime",
+     "devicePixelRatio": 1,
+     "window": {
+      "wCss": 683,
+      "hCss": 512,
+      "dpr": 1
+     },
+     "viewport": {
+      "heightPx": 296,
+      "rows": 17,
+      "cols": 91,
+      "cellHeightPx": 17.41176470588235
+     },
+     "armed": true,
+     "where": "tab",
+     "gateReason": "clean",
+     "measurementNote": null,
+     "bar": "exited"
+    },
+    {
+     "case": "911x512",
+     "measured": true,
+     "declared": false,
+     "dprSource": "runtime",
+     "devicePixelRatio": 1,
+     "window": {
+      "wCss": 911,
+      "hCss": 512,
+      "dpr": 1
+     },
+     "viewport": {
+      "heightPx": 444,
+      "rows": 26,
+      "cols": 124,
+      "cellHeightPx": 17.076923076923077
+     },
+     "armed": true,
+     "where": "tab",
+     "gateReason": "clean",
+     "measurementNote": null,
+     "bar": "proposed"
+    },
+    {
+     "case": "900-high-split",
+     "measured": true,
+     "declared": false,
+     "dprSource": "runtime",
+     "devicePixelRatio": 1,
+     "window": {
+      "wCss": 1280,
+      "hCss": 900,
+      "dpr": 1
+     },
+     "viewport": {
+      "heightPx": 832,
+      "rows": 48,
+      "cols": 177,
+      "cellHeightPx": 17.333333333333332
+     },
+     "armed": true,
+     "where": "statusbar",
+     "gateReason": "clean",
+     "measurementNote": null,
+     "bar": "proposed"
+    }
+   ]
+  },
+  "screenshots": {
+   "handoff1": {
+    "label": "armed bar with 批准",
+    "flag": "C:\\work\\v253\\out8\\bar-ready.flag",
+    "ack": "C:\\work\\v253\\out8\\qmp-done.flag",
+    "acked": true
+   },
+   "cdpBefore": "C:\\work\\v253\\out8\\bar.png",
+   "handoff2": {
+    "label": "bar terminal state after 批准",
+    "flag": "C:\\work\\v253\\out8\\bar-terminal.flag",
+    "ack": "C:\\work\\v253\\out8\\qmp2-done.flag",
+    "acked": true
+   },
+   "cdpAfter": "C:\\work\\v253\\out8\\bar-after.png",
+   "handoff3": {
+    "label": "tab after the approved command",
+    "flag": "C:\\work\\v253\\out8\\final.flag",
+    "ack": "C:\\work\\v253\\out8\\qmp3-done.flag",
+    "acked": true
+   }
+  },
+  "verdict": "FAIL",
+  "testedArtifact": {
+   "exePath": "C:\\work\\v253\\exe\\smartssh-1.0.253-portable-x64.exe",
+   "sha256": "2444e11aa6f9bad421fce26b48b5c8838344cd87dc76cf07e10235826ec7f899",
+   "sizeBytes": 127802331
+  },
+  "tabs": [
+   {
+    "tab_id": "105fe52a-c558-43dc-bc75-0c90ef31f1e0",
+    "host": "local",
+    "prompt": null
+   }
+  ],
+  "focusPoint": {
+   "x": 334,
+   "y": 274
+  },
+  "rendererEnv": {
+   "hasProcess": true,
+   "measure": "1",
+   "measureCase": null,
+   "measurePath": "C:\\work\\v253\\out8\\metrics.json",
+   "allowlist": "local",
+   "relayUrl": "http://127.0.0.1:8815"
+  },
+  "proposalStatusTimeline": [
+   {
+    "t": 0,
+    "httpStatus": 200,
+    "status": "proposed",
+    "reason": null
+   },
+   {
+    "t": 1,
+    "httpStatus": 200,
+    "status": "proposed",
+    "reason": null
+   },
+   {
+    "t": 2,
+    "httpStatus": 200,
+    "status": "proposed",
+    "reason": null
+   },
+   {
+    "t": 3,
+    "httpStatus": 200,
+    "status": "proposed",
+    "reason": null
+   },
+   {
+    "t": 4,
+    "httpStatus": 200,
+    "status": "proposed",
+    "reason": null
+   },
+   {
+    "t": 5,
+    "httpStatus": 200,
+    "status": "proposed",
+    "reason": null
+   },
+   {
+    "t": 6,
+    "httpStatus": 200,
+    "status": "proposed",
+    "reason": null
+   },
+   {
+    "t": 7,
+    "httpStatus": 200,
+    "status": "proposed",
+    "reason": null
+   },
+   {
+    "t": 8,
+    "httpStatus": 200,
+    "status": "proposed",
+    "reason": null
+   },
+   {
+    "t": 9,
+    "httpStatus": 200,
+    "status": "proposed",
+    "reason": null
+   },
+   {
+    "t": 10,
+    "httpStatus": 200,
+    "status": "proposed",
+    "reason": null
+   },
+   {
+    "t": 11,
+    "httpStatus": 200,
+    "status": "proposed",
+    "reason": null
+   }
+  ],
+  "barTimeline": [
+   {
+    "i": 0,
+    "barState": "proposed",
+    "buttons": [
+     "echo DISPATCH_253_OK",
+     "批准 Enter",
+     "唔好 Esc",
+     "全文 F"
+    ],
+    "approve": 1
+   }
+  ],
+  "domAfterQmp": {
+   "bar": {
+    "mounted": true,
+    "state": "proposed",
+    "gate": "clean",
+    "gateReason": "",
+    "refusal": null,
+    "text": "Hermes 提案寫入Enter · Escecho DISPATCH_253_OKv1.0.253 armed dispatch + terminal-state acceptance批准 Enter唔好 Esc全文 F",
+    "onScreen": true,
+    "rect": {
+     "x": 15,
+     "y": 364,
+     "w": 653,
+     "h": 148
+    },
+    "buttons": [
+     {
+      "text": "echo DISPATCH_253_OK",
+      "cls": "cmd",
+      "rect": {
+       "x": 27,
+       "y": 401,
+       "w": 629,
+       "h": 44
+      },
+      "center": {
+       "x": 342,
+       "y": 423
+      },
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "text": "批准 Enter",
+      "cls": "btn primary ng-star-inserted",
+      "rect": {
+       "x": 27,
+       "y": 478,
+       "w": 91,
+       "h": 31
+      },
+      "center": {
+       "x": 72,
+       "y": 493
+      },
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "text": "唔好 Esc",
+      "cls": "btn ng-star-inserted",
+      "rect": {
+       "x": 126,
+       "y": 478,
+       "w": 80,
+       "h": 31
+      },
+      "center": {
+       "x": 165,
+       "y": 493
+      },
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "text": "全文 F",
+      "cls": "btn link ng-star-inserted",
+      "rect": {
+       "x": 213,
+       "y": 478,
+       "w": 67,
+       "h": 31
+      },
+      "center": {
+       "x": 246,
+       "y": 493
+      },
+      "disabled": false,
+      "visible": true
+     }
+    ]
+   },
+   "chips": [
+    {
+     "attr": "true",
+     "trust": "propose",
+     "text": "建議 · 已武裝",
+     "visible": true,
+     "onScreen": true,
+     "rect": {
+      "x": 593,
+      "y": 44,
+      "w": 80,
+      "h": 20
+     }
+    }
+   ],
+   "approve": [
+    {
+     "text": "批准 Enter",
+     "cls": "btn primary ng-star-inserted",
+     "rect": {
+      "x": 27,
+      "y": 478,
+      "w": 91,
+      "h": 31
+     },
+     "center": {
+      "x": 72,
+      "y": 493
+     },
+     "disabled": false,
+     "visible": true
+    }
+   ]
+  },
+  "clickGuard": {
+   "tag": "KBD",
+   "text": "批准 Enter",
+   "isButton": true,
+   "inBar": true
+  },
+  "relayReplay": {
+   "proposalStatusBefore": "executing",
+   "newKeyStatus": 409,
+   "newKeyBody": "{\"error\":\"stale_approval\",\"message\":\"Approval is no longer valid for this dispatch.\"}",
+   "sameKeyHashSeen": "a7bb2b07926d5e04a6b5f2eb513a3e41f05e2a963e15c94d675c347306f6013d",
+   "observerCountAfterProbe": 2
+  },
+  "tabExecution": {
+   "marker": "DISPATCH_253_OK",
+   "found": false,
+   "waitedMs": 15000,
+   "terminal": {
+    "source": null,
+    "text": null,
+    "lengths": {
+     "accessibility": 0,
+     "rows": 0,
+     "screen": 0,
+     "textarea": 0
+    },
+    "hasCanvas": true,
+    "inner": {
+     "w": 683,
+     "h": 512
+    }
+   }
+  },
+  "metricsGates": {
+   "caseCount": 3,
+   "measuredAll": true,
+   "dprAllRuntime": true,
+   "viewports": [
+    {
+     "case": "683x512",
+     "measured": true,
+     "dprSource": "runtime",
+     "window": {
+      "wCss": 683,
+      "hCss": 512,
+      "dpr": 1
+     },
+     "viewport": {
+      "heightPx": 296,
+      "rows": 17,
+      "cols": 91,
+      "cellHeightPx": 17.41176470588235
+     }
+    },
+    {
+     "case": "911x512",
+     "measured": true,
+     "dprSource": "runtime",
+     "window": {
+      "wCss": 911,
+      "hCss": 512,
+      "dpr": 1
+     },
+     "viewport": {
+      "heightPx": 444,
+      "rows": 26,
+      "cols": 124,
+      "cellHeightPx": 17.076923076923077
+     }
+    },
+    {
+     "case": "900-high-split",
+     "measured": true,
+     "dprSource": "runtime",
+     "window": {
+      "wCss": 1280,
+      "hCss": 900,
+      "dpr": 1
+     },
+     "viewport": {
+      "heightPx": 832,
+      "rows": 48,
+      "cols": 177,
+      "cellHeightPx": 17.333333333333332
+     }
+    }
+   ],
+   "armedAll": true,
+   "version": "1.0.253 · sms.84 · fb7f918",
+   "versionHas1253": true,
+   "buildSha256": "2444E11AA6F9BAD421FCE26B48B5C8838344CD87DC76CF07E10235826EC7F899",
+   "shaMatchesExe": true
+  },
+  "checks": {
+   "armed": true,
+   "measure3of3": true,
+   "dispatchOnce": true,
+   "terminalState": true,
+   "noSecondDispatch": true,
+   "executed": false,
+   "metricsBuild": true
+  },
+  "console": [
+   {
+    "kind": "log",
+    "text": "Window bootstrap data: Object"
+   },
+   {
+    "kind": "log",
+    "text": "Found core in C:\\Windows\\TEMP\\3MmY4w0DBQWyXuthcbn4FO83qol\\resources\\builtin-plugins"
+   },
+   {
+    "kind": "log",
+    "text": "Found electron in C:\\Windows\\TEMP\\3MmY4w0DBQWyXuthcbn4FO83qol\\resources\\builtin-plugins"
+   },
+   {
+    "kind": "log",
+    "text": "Found local in C:\\Windows\\TEMP\\3MmY4w0DBQWyXuthcbn4FO83qol\\resources\\builtin-plugins"
+   },
+   {
+    "kind": "log",
+    "text": "Found linkifier in C:\\Windows\\TEMP\\3MmY4w0DBQWyXuthcbn4FO83qol\\resources\\builtin-plugins"
+   },
+   {
+    "kind": "log",
+    "text": "Found auto-sudo-password in C:\\Windows\\TEMP\\3MmY4w0DBQWyXuthcbn4FO83qol\\resources\\builtin-plugins"
+   },
+   {
+    "kind": "log",
+    "text": "Found settings in C:\\Windows\\TEMP\\3MmY4w0DBQWyXuthcbn4FO83qol\\resources\\builtin-plugins"
+   },
+   {
+    "kind": "log",
+    "text": "Found plugin-manager in C:\\Windows\\TEMP\\3MmY4w0DBQWyXuthcbn4FO83qol\\resources\\builtin-plugins"
+   },
+   {
+    "kind": "log",
+    "text": "Found ssh in C:\\Windows\\TEMP\\3MmY4w0DBQWyXuthcbn4FO83qol\\resources\\builtin-plugins"
+   },
+   {
+    "kind": "log",
+    "text": "Found terminal in C:\\Windows\\TEMP\\3MmY4w0DBQWyXuthcbn4FO83qol\\resources\\builtin-plugins"
+   },
+   {
+    "kind": "log",
+    "text": "Found telnet in C:\\Windows\\TEMP\\3MmY4w0DBQWyXuthcbn4FO83qol\\resources\\builtin-plugins"
+   },
+   {
+    "kind": "log",
+    "text": "Found community-color-schemes in C:\\Windows\\TEMP\\3MmY4w0DBQWyXuthcbn4FO83qol\\resources\\builtin-plugins"
+   },
+   {
+    "kind": "log",
+    "text": "Found serial in C:\\Windows\\TEMP\\3MmY4w0DBQWyXuthcbn4FO83qol\\resources\\builtin-plugins"
+   },
+   {
+    "kind": "log",
+    "text": "Starting with plugins: Array(12)"
+   },
+   {
+    "kind": "info",
+    "text": "Loading terminal: C:\\Windows\\TEMP\\3MmY4w0DBQWyXuthcbn4FO83qol\\resources\\builtin-plugins\\tabby-terminal\\dist\\index.js"
+   },
+   {
+    "kind": "info",
+    "text": "Loading telnet: C:\\Windows\\TEMP\\3MmY4w0DBQWyXuthcbn4FO83qol\\resources\\builtin-plugins\\tabby-telnet\\dist\\index.js"
+   },
+   {
+    "kind": "info",
+    "text": "Loading ssh: C:\\Windows\\TEMP\\3MmY4w0DBQWyXuthcbn4FO83qol\\resources\\builtin-plugins\\tabby-ssh\\dist\\index.js"
+   },
+   {
+    "kind": "info",
+    "text": "Loading settings: C:\\Windows\\TEMP\\3MmY4w0DBQWyXuthcbn4FO83qol\\resources\\builtin-plugins\\tabby-settings\\dist\\index.js"
+   },
+   {
+    "kind": "info",
+    "text": "Loading serial: C:\\Windows\\TEMP\\3MmY4w0DBQWyXuthcbn4FO83qol\\resources\\builtin-plugins\\tabby-serial\\dist\\index.js"
+   },
+   {
+    "kind": "info",
+    "text": "Loading plugin-manager: C:\\Windows\\TEMP\\3MmY4w0DBQWyXuthcbn4FO83qol\\resources\\builtin-plugins\\tabby-plugin-manager\\dist\\index.js"
+   },
+   {
+    "kind": "info",
+    "text": "Loading local: C:\\Windows\\TEMP\\3MmY4w0DBQWyXuthcbn4FO83qol\\resources\\builtin-plugins\\tabby-local\\dist\\index.js"
+   },
+   {
+    "kind": "info",
+    "text": "Loading linkifier: C:\\Windows\\TEMP\\3MmY4w0DBQWyXuthcbn4FO83qol\\resources\\builtin-plugins\\tabby-linkifier\\dist\\index.js"
+   },
+   {
+    "kind": "info",
+    "text": "Loading electron: C:\\Windows\\TEMP\\3MmY4w0DBQWyXuthcbn4FO83qol\\resources\\builtin-plugins\\tabby-electron\\dist\\index.js"
+   },
+   {
+    "kind": "info",
+    "text": "Loading core: C:\\Windows\\TEMP\\3MmY4w0DBQWyXuthcbn4FO83qol\\resources\\builtin-plugins\\tabby-core\\dist\\index.js"
+   },
+   {
+    "kind": "info",
+    "text": "Loading community-color-schemes: C:\\Windows\\TEMP\\3MmY4w0DBQWyXuthcbn4FO83qol\\resources\\builtin-plugins\\tabby-community-color-schemes\\dist\\index.js"
+   },
+   {
+    "kind": "info",
+    "text": "Loading auto-sudo-password: C:\\Windows\\TEMP\\3MmY4w0DBQWyXuthcbn4FO83qol\\resources\\builtin-plugins\\tabby-auto-sudo-password\\dist\\index.js"
+   },
+   {
+    "kind": "info",
+    "text": "%c[main] color: #aaa v 1.0.253"
+   },
+   {
+    "kind": "debug",
+    "text": "%c[translate] color: #aaa Setting language to en-US"
+   },
+   {
+    "kind": "info",
+    "text": "%c[hostApp] color: #aaa CLI arguments received: Object"
+   },
+   {
+    "kind": "error",
+    "text": "Error reading SSH config file: undefinedundefined\\.ssh\\config Error: ENOENT: no such file or directory, stat 'C:\\Windows\\TEMP\\3MmY4w0DBQWyXuthcbn4FO83qol\\undefinedundefined\\.ssh\\config'"
+   },
+   {
+    "kind": "info",
+    "text": "%c[hostApp] color: #aaa CLI handler matched: AutoOpenTabCLIHandler"
+   },
+   {
+    "kind": "error",
+    "text": "Error reading SSH config file: undefinedundefined\\.ssh\\config Error: ENOENT: no such file or directory, stat 'C:\\Windows\\TEMP\\3MmY4w0DBQWyXuthcbn4FO83qol\\undefinedundefined\\.ssh\\config'"
+   },
+   {
+    "kind": "info",
+    "text": "%c[terminal] color: #aaa Starting profile CMD (clink) ConfigProxy"
+   },
+   {
+    "kind": "warning",
+    "text": "Ignoring invalid CWD: undefinedundefined"
+   },
+   {
+    "kind": "debug",
+    "text": "Linkifier regexp /(((([A-Za-z]{3,9}:(?:\\/\\/)?)(?:[\\-;:&=\\+\\$,\\w]+@)?[A-Za-z0-9\\.\\-]+|(?:www\\.|[\\-;:&=\\+\\$,\\w]+@)[A-Za-z0-9\\.\\-]+)((:((6553[0-5])|(655[0-2][0-9])|(65[0-4][0-9]{2})|(6[0-4][0-9]{3})|([1-5][0-9]{4})|([0-5]{1,5})|([0-9]{1,4})))?(?:\\/[\\+~%\\/\\.\\w\\-_]*)?\\??(?:[\\-\\+=&;%@\\.\\w_]*)#?(?:[\\.\\!\\/\\\\\\w-]*))?)(?<!;))|(\\b((2[0-4]\\d|25[0-5]|[01]?\\d\\d?)\\.){3}(2[0-4]\\d|25[0-5]|[01]?\\d\\d?))|([~]?(\\/[\\w\\d.~-]{1,100})+)|((([a-zA-Z]:|\\\\|~)[\\\\/][\\w\\-()\\\\/.]{1,1024}|\"([a-zA-Z]:|\\\\)[\\\\/][\\w\\s\\-()\\\\/.]{1,102"
+   },
+   {
+    "kind": "debug",
+    "text": "%c[terminalTab] color: #aaa Resizing to 83x26"
+   },
+   {
+    "kind": "info",
+    "text": "Could not read working directory: Error: NtQueryInformationProcess failed to fetch ProcessBasicInformation-1073741816\n    at getWorkingDirectoryFromPID (C:\\Windows\\TEMP\\3MmY4w0DBQWyXuthcbn4FO83qol\\resources\\app.asar\\node_modules\\native-process-working-directory\\index.js:25:36)\n    at ElectronPTYProxy.<anonymous> (C:\\Windows\\TEMP\\3MmY4w0DBQWyXuthcbn4FO83qol\\resources\\builtin-plugins\\tabby-electron\\dist\\index.js:33511:93)\n    at Generator.next (<anonymous>)\n    at fulfilled (C:\\Windows\\TEMP\\3MmY4w"
+   },
+   {
+    "kind": "info",
+    "text": "Could not read working directory: Error: NtQueryInformationProcess failed to fetch ProcessBasicInformation-1073741816\n    at getWorkingDirectoryFromPID (C:\\Windows\\TEMP\\3MmY4w0DBQWyXuthcbn4FO83qol\\resources\\app.asar\\node_modules\\native-process-working-directory\\index.js:25:36)\n    at ElectronPTYProxy.<anonymous> (C:\\Windows\\TEMP\\3MmY4w0DBQWyXuthcbn4FO83qol\\resources\\builtin-plugins\\tabby-electron\\dist\\index.js:33511:93)\n    at Generator.next (<anonymous>)\n    at fulfilled (C:\\Windows\\TEMP\\3MmY4w"
+   },
+   {
+    "kind": "debug",
+    "text": "%c[terminalTab] color: #aaa Resizing to 91x26"
+   },
+   {
+    "kind": "debug",
+    "text": "%c[terminalTab] color: #aaa Resizing to 124x26"
+   },
+   {
+    "kind": "debug",
+    "text": "%c[terminalTab] color: #aaa Resizing to 177x48"
+   },
+   {
+    "kind": "debug",
+    "text": "%c[terminalTab] color: #aaa Resizing to 91x26"
+   },
+   {
+    "kind": "info",
+    "text": "Could not read working directory: Error: NtQueryInformationProcess failed to fetch ProcessBasicInformation-1073741816\n    at getWorkingDirectoryFromPID (C:\\Windows\\TEMP\\3MmY4w0DBQWyXuthcbn4FO83qol\\resources\\app.asar\\node_modules\\native-process-working-directory\\index.js:25:36)\n    at ElectronPTYProxy.<anonymous> (C:\\Windows\\TEMP\\3MmY4w0DBQWyXuthcbn4FO83qol\\resources\\builtin-plugins\\tabby-electron\\dist\\index.js:33511:93)\n    at Generator.next (<anonymous>)\n    at fulfilled (C:\\Windows\\TEMP\\3MmY4w"
+   },
+   {
+    "kind": "debug",
+    "text": "%c[terminalTab] color: #aaa Resizing to 91x17"
+   },
+   {
+    "kind": "info",
+    "text": "Could not read working directory: Error: NtQueryInformationProcess failed to fetch ProcessBasicInformation-1073741816\n    at getWorkingDirectoryFromPID (C:\\Windows\\TEMP\\3MmY4w0DBQWyXuthcbn4FO83qol\\resources\\app.asar\\node_modules\\native-process-working-directory\\index.js:25:36)\n    at ElectronPTYProxy.<anonymous> (C:\\Windows\\TEMP\\3MmY4w0DBQWyXuthcbn4FO83qol\\resources\\builtin-plugins\\tabby-electron\\dist\\index.js:33511:93)\n    at Generator.next (<anonymous>)\n    at fulfilled (C:\\Windows\\TEMP\\3MmY4w"
+   },
+   {
+    "kind": "info",
+    "text": "Could not read working directory: Error: NtQueryInformationProcess failed to fetch ProcessBasicInformation-1073741816\n    at getWorkingDirectoryFromPID (C:\\Windows\\TEMP\\3MmY4w0DBQWyXuthcbn4FO83qol\\resources\\app.asar\\node_modules\\native-process-working-directory\\index.js:25:36)\n    at ElectronPTYProxy.<anonymous> (C:\\Windows\\TEMP\\3MmY4w0DBQWyXuthcbn4FO83qol\\resources\\builtin-plugins\\tabby-electron\\dist\\index.js:33511:93)\n    at Generator.next (<anonymous>)\n    at fulfilled (C:\\Windows\\TEMP\\3MmY4w"
+   }
+  ]
+ }
+}

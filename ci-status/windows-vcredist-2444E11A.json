@@ -1,0 +1,26 @@
+﻿{
+    "kind":  "windows-vcredist-startup",
+    "generatedAt":  "2026-11-29T13:48:12.9767733Z",
+    "exe":  "C:\\work\\v253\\exe\\smartssh-1.0.253-portable-x64.exe",
+    "exeSha256":  "2444E11AA6F9BAD421FCE26B48B5C8838344CD87DC76CF07E10235826EC7F899",
+    "simulateEnv":  "SMARTSSH_SIMULATE_MISSING_VCRUNTIME=1",
+    "windowsSeen":  [
+                        "Chrome_WidgetWin_1|Widgets|pid=8888|visible=False",
+                        "#32770|Smart SSH · 需要 Microsoft Visual C++ 2015–2022 x64 Redistributable|pid=2504|visible=False"
+                    ],
+    "dialog":  {
+                   "class":  "#32770",
+                   "title":  "Smart SSH · 需要 Microsoft Visual C++ 2015–2022 x64 Redistributable",
+                   "pid":  2504,
+                   "visible":  false
+               },
+    "mainWindowWhileSimulated":  null,
+    "dialogScreenshotAcked":  true,
+    "exitedAfterClose":  true,
+    "stubExitCode":  3,
+    "simulatedPass":  true,
+    "controlMainWindow":  "Smart SSH",
+    "controlDialog":  null,
+    "controlPass":  true,
+    "verdict":  "PASS"
+}
