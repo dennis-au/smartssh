@@ -1,0 +1,253 @@
+{
+ "kind": "pt-windows-armed-dispatch",
+ "card": "t_0ee83d28",
+ "generatedAt": "2026-11-28T23:56:04.600Z",
+ "testedArtifact": {
+  "name": "smartssh-0.0.0-dev-portable-x64.exe",
+  "sha256": "91DF1A8DB6A35D8403BF5C69C2E28B5DBC119D5187E5FEA976885812707943CF",
+  "bytes": 127779284,
+  "builtFrom": "5afedd6",
+  "ci": "ci-status/61.json (run 61, all steps success, packaging ok, 12 plugin dirs)",
+  "buildInfo": {
+   "base": "0.0.0-dev",
+   "build": "sms.61",
+   "commit": "5afedd6"
+  },
+  "contains": {
+   "barRenderFix": "d8e9942",
+   "approveBinding": "bba0f32",
+   "chipTrustFix": "a474992"
+  }
+ },
+ "environment": {
+  "vm": "WIN-ACCEPT (VM 210)",
+  "session": 1,
+  "relay": "real relay v2 from the repo tip (smartssh/relay, state.mjs sha256 e77d1a27…), loopback 127.0.0.1:8801",
+  "allowlist": "SMARTSSH_ALLOWED_TARGETS=local (contract v59, deny-by-default; a local tab reports host \"local\")",
+  "window": "683x512 inner, dpr 1 (runtime)"
+ },
+ "arming": {
+  "tab_id": "9b289099-b23d-484b-b892-dbeb2bcec94f",
+  "rounds": [
+   {
+    "attempt": 1,
+    "requests": [
+     {
+      "tab_id": "9b289099-b23d-484b-b892-dbeb2bcec94f",
+      "status": 200,
+      "request_id": "8773ed75-8eff-4cd9-b7c0-0d4589db6e66"
+     }
+    ],
+    "prompt": [
+     {
+      "trusted": false,
+      "samples": 1
+     }
+    ]
+   },
+   {
+    "attempt": 2,
+    "requests": [
+     {
+      "tab_id": "9b289099-b23d-484b-b892-dbeb2bcec94f",
+      "status": 200,
+      "request_id": "a0f85a9a-22bc-4082-9847-c2519b6aa547"
+     }
+    ],
+    "prompt": [
+     {
+      "trusted": true,
+      "samples": 2
+     }
+    ]
+   }
+  ],
+  "trusted": true,
+  "samples": 2
+ },
+ "trustVisible": {
+  "chip": {
+   "attr": "true",
+   "trust": "propose",
+   "text": "建議 · 已武裝",
+   "visible": true,
+   "onScreen": true,
+   "rect": {
+    "x": 593,
+    "y": 44,
+    "w": 80,
+    "h": 20
+   }
+  },
+  "note": "data-smartssh-armed=\"true\", data-smartssh-trust=\"propose\", text 建議 · 已武裝 (no 唯讀自動)"
+ },
+ "bar": {
+  "mounted": true,
+  "state": "proposed",
+  "gate": "clean",
+  "gateReason": "",
+  "onScreen": true,
+  "rect": {
+   "x": 15,
+   "y": 364,
+   "w": 653,
+   "h": 148
+  },
+  "textRedacted": true
+ },
+ "approveButton": [
+  {
+   "text": "批准 Enter",
+   "cls": "btn primary ng-star-inserted",
+   "rect": {
+    "x": 27,
+    "y": 478,
+    "w": 91,
+    "h": 31
+   },
+   "center": {
+    "x": 72,
+    "y": 493
+   },
+   "disabled": false,
+   "visible": true
+  }
+ ],
+ "click": {
+  "path": "CDP Input.dispatchMouseEvent on the real 批准 button coordinates",
+  "point": {
+   "x": 72,
+   "y": 493
+  },
+  "log": [
+   {
+    "at": 1795910206045,
+    "trusted": true,
+    "text": "批准 Enter",
+    "cls": "btn primary ng-star-inserted",
+    "inBar": true
+   }
+  ],
+  "barAfter": {
+   "mounted": true,
+   "state": "exited",
+   "gate": "clean",
+   "gateReason": "",
+   "text": "<redacted: bar text carries the proposal command>",
+   "onScreen": true,
+   "rect": {
+    "x": 15,
+    "y": 364,
+    "w": 653,
+    "h": 148
+   }
+  }
+ },
+ "proposalStatusTimeline": [
+  {
+   "t": 0,
+   "httpStatus": 200,
+   "status": "proposed",
+   "reason": null
+  },
+  {
+   "t": 1,
+   "httpStatus": 200,
+   "status": "proposed",
+   "reason": null
+  },
+  {
+   "t": 2,
+   "httpStatus": 200,
+   "status": "proposed",
+   "reason": null
+  },
+  {
+   "t": 3,
+   "httpStatus": 200,
+   "status": "proposed",
+   "reason": null
+  },
+  {
+   "t": 4,
+   "httpStatus": 200,
+   "status": "proposed",
+   "reason": null
+  },
+  {
+   "t": 5,
+   "httpStatus": 200,
+   "status": "proposed",
+   "reason": null
+  },
+  {
+   "t": 6,
+   "httpStatus": 200,
+   "status": "proposed",
+   "reason": null
+  },
+  {
+   "t": 7,
+   "httpStatus": 200,
+   "status": "proposed",
+   "reason": null
+  },
+  {
+   "t": 8,
+   "httpStatus": 200,
+   "status": "proposed",
+   "reason": null
+  },
+  {
+   "t": 9,
+   "httpStatus": 200,
+   "status": "proposed",
+   "reason": null
+  },
+  {
+   "t": 10,
+   "httpStatus": 200,
+   "status": "proposed",
+   "reason": null
+  },
+  {
+   "t": 11,
+   "httpStatus": 200,
+   "status": "proposed",
+   "reason": null
+  }
+ ],
+ "dispatch": {
+  "count": 1,
+  "proposalStatus": "executing",
+  "commandIdHash": "e05ea317abbc5d7598984d4296fcb415cbdaa4785887f23cc35270ebfa9008e6",
+  "calls": [
+   {
+    "at": "2026-11-28T23:56:46.049Z",
+    "path": "/v1/command.dispatch",
+    "httpStatus": 200,
+    "relayBodyStatus": "executing",
+    "replay": false,
+    "proposalId": "f0ee2bf5-588d-452d-8f02-96e83753a40c",
+    "commandIdHash": "e05ea317abbc5d7598984d4296fcb415cbdaa4785887f23cc35270ebfa9008e6",
+    "idempotencyKeyHash": "e05ea317abbc5d7598984d4296fcb415cbdaa4785887f23cc35270ebfa9008e6",
+    "tabId": "9b289099-b23d-484b-b892-dbeb2bcec94f",
+    "sessionId": "9b289099-b23d-484b-b892-dbeb2bcec94f",
+    "contentType": "application/json"
+   }
+  ]
+ },
+ "rendererEnv": {
+  "hasProcess": true,
+  "measure": "1",
+  "measurePath": "C:\\work\\ptarmed\\out3\\metrics.json",
+  "allowlist": "local",
+  "relayUrl": "http://127.0.0.1:8801"
+ },
+ "metrics": {
+  "file": null,
+  "note": "this build wrote no metrics file — see windows-metrics-armed-91df1a8d.blocked.json"
+ },
+ "verdict": "DISPATCH_OK",
+ "screenshot": "ci-status/windows-armed-bar-91df1a8d.png"
+}

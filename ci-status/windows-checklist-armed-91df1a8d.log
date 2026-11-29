@@ -1,0 +1,10 @@
+PASS     vc++-runtime  vcruntime140.dll=C:\Windows\System32 msvcp140.dll=C:\Windows\System32
+PASS     sha256  file=91DF1A8DB6A35D8403BF5C69C2E28B5DBC119D5187E5FEA976885812707943CF expected=91DF1A8DB6A35D8403BF5C69C2E28B5DBC119D5187E5FEA976885812707943CF
+PASS     size  121.9 MB
+PASS     signature  status=NotSigned
+MEASURE  baseline = smartssh-0.0.0-dev-portable-x64.before.json
+PASS     read-only launch survives  pid=3124 exited=False
+PASS     no silent fallback to %LOCALAPPDATA%  data dir created=False
+SKIPPED  UI metrics  no data\metrics.json next to the exe - run it with SMARTSSH_MEASURE=1 (or pass -MetricsPath)
+
+ALL CHECKS PASSED (skipped: 1)

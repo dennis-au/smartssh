@@ -1,0 +1,99 @@
+{
+ "kind": "pt-windows-metrics-armed-BLOCKED",
+ "card": "t_0ee83d28",
+ "generatedAt": "2026-11-29T00:20:00Z",
+ "artifact": {
+  "name": "smartssh-0.0.0-dev-portable-x64.exe",
+  "sha256": "91DF1A8DB6A35D8403BF5C69C2E28B5DBC119D5187E5FEA976885812707943CF",
+  "builtFrom": "5afedd6",
+  "ci": "ci-status/61.json"
+ },
+ "claim": "This build does not produce a UI-metrics file on VM 210, so ci-status/windows-metrics-armed-<sha8>.json cannot be produced from it. No metrics file was written by hand and no unarmed document is substituted.",
+ "runs": [
+  {
+   "id": "armed-run-1",
+   "startedLocal": "2026-11-29T07:40Z",
+   "mode": "SMARTSSH_MEASURE=1 via SMARTSSH_MEASURE_PATH, real relay v2, armed + proposal",
+   "metricsFileWritten": false,
+   "verdict": "BAR_NOT_MOUNTED (SMARTSSH_ALLOWED_TARGETS was not set; contract v59 refuses every proposal by default)"
+  },
+  {
+   "id": "armed-run-2",
+   "startedLocal": "2026-11-29T07:48Z",
+   "mode": "same, with SMARTSSH_ALLOWED_TARGETS=local",
+   "metricsFileWritten": false,
+   "verdict": "DISPATCH_OK"
+  },
+  {
+   "id": "armed-run-3",
+   "startedLocal": "2026-11-29T07:54Z",
+   "mode": "same + resources/extras/smartssh-buildinfo.json placed next to the exe (the layout the checklist and readBuildInfo look for)",
+   "metricsFileWritten": false,
+   "verdict": "DISPATCH_OK"
+  },
+  {
+   "id": "measure-only-probe-1",
+   "startedLocal": "2026-11-29T07:59Z",
+   "mode": "app only, no relay, no proposal, SMARTSSH_MEASURE=1, 120 s",
+   "metricsFileWritten": false,
+   "note": "override path and <exe dir>\\data\\metrics.json both absent"
+  },
+  {
+   "id": "measure-only-probe-2",
+   "startedLocal": "2026-11-29T08:02Z",
+   "mode": "app only, graceful CloseMainWindow from the harness (did not reach the session-1 window: MainWindowHandle 0 from session 0)",
+   "metricsFileWritten": false,
+   "note": "inconclusive harness path, not counted as evidence"
+  },
+  {
+   "id": "measure-only-probe-3",
+   "startedLocal": "2026-11-29T08:07Z",
+   "mode": "app only, close the app through its own renderer (CDP window.close()) so proposalService.stop()/flushMetrics() can run",
+   "metricsFileWritten": false,
+   "note": "cdp_ready at 48 s, window closed at 08:09:08, app gone, no file flushed"
+  }
+ ],
+ "rendererFacts": {
+  "source": "read-only CDP probe (probe-metrics.mjs) in the live renderer",
+  "hasProcess": true,
+  "execPath": "C:\\Windows\\TEMP\\<extract>\\Smart SSH.exe",
+  "resourcesPath": "C:\\Windows\\TEMP\\<extract>\\resources",
+  "env": {
+   "SMARTSSH_MEASURE": "1",
+   "SMARTSSH_MEASURE_PATH": "C:\\work\\ptarmed\\probe\\metrics.json",
+   "SMARTSSH_ALLOWED_TARGETS": null,
+   "SMARTSSH_RELAY_URL": null
+  },
+  "buildinfoReadableFromRenderer": true,
+  "buildinfoPath": "C:\\Windows\\TEMP\\<extract>\\resources\\extras\\smartssh-buildinfo.json",
+  "rendererCanWriteTheMetricsPath": true,
+  "inner": {
+   "w": 683,
+   "h": 512
+  },
+  "dpr": 1
+ },
+ "writeAttempts": {
+  "method": "fs.writeFileSync / writeFile / appendFileSync wrapped inside the live renderer for 12 s, logging any path containing \"metrics\"",
+  "writes": [],
+  "consoleErrors": [
+   "Error reading SSH config file: …\\.ssh\\config (ENOENT)"
+  ],
+  "interpretation": "proposalService.writeMetricsIfDue() never reached the filesystem: either captureMeasurements() produced no case (measurements.size === 0) or the switch read false at service construction. metricsError is a closure variable and is not logged, so the swallowed cause is not observable from outside the app."
+ },
+ "checklist": {
+  "command": "windows-checklist.ps1 -Exe <dev exe> -ExpectedSha 91DF1A8D… -MetricsPath C:\\work\\ptarmed\\out3\\metrics.json",
+  "exit": 0,
+  "pass": 4,
+  "fail": 0,
+  "skipped": 1,
+  "skippedLine": "UI metrics  no data\\metrics.json next to the exe - run it with SMARTSSH_MEASURE=1 (or pass -MetricsPath)",
+  "log": "ci-status/windows-checklist-armed-91df1a8d.log"
+ },
+ "existingArmedMetrics": {
+  "file": "ci-status/windows-metrics-armed-6ec8ef48.json",
+  "artifact": "smartssh-1.0.249-portable-x64.exe (ba9b029)",
+  "status": "unchanged, not produced by this run; still the only armed metrics evidence on record"
+ },
+ "whatWouldUnblock": "a build that writes metrics on VM 210 (the 1.0.249 layout worked: the exe directory carried resources/extras/smartssh-buildinfo.json), or the reason for the swallowed metricsError, which needs the implementer to surface metricsError() in the model or the log"
+}
