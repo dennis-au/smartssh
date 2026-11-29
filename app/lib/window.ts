@@ -7,7 +7,7 @@ import { enable as enableRemote } from '@electron/remote/main'
 import * as path from 'path'
 import macOSRelease from 'macos-release'
 import { compare as compareVersions } from 'compare-versions'
-import { measurementWindow } from '../../smartssh/app/measureWindow.mjs'
+import { measurementPlan, measurementWindow, sweepWindowCases } from '../../smartssh/app/measureWindow.mjs'
 
 import type { Application } from './app'
 import { parseArgs } from './cli'
@@ -30,6 +30,14 @@ const macOSVibrancyType: any = process.platform === 'darwin' ? compareVersions(m
 
 const activityIcon = nativeImage.createFromPath(`${app.getAppPath()}/assets/activity.png`)
 
+/**
+ * SMARTSSH_MEASURE=1: how long each measurement stop waits after the resize is confirmed (xterm
+ * relayout) and how long it stays there, so the renderer's 120ms capture tick records the real
+ * viewport for that geometry before the window moves on.
+ */
+const MEASURE_SETTLE_MS = 350
+const MEASURE_DWELL_MS = 900
+
 export class Window {
     ready: Promise<void>
     isMainWindow = false
@@ -45,6 +53,10 @@ export class Window {
     private touchBarControl: any
     private isFluentVibrancy = false
     private dockHidden = false
+    /** True while the SMARTSSH_MEASURE sweep is moving the window through the case geometries. */
+    private measureSweepActive = false
+    /** One sweep per window: the geometry evidence only has to be collected once. */
+    private measureSweepDone = false
 
     get visible$ (): Observable<boolean> { return this.visible }
     get closed$ (): Observable<void> { return this.closed }
@@ -194,6 +206,52 @@ export class Window {
     makeMain (): void {
         this.isMainWindow = true
         this.window?.webContents.send('host:became-main-window')
+    }
+
+    /**
+     * SMARTSSH_MEASURE=1: put the window at every case geometry in turn so the renderer can record
+     * a real viewport for each, then restore the size the window had before the sweep.
+     *
+     * What a case becomes is decided by evidence, not by this method: the renderer reports the
+     * viewport it actually sees, `buildMeasurement` marks the case `measured:true` only when that
+     * viewport is the case geometry (+/-2 CSS px), and a window that cannot be resized (or that the
+     * host clamps) leaves the case declared with a reason. Nothing here can fabricate a measurement.
+     */
+    private async runMeasurementSweep (): Promise<void> {
+        if (this.measureSweepActive || this.measureSweepDone) {
+            return
+        }
+        this.measureSweepActive = true
+        try {
+            const plan = measurementPlan(process.env)
+            if (plan && plan.note) {
+                console.warn('SmartSSH measurement: ' + plan.note)
+            }
+            if (!plan || !plan.cases || plan.cases.length === 0) {
+                return
+            }
+            const result = await sweepWindowCases({
+                window: this.window,
+                cases: plan.cases,
+                settleMs: MEASURE_SETTLE_MS,
+                dwellMs: MEASURE_DWELL_MS,
+            })
+            for (const stop of result.stops) {
+                if (stop.resized) {
+                    console.log(`SmartSSH measurement: ${stop.caseId} window is ${stop.actual.wCss}x${stop.actual.hCss}`)
+                } else {
+                    console.warn(`SmartSSH measurement: ${stop.caseId} keeps its declared geometry -- ${stop.note}`)
+                }
+            }
+            if (result.restored && result.restored.ok !== true) {
+                console.warn('SmartSSH measurement: ' + result.restored.note)
+            }
+        } catch (error) {
+            console.warn('SmartSSH measurement sweep failed', error)
+        } finally {
+            this.measureSweepActive = false
+            this.measureSweepDone = true
+        }
     }
 
     setVibrancy(enabled: boolean, type?: string, userRequested?: boolean): void {
@@ -394,7 +452,9 @@ export class Window {
         })
 
         this.window.on('resize', () => {
-            if (!this.window?.isMaximized()) {
+            // A measurement sweep moves the window through the case geometries on purpose; saving
+            // those interim sizes would reopen the app (and the next run) at a measurement size.
+            if (!this.window?.isMaximized() && !this.measureSweepActive) {
                 this.windowBounds = this.window?.getBounds()
             }
         })
@@ -485,6 +545,13 @@ export class Window {
                 icon: s.hasActivity ? activityIcon : undefined,
             }))
             this.touchBarControl.selectedIndex = selectedIndex
+        })
+
+        // SMARTSSH_MEASURE=1: the renderer asks for one sweep as soon as a terminal tab can read
+        // its viewport. The window is the measuring instrument, so it is moved through every case
+        // geometry here; the renderer records what it really sees at each size.
+        this.on('smartssh-measure-sweep', () => {
+            void this.runMeasurementSweep()
         })
 
         this.window.webContents.setWindowOpenHandler(() => {
