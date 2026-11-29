@@ -1,4 +1,5 @@
 // contract: v53
+// judge rules: 2
 // metrics.mjs — validate and judge the UI measurement file the app writes when SMARTSSH_MEASURE=1.
 // schema 1. Rules come from designer v27 + product-tester's review:
 //  - one flat object cannot describe three window sizes => cases[]
@@ -18,6 +19,38 @@ export const BAR_STATES = ['proposed', 'counting', 'settling', 'executing', 'exi
 export const TERMINAL_STATES = ['exited', 'rejected', 'aborted', 'expired']
 export const GATES = ['clean', 'prompt_dirty', 'settling', 'alt_screen', 'continuation']
 export const TRUST = ['off', 'watch', 'propose', 'readonly_auto']
+
+// Judge rule set 2 (t_944e551c) — design contract stays v53; only the judge's rule set moved.
+// (Bumping the design-contract marker to v54 would claim a design page that does not exist. The rule
+// set has its own version, JUDGE_RULES, and metrics-check prints it, so a transcript can be tied to
+// the rules that produced it.)
+// `armed` is a claim about the *token*: armed() in app/proposalService.mjs is true only when the
+// token is non-empty AND trusted. A document that says armed:true while reporting `token_empty` /
+// `token_untrusted` as its gate reason therefore contradicts itself — and rule set 1 accepted that
+// mutant with exit 0 / 0 fail, so "the gate reason is not a token state" was never actually proven
+// by the judge (the acceptance card had to read the numbers by hand to get that claim).
+//
+// 'clean' is deliberately NOT the only legal value: armed says the token is trusted, not that the
+// prompt is clean, and a real armed session sits on dirty / continuation / alt-screen / settling
+// gates too. The list below is exactly the reason vocabulary gate.mjs and settle.mjs can emit;
+// metrics.test.mjs re-derives it from both sources and fails both ways (a new reason in either file
+// must be classified here, and nothing here may be a reason the product cannot emit).
+export const TOKEN_GATE_REASONS = ['token_empty', 'token_untrusted']
+export const ARMED_GATE_REASONS = [
+  'clean',            // gate.mjs (clean prompt) / settle.mjs (settled)
+  'prompt_dirty',     // gate.mjs — prompt line does not end with the learned token
+  'selection',        // gate.mjs — a mouse selection is active
+  'scrolled',         // gate.mjs — viewport is not at the base line
+  'typed_input',      // gate.mjs — text after the cursor that is not a shell hint
+  'continuation',     // gate.mjs — PS2 / heredoc continuation
+  'alt_screen',       // gate.mjs — full-screen app
+  'awaiting_echo',    // settle.mjs — no echo after the feed
+  'no_prompt_line',   // settle.mjs — no prompt line after the feed
+  'output_active',    // settle.mjs — output still arriving
+]
+/** Bumped whenever judgeMetrics() gains a rule: the checklist transcript names the rule set it ran. */
+export const JUDGE_RULES = 2
+
 
 const isNum = v => typeof v === 'number' && Number.isFinite(v)
 const isNonNeg = v => isNum(v) && v >= 0
@@ -103,6 +136,23 @@ export function judgeMetrics (m, buildInfo) {
     add(`${id} armed flag is derived from the live trust level`,
       whereOk && tv.armed === trustActive && (tv.armed === true || isStr(c.gateReason)),
       `armed=${tv?.armed} trust=${c.trust} gateReason=${c.gateReason}`)
+
+    // Rule set 2: an armed case may not report the token state that makes arming impossible.
+    if (tv?.armed === true) {
+      const reason = tv.gateReason
+      const verdict = !isStr(reason) ? 'missing/empty'
+        : TOKEN_GATE_REASONS.includes(reason) ? 'armed=true cannot coexist with this token state'
+          : ARMED_GATE_REASONS.includes(reason) ? 'ok'
+            : 'not a reason gate.mjs/settle.mjs can emit'
+      add(`${id} armed case gateReason is a real gate reason, not a token state`,
+        verdict === 'ok',
+        `armed=true gateReason=${JSON.stringify(reason)} — ${verdict}`)
+      // The chip copy and the case copy are written from one value by the producer; two copies that
+      // disagree mean one of them was edited, and only the edited one would be caught above.
+      add(`${id} armed case records one gateReason, not two disagreeing copies`,
+        c.gateReason === reason,
+        `case gateReason=${JSON.stringify(c.gateReason)} trustVisible.gateReason=${JSON.stringify(reason)}`)
+    }
 
     // collapsed terminal state: height 0, still mounted, not display:none
     if (TERMINAL_STATES.includes(c.bar?.state)) {

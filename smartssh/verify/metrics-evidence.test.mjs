@@ -97,6 +97,39 @@ try {
   assertLine(inconsistent, derived, 'FAIL')
   console.log('PASS  trusted token arms the case; flipping the unarmed flag fails the judge')
 
+  // Rule set 2 (t_944e551c): armed=true is a claim about the TOKEN (armed() needs a non-empty,
+  // trusted token), so a document that reports `token_empty`/`token_untrusted` as the reason it is
+  // armed contradicts itself. Rule set 1 accepted exactly that mutant with exit 0 / 0 fail, which is
+  // why the acceptance card's "the gate reason is not token_empty" claim had to be read by hand.
+  const armedDoc = flush('tok')
+  for (const c of armedDoc.cases) {
+    assert.equal(c.trustVisible.armed, true)
+    // The producer writes one value to both copies; the judge now requires that and checks it.
+    assert.equal(c.trustVisible.gateReason, c.gateReason, `${c.case} records one gate reason`)
+    assert.ok(!['token_empty', 'token_untrusted'].includes(c.trustVisible.gateReason), `${c.case} is armed`)
+  }
+  const armedRun = runJudge(armedDoc, '--exe-sha', build.sha256)
+  assert.equal(armedRun.status, 0, armedRun.stdout + armedRun.stderr)
+  assert.match(armedRun.stdout, /^judge rules: 2$/m)
+
+  const armedReason = 'armed case gateReason is a real gate reason, not a token state'
+  const tokenState = structuredClone(armedDoc)
+  for (const c of tokenState.cases) c.trustVisible.gateReason = 'token_empty'
+  const mutant = runJudge(tokenState, '--exe-sha', build.sha256)
+  assert.equal(mutant.status, 2, `the mutant must be red\n${mutant.stdout}${mutant.stderr}`)
+  assert.equal(mutant.stdout.match(new RegExp(`^FAIL\\s+\\S+ ${armedReason}`, 'gm'))?.length, armedDoc.cases.length,
+    mutant.stdout)
+  console.log('PASS  armed document passes; rewriting its visible gate reason to token_empty exits 2')
+
+  // The chip copy is the one the human sees, but a document that edits only the case-level copy must
+  // not slip through either: one gate reason, two records.
+  const mirror = structuredClone(armedDoc)
+  for (const c of mirror.cases) c.gateReason = 'token_untrusted'
+  const mirrored = runJudge(mirror, '--exe-sha', build.sha256)
+  assert.equal(mirrored.status, 2, `case-level-only edit must be red\n${mirrored.stdout}`)
+  assert.match(mirrored.stdout, /^FAIL\s+\S+ armed case records one gateReason, not two disagreeing copies/m)
+  console.log('PASS  a case-level-only gate reason edit is red without touching the visible copy')
+
   const broken = structuredClone(doc)
   const live = broken.cases.find(c => c.case === liveId)
   delete live.measured

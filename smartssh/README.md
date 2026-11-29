@@ -85,7 +85,13 @@ SmartSSH 的 portable build 由 electron-builder 的 `portable` target 產生，
   非 portable 則用 `process.execPath`。無法確認身份就不寫檔。checklist 用 `--exe-sha` 傳入
   它對受測 exe 算出的雜湊，比對是否同一個檔。
 - `trustVisible.armed` 取自當時的 token 狀態。未 armed 的 run 記錄 `armed:false` 及非空的
-  `gateReason`，不會單因未 armed 而 FAIL；判檔會檢查旗標與 `trust` 是否一致。
+  `gateReason`，不會單因未 armed 而 FAIL；判檔會檢查旗標與 `trust` 是否一致。**armed 的 case
+  另外要證明 gate 原因唔係 token 狀態**：`armed:true` 只可能出現喺 token 非空而且 trusted 嘅時候，
+  所以 cases 記錄 `token_empty` / `token_untrusted` 係自相矛盾，判檔直接 FAIL；`clean` 唔係唯一
+  合法值（dirty / continuation / alt_screen / settling 一樣可以 armed），合法值集合由
+  `core/metrics.mjs` 的 `ARMED_GATE_REASONS` 定義，同 case 層的 `gateReason` 必須一致。
+  判官規則集版號（`JUDGE_RULES`）會印在判檔輸出的第一行 `judge rules: N`，所以舊 transcript
+  唔會被當成新規則下的證據。
 - 自行判檔：
 
   ```sh

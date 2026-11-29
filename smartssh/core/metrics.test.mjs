@@ -1,10 +1,10 @@
 import assert from 'node:assert'
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { parseMetrics, judgeMetrics, summarise, countLive, SCHEMA } from './metrics.mjs'
+import { parseMetrics, judgeMetrics, summarise, countLive, SCHEMA, ARMED_GATE_REASONS, TOKEN_GATE_REASONS } from './metrics.mjs'
 
 const r = []; const t = (n, f) => { try { f(); r.push(['PASS', n]) } catch (e) { r.push(['FAIL', n + ' :: ' + e.message]) } }
 const BOM = '\uFEFF'
@@ -28,7 +28,9 @@ const okCase = (id, over = {}) => ({
   trust: 'readonly_auto',
   autoRun: 'on',
   barMountedWhenNoProposal: false,
-  trustVisible: { where: 'tab', armed: true },
+  // Rule set 2: the producer writes ONE gate reason to both copies (proposalService decorate()),
+  // so an armed fixture has to carry it in trustVisible too or it models a state the app cannot emit.
+  trustVisible: { where: 'tab', armed: true, gateReason: 'clean' },
   ...over,
 })
 
@@ -48,7 +50,7 @@ const good = {
       { id: 'top', heightPx: 450, compact: false, barMinHeightPx: 92 },
       { id: 'bottom', heightPx: 300, compact: true, barMinHeightPx: 76 },
     ],
-    trustVisible: { where: 'statusbar', armed: true },
+    trustVisible: { where: 'statusbar', armed: true, gateReason: 'clean' },
   })],
 }
 const judge = (m, b) => judgeMetrics(typeof m === 'string' ? parseMetrics(m).metrics : m, b)
@@ -101,6 +103,67 @@ t('visible unarmed watch state passes only with a gate reason', () => {
   assert.deepStrictEqual(fails(doc, buildInfo), [])
   unarmed.gateReason = ''
   assert.ok(fails(doc, buildInfo).some(f => f.name.includes('armed flag is derived from the live trust level')))
+})
+
+// ---- rule set 2 (t_944e551c): armed=true is a claim about the token, so the gate reason must agree
+const ARMED_REASON = 'armed case gateReason is a real gate reason, not a token state'
+const ARMED_AGREES = 'armed case records one gateReason, not two disagreeing copies'
+const withReason = (reason) => {
+  const doc = JSON.parse(JSON.stringify(good))
+  for (const c of doc.cases) { c.trustVisible.gateReason = reason; c.gateReason = reason }
+  return doc
+}
+t('armed case reporting a token-state gate reason is red (the blind spot this rule closes)', () => {
+  // Before rule set 2 this exact document exited 0 with 0 fail: armed:true next to "the token is
+  // empty" is self-contradictory evidence, but only the unarmed branch ever looked at gateReason.
+  for (const reason of TOKEN_GATE_REASONS) {
+    const hits = fails(withReason(reason), buildInfo).filter(f => f.name.includes(ARMED_REASON))
+    assert.strictEqual(hits.length, good.cases.length, `${reason}: ${JSON.stringify(hits)}`)
+    assert.ok(hits.every(h => h.detail.includes('cannot coexist')), JSON.stringify(hits))
+  }
+})
+t("'clean' is NOT the only legal armed reason (armed says the token is trusted, not the prompt)", () => {
+  assert.ok(ARMED_GATE_REASONS.length > 1)
+  for (const reason of ARMED_GATE_REASONS) {
+    assert.deepStrictEqual(fails(withReason(reason), buildInfo), [], reason)
+  }
+})
+t('armed case with a missing, empty or invented gate reason is red', () => {
+  for (const reason of [undefined, null, '', 'bogus', 'token-empty']) {
+    const hits = fails(withReason(reason), buildInfo).filter(f => f.name.includes(ARMED_REASON))
+    assert.strictEqual(hits.length, good.cases.length, `${String(reason)}: ${JSON.stringify(hits)}`)
+    assert.ok(hits.every(h => !h.detail.includes('— ok')), JSON.stringify(hits))
+  }
+  const missing = JSON.parse(JSON.stringify(good))
+  for (const c of missing.cases) delete c.trustVisible.gateReason
+  assert.strictEqual(fails(missing, buildInfo).filter(f => f.name.includes(ARMED_REASON)).length, good.cases.length)
+})
+t('an edited case-level gate reason cannot hide behind a clean chip-level copy', () => {
+  const doc = JSON.parse(JSON.stringify(good))
+  doc.cases[0].gateReason = 'token_untrusted'
+  const hits = fails(doc, buildInfo).filter(f => f.name.includes(ARMED_AGREES))
+  assert.strictEqual(hits.length, 1, JSON.stringify(fails(doc, buildInfo)))
+  assert.match(hits[0].detail, /case gateReason="token_untrusted" trustVisible\.gateReason="clean"/)
+})
+t('the armed reason list is exactly the vocabulary gate.mjs and settle.mjs can emit', () => {
+  // Both directions: a reason added to the product must be classified here, and nothing in the
+  // judge's allowlist may be a reason the product cannot actually produce.
+  const emitted = new Set()
+  for (const file of ['gate.mjs', 'settle.mjs']) {
+    const source = readFileSync(new URL(`./${file}`, import.meta.url), 'utf8')
+    for (const m of source.matchAll(/\breason:\s*'([a-z_]+)'/g)) emitted.add(m[1])
+  }
+  assert.ok(emitted.size >= 10, `scanned too few reasons: ${[...emitted]}`)
+  for (const reason of emitted) {
+    assert.ok(ARMED_GATE_REASONS.includes(reason) || TOKEN_GATE_REASONS.includes(reason),
+      `gate.mjs/settle.mjs can emit '${reason}' but the judge has not classified it`)
+  }
+  for (const reason of ARMED_GATE_REASONS) {
+    assert.ok(emitted.has(reason), `'${reason}' is allowed for an armed case but no product module emits it`)
+  }
+  for (const reason of TOKEN_GATE_REASONS) {
+    assert.ok(emitted.has(reason), `'${reason}' must be a real gate.mjs reason, not a judge invention`)
+  }
 })
 t('geometry source must be stated using two complementary boolean fields', () => {
   for (const flags of [

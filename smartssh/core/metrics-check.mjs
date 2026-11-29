@@ -1,10 +1,11 @@
 // contract: v53
+// judge rules: 2
 // metrics-check.mjs — assertion side of the UI measurement file.
 //   node smartssh/core/metrics-check.mjs --metrics data/metrics.json [--buildinfo extras/smartssh-buildinfo.json] [--exe-sha <sha256> | --exe <path>]
 // exit 0 = no FAIL (skips allowed), 2 = at least one FAIL, 1 = unreadable or invalid input.
 import { readFileSync } from 'node:fs'
 import { computeExeSha } from '../app/exeSha.mjs'
-import { parseMetrics, judgeMetrics, summarise, countLive, SHA256_RE } from './metrics.mjs'
+import { parseMetrics, judgeMetrics, summarise, countLive, SHA256_RE, JUDGE_RULES } from './metrics.mjs'
 import { parseBuildInfo } from './buildinfo.mjs'
 
 const args = process.argv.slice(2)
@@ -42,6 +43,10 @@ if (buildinfoPath) {
 if (exeSha) buildInfo = { ...buildInfo, sha256: exeSha }
 
 const results = judgeMetrics(parsed.metrics, buildInfo)
+// The transcript names the rule set it ran under, so a log kept from an older judge cannot be read
+// as current evidence. Printed before the table: judgeFailure.ps1 uses the last non-count line as
+// its fallback reason, and that must stay the failure it is about.
+console.log(`judge rules: ${JUDGE_RULES}`)
 for (const r of results) console.log(`${r.status.padEnd(8)} ${r.name}  ${r.detail}`)
 // A failing run must name the rule that failed: "0 pass / 0 fail" plus a live count is what let a
 // zero-measurement file read as green for two releases.

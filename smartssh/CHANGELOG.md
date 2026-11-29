@@ -5,6 +5,29 @@
 
 ## [未發佈]
 
+### 判官收緊：armed=true 唔可以配 token_empty / token_untrusted（判官規則集 2）
+- 覆核 `t_5382f8b9` 時發現：`armed=true` + `trustVisible.gateReason='token_empty'` 嘅 metrics
+  檔仍然 exit 0、`56 pass / 0 fail / 1 skipped` —— `judgeMetrics()` 對 armed 嘅唯一檢查係
+  `tv.armed === (trust ∈ {propose, readonly_auto})`，gateReason 只喺 **unarmed** 分支查過係
+  唔係字串。即係驗收卡第 3 項「gate 原因唔係 token_empty/token_untrusted」，`windows-checklist.ps1`
+  個 `PASS UI metrics judged` 證明唔到，要人手讀數才成立。
+- **設計決定：`clean` 唔係 armed 嘅唯一合法值。** `armed` 講嘅係 token（`armed()` 要 token 非空
+  而且 trusted），唔係 prompt 乾淨；真 armed session 一樣會坐喺 dirty / continuation /
+  alt_screen / settling。所以新規則 = 白名單 `ARMED_GATE_REASONS`（`gate.mjs` + `settle.mjs`
+  全部 reason）+ 黑名單 `TOKEN_GATE_REASONS = ['token_empty', 'token_untrusted']`，並且雙向釘死：
+  產品新增一個 reason 而判官未分類 → 紅，白名單有產品唔會出嘅值 → 紅。
+- 每個 case 各加兩條判官規則：`armed case gateReason is a real gate reason, not a token state`、
+  `armed case records one gateReason, not two disagreeing copies`（開發者一份 gateReason 寫落
+  case 同 chip 兩個位，兩份唔一致即係有人改過，只查其中一份等於留一半盲點）。
+- 版號：設計契約仍然係 **v53**（冇 v54 設計頁，不冒充）；判官規則集另有 `JUDGE_RULES = 2`，
+  `metrics-check.mjs` 會印 `judge rules: 2`，所以舊 transcript 唔會被當成新規則之下嘅證據。
+  `SMARTSSH_MEASURE` 對外語義、`windows-checklist.ps1` 判定語義都冇改（清單照舊只睇 judge 的
+  exit code，新規則自動生效）。
+- 契約測試：`smartssh/core/metrics.test.mjs`（mutant 必須紅、`clean` 以外十個 reason 必須綠、
+  捏造／缺失／`token-empty` 變形必須紅、兩份唔一致必須紅、白名單對 `gate.mjs`/`settle.mjs`
+  雙向比對）、`smartssh/verify/metrics-evidence.test.mjs`（真 armed 文件 exit 0；同一份改
+  `trustVisible.gateReason=token_empty` → exit 2；只改 case 層 → exit 2）。
+
 ### dev build 終於有可讀嘅 build 身份（metrics 唔再靜靜唔寫）
 - 之前 `0.0.0-dev` 呢個 base 過唔到 consumer 嘅 `BASE_RE`（`^\d+\.\d+\.\d+$`），
   `parseBuildInfo()` 回 `null` → `readBuildInfo()` 回 `null` → `metricsDocument()` throw，

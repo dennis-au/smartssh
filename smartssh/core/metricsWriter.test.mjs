@@ -27,7 +27,9 @@ const narrow = {
   trust: 'readonly_auto',
   autoRun: 'on',
   barMountedWhenNoProposal: false,
-  trustVisible: { where: 'tab', armed: true },
+  // Rule set 2 (t_944e551c): an armed case records its gate reason in both copies (the producer
+  // writes one value to both), so the fixture models the armed document the app can actually emit.
+  trustVisible: { where: 'tab', armed: true, gateReason: 'clean' },
 }
 const cases = [
   narrow,
@@ -47,7 +49,7 @@ const cases = [
       { id: 'top', heightPx: 450, compact: false, barMinHeightPx: 92 },
       { id: 'bottom', heightPx: 300, compact: true, barMinHeightPx: 76 },
     ],
-    trustVisible: { where: 'statusbar', armed: true },
+    trustVisible: { where: 'statusbar', armed: true, gateReason: 'clean' },
   },
 ]
 
