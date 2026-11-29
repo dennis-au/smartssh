@@ -1,7 +1,7 @@
 // Registers main-process error logging - must be first so it catches import-time errors
 import { logMainError } from './errors'
 
-import { app, ipcMain, Menu, dialog } from 'electron'
+import { app, ipcMain, Menu, dialog, nativeTheme } from 'electron'
 
 // VC++ 2015-2022 x64 runtime preflight. Deliberately this early: the SSH engine is a native addon
 // (russh.win32-x64-msvc.node) and on an image without the runtime its dlopen fails with Windows
@@ -115,6 +115,15 @@ app.on('ready', async () => {
     if (process.platform === 'win32' || process.platform === 'darwin') {
         app.setAccessibilitySupportEnabled(true)
     }
+
+    // SmartSSH's own look is dark (the design tokens in app/src/smartssh-theme.scss are the product
+    // palette). Chromium maps `prefers-color-scheme` onto the OS/user setting, so on a light Windows
+    // profile the app used to come up light with no way to say otherwise. Dark is therefore the
+    // default, and only an explicit opt-in follows the OS — the light token block stays reachable
+    // (and readable) without giving up the product's own default.
+    const themeSource = String(process.env.SMARTSSH_THEME_SOURCE ?? 'dark').toLowerCase()
+    nativeTheme.themeSource = themeSource === 'system' || themeSource === 'light' ? themeSource : 'dark'
+    console.log('[smartssh] theme: ' + nativeTheme.themeSource + ' (dark=' + nativeTheme.shouldUseDarkColors + ')')
 
     // A missing VC++ runtime must end in one readable dialog, not a splash window that never
     // advances. presentMissingRuntime() only returns 'continue' after a re-probe found the runtime.

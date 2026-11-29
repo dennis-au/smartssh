@@ -40,6 +40,7 @@ const FILES = {
   terminalConfig: 'tabby-terminal/src/config.ts',
   xtermFrontend: 'tabby-terminal/src/frontends/xtermFrontend.ts',
   windowTs: 'app/lib/window.ts',
+  appIndex: 'app/lib/index.ts',
 }
 
 /** The Windows runner checks out CRLF; every assertion here is about tokens, not byte layout. */
@@ -275,6 +276,20 @@ export function assertBodyContrast (text) {
   assert.ok(accentOnBg >= 4.5, `--sms-accent on --sms-bg is ${accentOnBg.toFixed(2)}:1, below 4.5:1`)
 }
 
+/**
+ * Dark is the product default. Chromium maps `prefers-color-scheme` onto the OS/user setting, so on
+ * a light Windows profile the redesign would ship as the light variant and the operator would never
+ * see the palette this card specifies. The main process therefore pins `nativeTheme.themeSource`,
+ * and following the OS scheme stays an explicit opt-in rather than the default.
+ */
+export function assertDarkDefault (src) {
+  assert.match(src, /nativeTheme\.themeSource = /, 'app/lib/index.ts must set nativeTheme.themeSource')
+  assert.match(src, /SMARTSSH_THEME_SOURCE \?\? 'dark'/, 'the theme source must default to dark')
+  assert.match(src, /themeSource === 'system'/, 'system must stay an explicit opt-in')
+  assert.doesNotMatch(src, /themeSource = 'light';?\n/, 'light must not be forced')
+  assert.match(src, /\[smartssh\] theme: /, 'the effective theme must be logged for acceptance evidence')
+}
+
 /* ================================================================================ live checks */
 
 const tokens = read(FILES.tokens)
@@ -331,6 +346,10 @@ test('Mica is attempted on Windows 11 and a refusal cannot crash the window', ()
 
 test('body text meets 4.5:1 against the surfaces it sits on', () => {
   assert.doesNotThrow(() => assertBodyContrast(tokens))
+})
+
+test('dark is the product default and the light variant stays an opt-in', () => {
+  assert.doesNotThrow(() => assertDarkDefault(read(FILES.appIndex)))
 })
 
 /* ================================================================================ mutants */
@@ -407,4 +426,11 @@ test('mutant: an unguarded Mica call turns the chrome check red', () => {
   const mutant = guarded.replace('try {\n            win.setBackgroundMaterial', 'win.setBackgroundMaterial')
   assert.notEqual(mutant, guarded, 'the mutant must remove the try wrapper')
   assert.throws(() => assertMicaGuarded(mutant), /try block|catch/)
+})
+
+test('mutant: falling back to the OS scheme instead of dark turns the theme check red', () => {
+  const src = read(FILES.appIndex)
+  const mutant = src.replace("SMARTSSH_THEME_SOURCE ?? 'dark'", "SMARTSSH_THEME_SOURCE ?? 'system'")
+  assert.notEqual(mutant, src, 'the mutant must change the default')
+  assert.throws(() => assertDarkDefault(mutant), /default to dark/)
 })
