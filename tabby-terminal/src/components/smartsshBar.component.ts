@@ -17,6 +17,8 @@ import { barModel, elementPolicy } from '../../../smartssh/core/barModel.mjs'
     selector: 'smartssh-bar',
     template: `
     <section class="smartssh-bar"
+             role="region"
+             aria-label="SmartSSH proposal bar"
              [attr.data-state]="attrs['data-state']"
              [attr.data-risk]="attrs['data-risk']"
              [attr.data-gate]="attrs['data-gate']"
@@ -39,11 +41,11 @@ import { barModel, elementPolicy } from '../../../smartssh/core/barModel.mjs'
         <p class="why refusal" *ngIf="refusal" role="alert" [attr.data-refusal]="refusalReason">{{ refusal }}</p>
 
         <div class="acts">
-            <button *ngIf="has('approve')" class="btn primary" (click)="approve.emit()">批准 <kbd>Enter</kbd></button>
+            <button *ngIf="has('approve')" class="btn primary" aria-label="批准（Approve）" (click)="approve.emit()">批准 <kbd>Enter</kbd></button>
             <button *ngIf="has('confirm_code')" class="btn danger" (click)="approve.emit()">確認碼</button>
             <button *ngIf="has('run_now')" class="btn primary" (click)="runNow.emit()">即刻跑</button>
             <button *ngIf="has('cancel')" class="btn" (click)="cancel.emit()">停 <kbd>Esc</kbd></button>
-            <button *ngIf="has('reject')" class="btn" (click)="reject.emit()">唔好 <kbd>Esc</kbd></button>
+            <button *ngIf="has('reject')" class="btn" aria-label="拒絕（Reject）" (click)="reject.emit()">唔好 <kbd>Esc</kbd></button>
             <button *ngIf="has('ctrl_c')" class="btn warn" (click)="ctrlC.emit()">Ctrl+C 斷</button>
             <button *ngIf="has('reset_token')" class="btn danger" (click)="resetToken.emit()">重設 token <kbd>T</kbd></button>
             <button *ngIf="has('retry')" class="btn" (click)="retry.emit()">重試 <kbd>R</kbd></button>

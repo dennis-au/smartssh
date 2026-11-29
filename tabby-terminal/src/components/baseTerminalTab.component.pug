@@ -1,5 +1,5 @@
 .terminal-toolbar-spacer
-.content(#content, [style.opacity]='frontendIsReady ? 1 : 0')
+.content(#content, role='textbox', aria-label='終端機 Terminal', [style.opacity]='frontendIsReady ? 1 : 0')
 search-panel(
     *ngIf='showSearchPanel && frontend',
     [class.d-none]='!hasFocus',
