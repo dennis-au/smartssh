@@ -246,6 +246,7 @@ export function readBuildInfo (paths = buildInfoPaths(), deps = {}) {
  * @param {'off'|'watch'|'propose'|'readonly_auto'} [options.trust] live trust label read by metrics and the tab chip
  *        (default: 'propose' when armed, 'watch' otherwise). The chip displays this, never a literal.
  * @param {boolean} [options.metrics]        default: SMARTSSH_MEASURE === '1'
+ * @param {string} [options.armedWaived]     human waiver reason; default: SMARTSSH_ARMED_WAIVED_REASON
  * @param {string} [options.metricsPath]     default: resolveMetricsPath() -> <exe dir>/data/metrics.json
  * @param {object} [options.build]           {version, sha256, commit}; default: buildinfo on disk
  * @param {(caseId: string, ctx: object) => object} [options.measurement]  per-case reading
@@ -267,6 +268,8 @@ export function createProposalService (options = {}) {
     writeFileSync(path, text, 'utf8')
   })
   const metricsEnabled = options.metrics ?? isMeasureEnabled(process.env)
+  const waiverReason = options.armedWaived ?? process.env.SMARTSSH_ARMED_WAIVED_REASON
+  const waiver = typeof waiverReason === 'string' ? waiverReason.trim() : ''
   // Resolved lazily: an app run with metrics off never needs an exe path, and a host that has no
   // process.execPath (renderer without node) must not fail service construction over it.
   const metricsPath = () => options.metricsPath ?? resolveMetricsPath(process.env)
@@ -826,7 +829,8 @@ export function createProposalService (options = {}) {
         ...measurementOptions, ...reading, state: barState, armed: isArmed, gateReason: gate.reason,
       }))
     })
-    return JSON.parse(writeMetrics({ build, cases }))
+    // An explicit human reason is the only way all-unarmed metrics may pass; the judge prints it.
+    return JSON.parse(writeMetrics({ build, cases, ...(waiver ? { armedWaived: { reason: waiver } } : {}) }))
   }
 
   function writeMetricsFile () {

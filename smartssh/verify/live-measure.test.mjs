@@ -40,7 +40,12 @@ function offlineCase (id, reading = {}) {
 }
 
 function documentWith (liveId, measuredViewport) {
-  return writeMetrics({ build, cases: CASE_IDS.map(id => offlineCase(id, id === liveId ? { measuredViewport } : {})) })
+  // Contract v54: isolate the live-measurement rule by explicitly waiving armed coverage.
+  return writeMetrics({
+    build,
+    armedWaived: { reason: 'fixture: no relay token is pushed, so the armed path is out of scope for this document' },
+    cases: CASE_IDS.map(id => offlineCase(id, id === liveId ? { measuredViewport } : {})),
+  })
 }
 
 function runJudge (text) {
@@ -146,6 +151,13 @@ t('metrics-check passes a document with exactly one live case', () => {
   assert.equal(run.status, 0, run.stdout + run.stderr)
   assert.match(run.stdout, /live measurements: 1\/3/)
   assert.doesNotMatch(run.stdout, /no live measurement/)
+})
+
+t('one live case cannot replace armed coverage or its waiver', () => {
+  const { build, cases } = JSON.parse(documentWith(splitId, splitViewport))
+  const run = runJudge(writeMetrics({ build, cases }))
+  assert.equal(run.status, 2, run.stdout + run.stderr)
+  assert.match(run.stdout, /^armed coverage: 0\/3.*no armed case/m)
 })
 
 t('zero live cases fail the judge even when every declared case is valid', () => {

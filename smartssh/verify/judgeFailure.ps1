@@ -24,3 +24,12 @@ function Get-JudgeFailureLines {
     if ($fallback) { return $fallback }
     return 'judge produced no output'
 }
+
+function Get-ArmedCoverageLine {
+    param([string[]] $Lines = @())
+    foreach ($raw in $Lines) {
+        $line = ([string]$raw).Trim()
+        if ($line -match '^armed coverage: \d+/\d+ cases armed \(') { return $line }
+    }
+    return $null
+}

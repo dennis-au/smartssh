@@ -531,6 +531,49 @@ test('U. SMARTSSH_MEASURE=1 (app default wiring) writes data/metrics.json for th
   assert.ok(results.some(r => r.name.includes('900-high-split')))
 })
 
+// Contract v54: a waiver comes from a human-supplied option or environment reason.
+function unarmedDocument (options, envReason) {
+  const key = 'SMARTSSH_ARMED_WAIVED_REASON'
+  const original = process.env[key]
+  try {
+    if (envReason === undefined) delete process.env[key]
+    else process.env[key] = envReason
+    const { service } = makeService(head(), {
+      token: { token: '', tokenTrusted: false },
+      service: {
+        metrics: true,
+        metricsPath: 'memory-only',
+        build: { commit: 'local', sha256: 'a'.repeat(64) },
+        writeFile: () => {},
+        ...options,
+      },
+    })
+    const { doc } = service.flushMetrics()
+    service.stop()
+    assert.ok(doc.cases.every(c => c.trustVisible.armed === false))
+    return doc
+  } finally {
+    if (original === undefined) delete process.env[key]
+    else process.env[key] = original
+  }
+}
+
+test('the armedWaived option is trimmed, written, and takes precedence over the environment', () => {
+  const doc = unarmedDocument({ armedWaived: '  option: relay not part of this run  ' }, 'environment reason')
+  assert.deepEqual(doc.armedWaived, { reason: 'option: relay not part of this run' })
+})
+
+test('SMARTSSH_ARMED_WAIVED_REASON is used when the option is absent', () => {
+  const doc = unarmedDocument({}, '  environment: no relay token in this run  ')
+  assert.deepEqual(doc.armedWaived, { reason: 'environment: no relay token in this run' })
+})
+
+test('a blank or absent waiver reason produces no armedWaived key', () => {
+  for (const doc of [unarmedDocument({ armedWaived: ' \t ' }, 'environment reason'), unarmedDocument({}, ' \t '), unarmedDocument({})]) {
+    assert.ok(!Object.hasOwn(doc, 'armedWaived'))
+  }
+})
+
 test('V. measurement helpers require explicit armed and live geometry provenance', () => {
   assert.throws(() => buildMeasurement('1280x999'), /unknown case id/)
   // Arming is no longer assumed and an unarmed case must explain why.

@@ -1,5 +1,6 @@
 // contract: v53
 import { CASE_IDS, SCHEMA, SHA256_RE } from './metrics.mjs'
+import { armedWaiverReason } from './armedCoverage.mjs'
 
 export function measurementToCase (m) {
   const id = m?.case
@@ -59,7 +60,7 @@ export function measurementToCase (m) {
   }
 }
 
-export function writeMetrics ({ build, cases }) {
+export function writeMetrics ({ build, cases, armedWaived }) {
   if (!build || typeof build !== 'object' || Array.isArray(build) || typeof build.commit !== 'string' || !build.commit) {
     throw new Error('build.commit missing')
   }
@@ -80,6 +81,11 @@ export function writeMetrics ({ build, cases }) {
   const missing = CASE_IDS.filter(id => !cases.some(c => c && c.case === id))
   if (missing.length) throw new Error(`missing required cases: ${missing.join(', ')}`)
 
+  if (armedWaived !== undefined && !armedWaiverReason({ armedWaived })) {
+    throw new Error('armedWaived.reason must be a non-empty string: an unexplained waiver is not a waiver')
+  }
+  const waiver = armedWaived === undefined ? {} : { armedWaived: { reason: armedWaived.reason.trim() } }
+
   // Escape any literal U+FEFF in string values without changing their decoded content.
-  return JSON.stringify({ schema: SCHEMA, build, cases: normalized }).replace(/\uFEFF/g, '\\uFEFF')
+  return JSON.stringify({ schema: SCHEMA, build, ...waiver, cases: normalized }).replace(/\uFEFF/g, '\\uFEFF')
 }
