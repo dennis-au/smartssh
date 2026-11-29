@@ -118,6 +118,12 @@ test('main process forces the accessibility tree on, before the first window exi
   assert.ok(firstWindow >= 0, 'the first window creation line is missing')
   assert.ok(call < firstWindow,
     'setAccessibilitySupportEnabled must run before the first window is created, not after')
+
+  // Electron's typings mark the API `@platform darwin,win32`; an unguarded call risks a startup
+  // TypeError on Linux builds. Pin the platform guard so it cannot be "cleaned up" away.
+  const guard = mainEntry.slice(Math.max(0, call - 300), call)
+  assert.match(guard, /process\.platform\s*===\s*['"](win32|darwin)['"]/,
+    'the call must stay behind a process.platform win32/darwin guard (Linux has no such API)')
 })
 
 test('the renderer does not try to toggle accessibility itself', () => {

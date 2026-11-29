@@ -104,12 +104,17 @@ if (!app.requestSingleInstanceLock()) {
 
 app.on('ready', async () => {
     // Windows UIA / accessibility tooling (winapp, uitree, pywinauto, winauto-mcp) only sees an
-    // Electron renderer's accessibility tree when it is forced on. Chromium normally enables it
-    // lazily when a screen reader announces itself; automated clients never do, so the window
+    // Electron renderer's accessibility tree when it is forced on: Chromium normally enables it
+    // lazily when a screen reader announces itself, which automated clients never do, so the window
     // otherwise exposes a shell with no terminal, proposal bar or approve/reject buttons.
-    // This must run in the main process (the renderer cannot toggle it) and before the first
-    // window exists. It is a no-op on macOS, where the platform decides on its own.
-    app.setAccessibilitySupportEnabled(true)
+    // The main process owns this toggle (a renderer cannot), and Electron requires it after the
+    // `ready` event — hence this position, before the first window exists. Electron's typings mark
+    // the API `@platform darwin,win32`; on Linux it is absent/ inert without the
+    // `--force-renderer-accessibility` switch, so it stays behind this guard rather than risking a
+    // startup TypeError on Linux dev builds. Windows is the product target.
+    if (process.platform === 'win32' || process.platform === 'darwin') {
+        app.setAccessibilitySupportEnabled(true)
+    }
 
     // A missing VC++ runtime must end in one readable dialog, not a splash window that never
     // advances. presentMissingRuntime() only returns 'continue' after a re-probe found the runtime.
