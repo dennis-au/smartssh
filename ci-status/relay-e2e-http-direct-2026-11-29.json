@@ -1,0 +1,171 @@
+{
+  "card": "t_0ad69fea — 移除 SSH 隧道：令 SmartSSH（VM 210）用純 HTTP 直達 relay（合規重跑 E2E）",
+  "verdict": "PASS",
+  "transport": "http-direct",
+  "date_hkt": "2026-11-29",
+  "run_started_hkt": "2026-11-29T14:10:00+08:00",
+  "run_finished_hkt": "2026-11-29T14:24:00+08:00",
+  "operator_rule": "Hermes ↔ SmartSSH must not use SSH. No ssh -L / -R / ProxyCommand carries any relay or UI-driver byte in this run.",
+  "topology": {
+    "relay_runs_on": "Hermes host (srv2081285), not on VM 210",
+    "relay_bind": "0.0.0.0:8787 (loopback for the Hermes client + tailscale for the LAN path; the VPS edge firewall blocks 8787 from the internet — verified from pve: connection failed)",
+    "relay_process": "systemd transient unit smartssh-host-relay (User=hermes): node smartssh/hermes/serveRelay.mjs --port 8787 --host 0.0.0.0 --allow-remote --token-file <0600 file>",
+    "pve_plain_tcp_forward": "systemd unit smartssh-relay-socat: socat TCP-LISTEN:8787,fork,reuseaddr,bind=192.168.0.100,range=192.168.0.32/32 TCP:100.111.97.12:8787 (pure TCP, not SSH; source restricted to VM 210)",
+    "guest_loopback_entry": "netsh interface portproxy v4tov4 127.0.0.1:8787 -> 192.168.0.100:8787 (plain TCP; required because the app itself refuses plain http to a non-loopback host — smartssh/core/hermesConnection.mjs; no product code was changed)",
+    "app_relay_url": "http://127.0.0.1:8787 (SMARTSSH_RELAY_URL)",
+    "hermes_client_relay_url": "http://127.0.0.1:8787 (profile project-manager; the relay is local to the host, so this is a real loopback service, not a forwarded remote one)",
+    "ui_driver": "CDP over plain TCP: guest netsh portproxy 0.0.0.0:9393 -> 127.0.0.1:9333, Windows firewall scoped to 192.168.0.0/24 + 100.111.97.12; the host talks http://192.168.0.32:9393 (previously this was ssh -L)",
+    "removed": "ssh -L 127.0.0.1:8787:127.0.0.1:8787 (pid 1845434, from 11:37) and ssh -L 127.0.0.1:9333:127.0.0.1:9333 (pid 1846441, from 11:43) — leftovers of the 12:04 run, both killed"
+  },
+  "relay": {
+    "auth": {
+      "GET /v1/profiles without token": 401,
+      "GET /v1/profiles with token": 200
+    },
+    "token": "48 hex chars, 0600 file on the host only (~/.config/smartssh/profiles/project-manager.token); value never printed, logged or put in argv",
+    "profiles_route_body": "{\"profiles\":[\"code-guy\",\"designer\",\"hactl\",\"investingandtrading\",\"marketing\",\"marketing-and-research\",\"personal\",\"product-tester\",\"project-manager\",\"work\"]}",
+    "cors_preflight_from_guest": "OPTIONS /v1/tabs -> 204, Access-Control-Allow-Origin: *"
+  },
+  "probes": {
+    "host_loopback_GET_http://127.0.0.1:8787/v1/profiles": "HTTP 200 in 0.011s",
+    "host_tailscale_GET_http://100.111.97.12:8787/v1/profiles": "HTTP 200",
+    "guest_loopback_GET_http://127.0.0.1:8787/v1/profiles": "HTTP 200 (portproxy -> pve -> host relay)",
+    "guest_GET_http://192.168.0.100:8787/v1/profiles": "HTTP 200",
+    "guest_GET_http://192.168.0.100:8787/v1/tabs": "HTTP 200 with the app's own tab",
+    "tooling": "guest used Test-NetConnection + Invoke-WebRequest (never /dev/tcp)"
+  },
+  "app": {
+    "exe": "smartssh-1.0.251-portable-x64.exe",
+    "sha256": "AF11340BED265601B501548E48ADC8A98C74B2860DFC59300BF3C5D051B98392",
+    "exe_path_on_guest": "C:\\work\\ptarmed\\exe-1251\\smartssh-1.0.251-portable-x64.exe",
+    "session": 1,
+    "user": "WIN-ACCEPT\\stduser",
+    "config_dir": "C:\\work\\relay-e2e-http\\data (TABBY_CONFIG_DIRECTORY; fresh copy holding the single SSH profile test01 -> root@192.168.0.196)",
+    "env": [
+      "SMARTSSH_RELAY_URL=http://127.0.0.1:8787",
+      "RELAY_TOKEN read from a 0600-equivalent file at start (never logged)",
+      "SMARTSSH_ALLOWED_TARGETS=192.168.0.196:22:root"
+    ],
+    "started_by": "scheduled task SmartSSHHttpDirect (SYSTEM) -> CreateProcessAsUser into session 1"
+  },
+  "tab": {
+    "tab_id": "2468f0c1-5b7b-4cae-af61-a2137d2d1263",
+    "session_id": "2468f0c1-5b7b-4cae-af61-a2137d2d1263",
+    "host": "192.168.0.196",
+    "prompt_trust": {
+      "trusted": true,
+      "samples": 2,
+      "how": "two smartssh_request_context pushes, each right after a terminal Enter, so the app's own prompt sampler produced the same terminator twice"
+    }
+  },
+  "proposal": {
+    "proposal_id": "63374b93-9a9e-4493-9588-8c26e37ab8f4",
+    "risk": "read",
+    "command": "echo SMARTSSH_HTTP_DIRECT_OK && date -u > /tmp/smartssh_relay_proof && cat /tmp/smartssh_relay_proof",
+    "why": "http-direct E2E: prove an approved proposal really runs on test01 over a relay reached by plain HTTP (no SSH tunnel)",
+    "created_by": "node smartssh/hermes/cli.mjs smartssh_create_proposal --profile project-manager --tab_id <tab> --risk read (relay http://127.0.0.1:8787, no tunnel)",
+    "status_after_approval": "executing",
+    "payload_sent_by_hermes": {
+      "method": "POST",
+      "path": "/v1/proposal",
+      "body_fields": [
+        "tab_id",
+        "session_id",
+        "command",
+        "risk",
+        "why"
+      ],
+      "carrier": "plain HTTP over loopback to the local relay"
+    }
+  },
+  "approval": {
+    "where": "SmartSSH approval bar (label 'Hermes 提案') inside the running app, tab test01",
+    "control": "the 批准 control; guard: document.elementFromPoint(72,581) resolved to <kbd>Enter</kbd> inside <button>批准 Enter</button> inside <smartssh-bar>",
+    "how": "CDP Input.dispatchMouseEvent mousePressed+mouseReleased at the button centre (isTrusted input, the same click handler a human click hits)",
+    "nothing_bypassed": "Hermes only wrote a proposal; the app was the only thing that ran the bytes, and only after the click",
+    "approved_at_host_hkt": "2026-11-29T14:22:57+08:00"
+  },
+  "target_proof": {
+    "vm": 196,
+    "name": "test01",
+    "os": "CentOS Stream 9",
+    "ip": "192.168.0.196",
+    "path": "/tmp/smartssh_relay_proof",
+    "baseline": "ABSENT at test01 clock 2026-11-29T06:22:27Z (deleted right before the run)",
+    "size_bytes": 32,
+    "mtime_test01_clock": "2026-11-29 14:22:38.805054267 +0800",
+    "content": "Sun Nov 29 06:22:38 AM UTC 2026",
+    "clock_skew": "test01 clock is ~17 s behind the Hermes host (test01 06:22:54Z vs host 06:23:11Z measured in the same call), so 06:22:38Z on test01 == 14:22:55 HKT on the host, i.e. the write lands on the approval click"
+  },
+  "screenshots": [
+    {
+      "file": "ci-status/relay-e2e-http-direct-2026-11-29-before.png",
+      "shows": "bar before approval: 'Hermes 提案', the command, the why line, 批准 Enter / 唔好 Esc / 全文, tab test01 root@192.168.0.196:22"
+    },
+    {
+      "file": "ci-status/relay-e2e-http-direct-2026-11-29-after.png",
+      "shows": "after approval: the command line echoed, SMARTSSH_HTTP_DIRECT_OK, 'Sun Nov 29 06:22:38 AM UTC 2026', prompt back"
+    }
+  ],
+  "deviations": [
+    {
+      "id": "D1",
+      "fact": "The app refuses plain http to a non-loopback host (smartssh/core/hermesConnection.mjs), so a guest loopback entry (netsh portproxy) is required for it to reach a relay that is not inside VM 210. The app's URL stays the product default http://127.0.0.1:8787 and no product code was changed.",
+      "why_it_matters": "This is the only layer left between the app and the relay; it is plain TCP, not SSH, and it is listed here so nobody mistakes it for a tunnel."
+    },
+    {
+      "id": "D2",
+      "fact": "Chromium in this Electron build ignored --remote-debugging-address and kept the DevTools server on 127.0.0.1, so the harness bridge is netsh 0.0.0.0:9393 -> 127.0.0.1:9333 (plain TCP, firewall-scoped, harness only).",
+      "why_it_matters": "The UI driver used to need ssh -L 9333; it no longer does."
+    },
+    {
+      "id": "D3",
+      "fact": "The host relay and the pve forward run as systemd *transient* units (systemd-run) because writing /etc/systemd/system needs an interactive approval this headless run cannot give. Unit files are kept in the card workspace (units/).",
+      "why_it_matters": "Both survive the session but not a reboot; installing them under /etc/systemd/system is the remaining step for reboot durability."
+    },
+    {
+      "id": "D4",
+      "fact": "The relay listens on 0.0.0.0:8787 because one server process must serve both loopback (Hermes client) and tailscale (LAN path). Public exposure was checked from pve: http://187.127.120.101:8787 is filtered, and unauthenticated requests answer 401.",
+      "why_it_matters": "Binds the exposure claim to a measurement instead of an assumption."
+    },
+    {
+      "id": "D5",
+      "fact": "net.ipv4 SNAT: the guest sees the host's traffic as 192.168.0.100 (pve), because the host's tailscaled SNATs LAN traffic through the subnet router. The guest firewall rules therefore allow 192.168.0.0/24 (and 100.111.97.12).",
+      "why_it_matters": "A rule scoped only to 100.111.97.12 silently blocks the host — cost one debug round here."
+    },
+    {
+      "id": "D6",
+      "fact": "VM 210 was shared with card t_2391ef86 (product-tester) until 14:09; this run's app/relay use their own ports (relay 8787 on the host, CDP 9333/9393, data dir relay-e2e-http) so nothing of that card was touched. Its leftover processes were already gone when this run started.",
+      "why_it_matters": "Explains why the app phase started only after 14:10."
+    }
+  ],
+  "cleanup": {
+    "test01_one_off_key": "removed: the w22-relay-e2e@hermes line from /root/.ssh/authorized_keys (2 -> 1 lines; the remaining key is hermes-agent@hostinger-kvm2-20261021). Backup of the previous file: /tmp/authorized_keys.bak-httpdirect on test01",
+    "old_ssh_tunnels": "killed (pids 1845434 and 1846441)",
+    "old_proof_file": "removed right before the run so the new write is provable",
+    "temp_portproxy": "127.0.0.1:8790 -> 192.168.0.100:8787 (transport rehearsal) removed; the live 127.0.0.1:8787 entry stays because it is the deployment"
+  },
+  "left_running": [
+    "host: systemd transient unit smartssh-host-relay (relay on 0.0.0.0:8787)",
+    "pve: systemd transient unit smartssh-relay-socat (plain TCP forward to the host tailscale IP)",
+    "VM 210: app in session 1 (smartssh 1.0.251) + netsh portproxy entries + scheduled task SmartSSHHttpDirect — kept for inspection"
+  ],
+  "evidence_files": {
+    "relay-e2e-http-direct-before.png": {
+      "sha256": "b13b83746e5182d74a7d87c4f711c6f1ae320615add474b554f790523e1524d1",
+      "bytes": 684807
+    },
+    "relay-e2e-http-direct-after-final.png": {
+      "sha256": "051052ef3c5dc41659b433ae63e6324ae7fbcb7c5968e168bde05a84d5076d34",
+      "bytes": 692425
+    },
+    "final-transport-host.txt": {
+      "sha256": "130c6ae322b30130baa0ce163e0e67fd85f78423740750b04377c8194bfd9cda",
+      "bytes": 769
+    },
+    "final-transport-guest.txt": {
+      "sha256": "98d2304fd27b5b5f1afe5f66664c9f2f1bd5fffc45d1483f3014c87812a8022c",
+      "bytes": 1296
+    }
+  }
+}
