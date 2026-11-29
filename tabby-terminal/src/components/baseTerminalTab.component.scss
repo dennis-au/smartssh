@@ -10,7 +10,9 @@
         position: relative;
         display: block;
         overflow: hidden;
-        margin: calc(max(0px, 30px * var(--spaciness) - 15px));
+        // 8px breathing room around the terminal (design spec: 內距 8px). Fixed, not scaled by
+        // --spaciness: the terminal is the product surface and the inset is part of its frame.
+        margin: 8px;
         transition: opacity ease-out 0.25s;
         opacity: 0;
 

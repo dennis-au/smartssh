@@ -1,115 +1,224 @@
 // SmartSSH bar — third row of the pane, in normal flow.
 // Rules from designer v19: never sticky, never an overlay (an overlay hides the prompt you are
 // about to approve); animate height only (a transform breaks xterm's fit + scroll restore).
-// Colours come from Tabby's own theme variables so light/dark/third-party themes follow for free.
+//
+// Redesign (t_1660fd9e): one row — badge | command | actions — on a 56px panel with a 10px radius,
+// a 1px border and a shadow. Every colour is a token from app/src/smartssh-theme.scss; never a hex.
 
 :host {
     display: block;
     flex: 0 0 auto;
     min-height: 0;
-    --sms-gap: 8px;
-    --sms-pad: 12px;
-    --sms-bar-min: 92px;
-    --sms-bar-max: 148px;
-    --sms-radius: 8px;
 }
 
 .smartssh-bar {
-    display: flex;
-    flex-direction: column;
-    gap: var(--sms-gap);
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+        'lead cmd acts'
+        'detail detail detail';
+    align-items: center;
+    gap: 6px 14px;
     box-sizing: border-box;
-    margin: 0 calc(max(0px, 30px * var(--spaciness, 1) - 15px));
-    padding: var(--sms-pad);
-    min-height: var(--sms-bar-min);
-    max-height: var(--sms-bar-max);
+    margin: 0 8px 8px;
+    padding: 8px 10px;
+    min-height: var(--sms-bar-height);
+    max-height: 148px;
     overflow: hidden;
-    border-radius: var(--sms-radius);
-    background: var(--theme-bg-more-2);
-    color: var(--theme-fg);
-    border-inline-start: 3px solid var(--theme-accent);
-    transition: height 200ms ease-out;
+    border: 1px solid var(--sms-border);
+    border-radius: var(--sms-radius-bar);
+    background: var(--sms-panel);
+    color: var(--sms-fg);
+    box-shadow: var(--sms-shadow-bar);
+    transition: max-height 200ms ease-out;
+
+    // Risk is a property of the whole bar, not of a 3px stripe: a dangerous proposal gets a danger
+    // outline, an offline relay keeps the cause-coloured one.
+    &[data-risk='danger'] { border-color: var(--sms-danger); }
+    &[data-state='offline'][data-cause='token'] { border-color: var(--sms-danger); }
+    &[data-state='offline'][data-cause='network'] { border-color: var(--sms-warn); }
+    &[data-viewport='too_narrow'] { display: none; }
 }
 
-.smartssh-bar[data-risk='write'] { border-inline-start-color: var(--theme-accent); }
-.smartssh-bar[data-risk='danger'] { border-inline-start-color: var(--theme-red, #d9534f); }
-.smartssh-bar[data-state='offline'][data-cause='token'] { border-inline-start-color: var(--theme-red, #d9534f); }
-.smartssh-bar[data-state='offline'][data-cause='network'] { border-inline-start-color: var(--theme-yellow, #e0a800); }
-.smartssh-bar[data-viewport='too_narrow'] { display: none; }
-
-.bar-h {
+.bar-lead {
+    grid-area: lead;
     display: flex;
-    align-items: baseline;
-    gap: var(--sms-gap);
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+// 「Hermes 提案」— the accent badge that names whose proposal this is.
+.badge {
+    flex: none;
+    padding: 3px 9px;
+    border-radius: 10px;
+    background: var(--sms-accent);
+    color: white;
     font-size: 11px;
-    line-height: 1.4;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
 }
 
 .chip {
-    padding: 0 6px;
-    border-radius: 999px;
-    border: 1px solid var(--theme-fg-more-2);
+    flex: none;
+    padding: 1px 8px;
+    border-radius: 10px;
+    border: 1px solid var(--sms-border);
+    color: var(--sms-fg-dim);
     font-size: 11px;
+    line-height: 16px;
+    white-space: nowrap;
 }
 
-.keys { margin-inline-start: auto; opacity: .7; }
+// The terminal outcome: 「已執行 · HH:MM:SS」 in the success colour. It is a result, not a control.
+.done-chip {
+    border-color: var(--sms-success);
+    color: var(--sms-success);
+    font-weight: 600;
+}
 
+.tm {
+    flex: none;
+    color: var(--sms-fg-dim);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+}
+
+// The command itself: 14px monospace, wraps, at most three lines, then clips.
 .cmd {
+    grid-area: cmd;
     display: -webkit-box;
-    -webkit-line-clamp: 2;
+    -webkit-line-clamp: 3;
     -webkit-box-orient: vertical;
     overflow: hidden;
-    min-height: 44px;
+    min-width: 0;
+    min-height: 40px;
     padding: 6px 8px;
     text-align: start;
-    font-family: var(--theme-font-mono, monospace);
-    font-size: 12.5px;
+    font-family: var(--sms-font-mono);
+    font-size: 14px;
     line-height: 1.45;
     white-space: pre-wrap;
-    color: inherit;
+    overflow-wrap: anywhere;
+    color: var(--sms-fg);
     background: transparent;
-    border: 1px solid var(--theme-fg-more-2);
-    border-radius: 6px;
+    border: 1px solid transparent;
+    border-radius: var(--sms-radius-control);
     cursor: pointer;
+    transition: border-color 120ms ease-out;
+
+    &:hover { border-color: var(--sms-border); }
+    // A finished proposal keeps the command as a record, not as the thing you are deciding about.
+    &.dim { color: var(--sms-fg-dim); }
 }
 
-.cmd:focus-visible,
-.btn:focus-visible { outline: 2px solid var(--theme-accent); outline-offset: 2px; }
-
-.smartssh-bar[data-risk='danger'] .cmd {
-    display: block;
-    -webkit-line-clamp: unset;
-    max-height: 132px;
-    overflow: auto;
+.bar-acts {
+    grid-area: acts;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
 }
-
-.why { margin: 0; font-size: 11px; opacity: .8; }
-/* A refused 批准 click has to be readable, not just present: it is the only signal that the click
-   did nothing on purpose (unarmed / wrong tab). */
-.why.refusal { color: var(--theme-red, #d9534f); opacity: 1; }
-/* The terminal summary of a finished proposal ("已執行 · 09:49:30"). It replaces the controls, so it
-   must read as a result, not as a hint: full opacity and a state colour. */
-.done { margin: 0; font-size: 12px; font-weight: 600; opacity: 1; color: var(--theme-green, #4caf50); }
-
-.acts { display: flex; gap: var(--sms-gap); flex-wrap: wrap; }
 
 .btn {
     font-size: 12.5px;
-    padding: 4px 10px;
-    border-radius: 6px;
-    border: 1px solid var(--theme-fg-more-2);
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: var(--sms-radius-control);
+    border: 1px solid var(--sms-border);
     background: transparent;
-    color: inherit;
+    color: var(--sms-fg-dim);
     cursor: pointer;
+    white-space: nowrap;
+    transition: background 120ms ease-out, color 120ms ease-out, border-color 120ms ease-out;
+
+    &:hover {
+        background: var(--sms-bg);
+        border-color: var(--sms-fg-dim);
+        color: var(--sms-fg);
+    }
+
+    &:active { background: var(--sms-border); }
+
+    // Every control is reachable by keyboard, so every control shows where the focus is.
+    &:focus-visible {
+        outline: 2px solid var(--sms-accent);
+        outline-offset: 2px;
+    }
 }
 
-.btn.primary { border-color: var(--theme-accent); color: var(--theme-accent); }
-.btn.danger { border-color: var(--theme-red, #d9534f); color: var(--theme-red, #d9534f); }
-.btn.warn { border-color: var(--theme-yellow, #e0a800); }
-.btn.link { border: none; text-decoration: underline; }
+// 批准: solid accent, white text. Hover darkens to --sms-accent-hover.
+.btn.approve {
+    background: var(--sms-accent);
+    border-color: var(--sms-accent);
+    color: white;
 
-kbd { font-size: 10px; opacity: .75; margin-inline-start: 4px; }
+    &:hover {
+        background: var(--sms-accent-hover);
+        border-color: var(--sms-accent-hover);
+        color: white;
+    }
+
+    &:active { background: var(--sms-accent-hover); }
+}
+
+// 略過: transparent with a border, secondary text colour (the .btn default).
+.btn.skip {
+    background: transparent;
+}
+
+// 全文: a pure text ghost button.
+.btn.ghost {
+    border-color: transparent;
+    background: transparent;
+    color: var(--sms-fg-dim);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+
+    &:hover {
+        border-color: transparent;
+        background: transparent;
+        color: var(--sms-fg);
+    }
+
+    &:active { background: transparent; }
+}
+
+.btn.danger { border-color: var(--sms-danger); color: var(--sms-danger); }
+.btn.warn { border-color: var(--sms-warn); color: var(--sms-warn); }
+
+.cmd:focus-visible {
+    outline: 2px solid var(--sms-accent);
+    outline-offset: 1px;
+}
+
+.bar-detail {
+    grid-area: detail;
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    min-width: 0;
+    font-size: 11.5px;
+    color: var(--sms-fg-dim);
+}
+
+.why { margin: 0; }
+
+// A refused 批准 click has to be readable, not just present: it is the only signal that the click
+// did nothing on purpose (unarmed / wrong tab).
+.why.refusal { color: var(--sms-danger); }
+
+kbd {
+    font-family: var(--sms-font-mono);
+    font-size: 10px;
+    font-weight: 500;
+    opacity: 0.75;
+    margin-inline-start: 6px;
+}
 
 @media (prefers-reduced-motion: reduce) {
-    .smartssh-bar { transition: none; }
+    .smartssh-bar, .cmd, .btn { transition: none; }
 }

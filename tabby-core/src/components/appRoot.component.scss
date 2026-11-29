@@ -11,7 +11,8 @@
     animation: 0.5s ease-out fadeIn;
     transition: 0.25s background;
 
-    --tabs-height: calc(38px * var(--spaciness));
+    // 28px tab bar (design spec): the title bar above it is 32px, drawn by title-bar.
+    --tabs-height: var(--sms-tabbar-height, 28px);
     --side-tab-width: calc(200px * var(--spaciness));
 }
 
@@ -140,15 +141,10 @@ $tab-border-radius: 4px;
         }
 
         &.persistent {
-        //   min-width: 72px; // 2 x 36 px height, ie 2 squares
-        // Given WCO on Windows, the min-width of the window buttons is about 138px.
-            min-width: 138px;
+        // No native window-controls overlay: the 32px title bar carries our buttons, so the tab row
+        // must not reserve 138px of dead space for controls that are not there.
+            min-width: 8px;
         }
-    }
-
-    &>.window-controls-spacer {
-        min-width: 138px;
-        height: 100%;
     }
 
     & > .inset {

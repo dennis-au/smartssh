@@ -1,7 +1,122 @@
+// Settings → 「Hermes 連線」: three named groups (Relay 位址 / Profile / 憑證), each with one line of
+// explanation, a colour chip for the last verdict and a state line for the profile picker.
+// Colours come only from app/src/smartssh-theme.scss.
+
 :host {
     display: block;
 }
 
+.settings-group {
+    padding: 12px 0 4px;
+    margin-bottom: 8px;
+    border-top: 1px solid var(--sms-border);
+
+    &:first-of-type {
+        border-top: none;
+        padding-top: 0;
+    }
+}
+
+.group-title {
+    margin: 0 0 2px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: var(--sms-fg);
+}
+
+.group-desc {
+    margin: 0 0 6px;
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--sms-fg-dim);
+    white-space: normal;
+}
+
 .form-line .header .description {
     white-space: normal;
+}
+
+// Inputs follow the palette instead of the bootstrap default, which is a light box on a dark panel.
+input.form-control,
+select.form-control {
+    background: var(--sms-bg);
+    border: 1px solid var(--sms-border);
+    color: var(--sms-fg);
+
+    &::placeholder {
+        color: var(--sms-fg-dim);
+        opacity: 1;
+    }
+
+    &:focus {
+        background: var(--sms-bg);
+        border-color: var(--sms-accent);
+        box-shadow: 0 0 0 2px var(--sms-accent);
+        outline: none;
+    }
+}
+
+// Loading / empty / error for the profile picker: a spinner plus one readable sentence.
+.profile-state {
+    display: flex;
+    align-items: center;
+    min-height: 18px;
+}
+
+.spinner {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-right: 6px;
+    border: 2px solid var(--sms-border);
+    border-top-color: var(--sms-accent);
+    border-radius: 50%;
+    animation: smartssh-spin 0.8s linear infinite;
+}
+
+@keyframes smartssh-spin {
+    to { transform: rotate(360deg); }
+}
+
+.settings-status {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+}
+
+.chip {
+    display: inline-block;
+    flex: none;
+    padding: 2px 10px;
+    border-radius: 10px;
+    border: 1px solid var(--sms-border);
+    color: var(--sms-fg-dim);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 16px;
+
+    &.chip-success {
+        border-color: var(--sms-success);
+        color: var(--sms-success);
+    }
+
+    &.chip-danger {
+        border-color: var(--sms-danger);
+        color: var(--sms-danger);
+    }
+
+    &.chip-warn {
+        border-color: var(--sms-warn);
+        color: var(--sms-warn);
+    }
+}
+
+.status-message {
+    font-size: 12.5px;
+    color: var(--sms-fg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .spinner { animation: none; }
 }

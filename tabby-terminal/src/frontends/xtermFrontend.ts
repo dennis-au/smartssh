@@ -98,6 +98,7 @@ export class XTermFrontend extends Frontend {
     private element?: HTMLElement
     private configuredFontSize = 0
     private configuredLinePadding = 0
+    private configuredLineHeight = 0
     private zoom = 0
     private resizeHandler: () => void
     private configuredTheme: ITheme = {}
@@ -733,6 +734,7 @@ export class XTermFrontend extends Frontend {
         this.xterm.options.minimumContrastRatio = config.terminal.minimumContrastRatio
         this.configuredFontSize = config.terminal.fontSize
         this.configuredLinePadding = config.terminal.linePadding
+        this.configuredLineHeight = config.terminal.lineHeight ?? 0
         this.setFontSize()
 
         this.copyOnSelect = config.terminal.copyOnSelect
@@ -816,8 +818,12 @@ export class XTermFrontend extends Frontend {
     private setFontSize () {
         const scale = Math.pow(1.1, this.zoom)
         this.xterm.options.fontSize = this.configuredFontSize * scale
+        // An explicit `terminal.lineHeight` (design spec: 1.45) wins; linePadding remains the
+        // fallback for profiles that never set one.
         // eslint-disable-next-line @typescript-eslint/restrict-plus-operands
-        this.xterm.options.lineHeight = Math.max(1, (this.configuredFontSize + this.configuredLinePadding * 2) / this.configuredFontSize)
+        this.xterm.options.lineHeight = this.configuredLineHeight > 0
+            ? this.configuredLineHeight
+            : Math.max(1, (this.configuredFontSize + this.configuredLinePadding * 2) / this.configuredFontSize)
         this.resizeHandler()
     }
 

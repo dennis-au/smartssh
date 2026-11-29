@@ -280,14 +280,12 @@ export class AppRootComponent {
         this.hostWindow.toggleMaximize()
     }
 
+    /**
+     * SmartSSH draws its own 32px title bar on every platform except macOS (which keeps its traffic
+     * lights) — the window is frameless, so without this element there is nothing to drag and no
+     * minimise/maximise/close. `frame: native` is the one setting that keeps the OS chrome.
+     */
     protected isTitleBarNeeded (): boolean {
-        return (
-            this.config.store.appearance.frame === 'full'
-            ||
-                this.hostApp.platform !== Platform.macOS
-                && this.config.store.appearance.frame === 'thin'
-                && this.config.store.appearance.tabsLocation !== 'top'
-                && this.config.store.appearance.tabsLocation !== 'bottom'
-        )
+        return this.config.store.appearance.frame !== 'native'
     }
 }

@@ -1,4 +1,4 @@
-div
+div.smartssh-settings
     h3.mb-3 Hermes 連線
 
     //- Fail-closed is stated out loud: without a profile the app does not talk to the relay at all.
@@ -6,51 +6,75 @@ div
         strong Hermes 連線未啟用。
         span.ms-1 {{status.message || '尚未選擇 profile。'}}
 
-    .form-line
-        .header
-            .title Hermes profile
-            .description 從 relay 回報的已存在 profile 中選擇（不會為這個 app 建立新 profile）
-        .d-flex
-            select.form-control([(ngModel)]='profile')
-                option(value='') （未選擇 — Hermes 連線停用）
-                option(*ngFor='let name of profiles', [value]='name') {{name}}
-            button.btn.btn-secondary.ms-2.flex-shrink-0((click)='refreshProfiles()', [disabled]='busy') 重新載入清單
-        .text-muted.small.mt-1(*ngIf='profilesMessage') {{profilesMessage}}
+    //- Group 1 — where the relay is.
+    section.settings-group(aria-labelledby='hermes-group-relay')
+        h4.group-title#hermes-group-relay Relay 位址
+        p.group-desc 只走 HTTP：預設 loopback。ssh:// 與 ssh 隧道都不是傳輸方式，會被拒絕。
+        .form-line
+            .header
+                .title relay 端點
+            input.form-control(
+                type='text',
+                [(ngModel)]='relayUrl',
+                [placeholder]='DEFAULT_RELAY_URL',
+                spellcheck='false',
+                aria-label='Relay 位址（Relay URL）',
+            )
 
-    .form-line
-        .header
-            .title relay 端點
-            .description 只走 HTTP：預設 loopback。ssh:// 與 ssh 隧道都不是傳輸方式，會被拒絕。
-        input.form-control(
-            type='text',
-            [(ngModel)]='relayUrl',
-            [placeholder]='DEFAULT_RELAY_URL',
-            spellcheck='false',
+    //- Group 2 — which Hermes profile this app talks to, with its loading / empty / error states.
+    section.settings-group(aria-labelledby='hermes-group-profile')
+        h4.group-title#hermes-group-profile Profile
+        p.group-desc 從 relay 回報的已存在 profile 中選擇（不會為這個 app 建立新 profile）。
+        .form-line
+            .header
+                .title Hermes profile
+            .d-flex
+                select.form-control([(ngModel)]='profile', aria-label='Hermes profile')
+                    option(value='') （未選擇 — Hermes 連線停用）
+                    option(*ngFor='let name of profiles', [value]='name') {{name}}
+                button.btn.btn-secondary.ms-2.flex-shrink-0((click)='refreshProfiles()', [disabled]='busy', aria-label='重新載入 profile 清單（Reload profiles）') 重新載入清單
+        .profile-state.mt-1(
+            [attr.data-profile-state]='profileState',
+            role='status',
+            aria-live='polite',
         )
+            span.spinner(*ngIf='profileState === "loading"', aria-hidden='true')
+            span.text-muted.small(*ngIf='profileState === "loading"') 正在載入 profile 清單…
+            span.text-muted.small(*ngIf='profileState === "empty"') relay 沒有回報任何 profile。
+            span.text-danger.small(*ngIf='profileState === "error"') {{profilesMessage || '無法取得 profile 清單。'}}
+            span.text-muted.small(*ngIf='profileState === "ready" && profilesMessage') {{profilesMessage}}
 
-    .form-line
-        .header
-            .title relay token
-            .description 只存放在 0600 檔案，不會寫入設定檔、日誌或截圖；儲存後欄位不會再顯示。
-        input.form-control(
-            type='password',
-            [(ngModel)]='tokenInput',
-            [placeholder]='hasToken ? "已設定（留空＝保留現有 token）" : "貼上 relay token"',
-            autocomplete='off',
-            spellcheck='false',
-        )
+    //- Group 3 — the credential. Write-only: the field never renders a stored token.
+    section.settings-group(aria-labelledby='hermes-group-token')
+        h4.group-title#hermes-group-token 憑證
+        p.group-desc token 只存放在 0600 檔案，不會寫入設定檔、日誌或截圖；儲存後欄位永遠以點顯示。
+        .form-line
+            .header
+                .title relay token
+                .description 已設定（留空＝保留）
+            input.form-control(
+                type='password',
+                [(ngModel)]='tokenInput',
+                [placeholder]='hasToken ? "已設定（留空＝保留）" : "貼上 relay token"',
+                autocomplete='off',
+                spellcheck='false',
+                aria-label='Relay token（只寫，不會回讀）',
+            )
         .mt-2(*ngIf='hasToken')
-            button.btn.btn-outline-danger.btn-sm((click)='clearToken()') 清除已儲存的 token
+            button.btn.btn-outline-danger.btn-sm((click)='clearToken()', aria-label='清除已儲存的 token（Clear token）') 清除已儲存的 token
 
-    .form-line
+    .form-line.settings-actions
         .btn-group
-            button.btn.btn-primary((click)='save()', [disabled]='busy') 儲存
-            button.btn.btn-secondary((click)='test()', [disabled]='busy') 測試連線
+            button.btn.btn-primary((click)='save()', [disabled]='busy', aria-label='儲存 Hermes 連線（Save）') 儲存
+            button.btn.btn-secondary((click)='test()', [disabled]='busy', aria-label='測試連線（Test connection）') 測試連線
 
-    .alert.mt-3(
-        *ngIf='status.message',
-        [class.alert-success]="status.tone === 'success'",
-        [class.alert-warning]="status.tone === 'warning'",
-        [class.alert-danger]="status.tone === 'danger'",
-        [attr.data-hermes-status]='status.code',
-    ) {{status.message}}
+    //- The verdict: a colour chip for the tone plus one human sentence. The code stays on the chip
+    //- for the acceptance probe (data-hermes-status), the wording comes from the core module.
+    .settings-status.mt-3(*ngIf='status.message')
+        span.chip(
+            [class.chip-success]="status.tone === 'success'",
+            [class.chip-danger]="status.tone === 'danger'",
+            [class.chip-warn]="status.tone === 'warning'",
+            [attr.data-hermes-status]='status.code',
+        ) {{toneLabel}}
+        span.status-message {{status.message}}

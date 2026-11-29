@@ -1,7 +1,7 @@
 title-bar(
   *ngIf='ready && !hostWindow.isFullscreen && config.store.appearance.dock == "off" && isTitleBarNeeded()',
   (dblclick)='toggleMaximize()',
-  [hideControls]='hostApp.platform !== Platform.Linux && !hostWindow.isFullscreen',
+  [hideControls]='hostApp.platform == Platform.macOS || hostWindow.isFullscreen',
   [class.inset]='hostApp.platform == Platform.macOS && !hostWindow.isFullscreen'
 )
 
@@ -103,9 +103,6 @@ title-bar(
                 && hostApp.platform == Platform.Linux',
             )
 
-            div.window-controls-spacer(
-                *ngIf='config.store.appearance.frame == "thin" && (hostApp.platform == Platform.Windows) && (config.store.appearance.tabsLocation == "top")',
-            )
         .content
             start-page.content-tab.content-tab-active(*ngIf='ready && app.tabs.length == 0')
 

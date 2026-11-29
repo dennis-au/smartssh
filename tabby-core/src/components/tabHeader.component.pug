@@ -1,6 +1,12 @@
 .colorbar([style.background-color]='tab.color', *ngIf='tab.color != null')
 .progressbar([style.width]='progress + "%"', *ngIf='progress != null')
 .activity-indicator(*ngIf='tab.activity$|async')
+.conn-dot(
+    *ngIf='connection !== "unknown"',
+    [class.disconnected]='connection === "disconnected"',
+    role='img',
+    [attr.aria-label]='connection === "connected" ? "已連線" : "斷線"'
+)
 .current-tab-indicator
 
 .index(*ngIf='!config.store.terminal.hideTabIndex && hostApp.platform === Platform.macOS', cdkDragHandle) {{index + 1}}
@@ -25,8 +31,8 @@ profile-icon(
 ) {{tab.customTitle || tab.title}}
 
 .buttons
-    button(*ngIf='!config.store.terminal.hideTabOptionsButton',(click)='onContextMenu($event)') !{require('../icons/tab-options.svg')}
+    button(*ngIf='!config.store.terminal.hideTabOptionsButton',(click)='onContextMenu($event)', aria-label='分頁選項（Tab options）') !{require('../icons/tab-options.svg')}
 
-    button(*ngIf='!config.store.terminal.hideCloseButton && !tab.effectivelyPinned',(click)='app.closeTab(tab, true)') &times;
+    button(*ngIf='!config.store.terminal.hideCloseButton && !tab.effectivelyPinned',(click)='app.closeTab(tab, true)', aria-label='關閉分頁（Close tab）') &times;
 
 ng-content

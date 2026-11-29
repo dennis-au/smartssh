@@ -18,6 +18,9 @@ export class TerminalConfigProvider extends ConfigProvider {
         terminal: {
             frontend: 'xterm-webgl',
             fontSize: 14,
+            // Design spec: 14px at line-height 1.45. An explicit line height beats deriving it
+            // from linePadding arithmetic, so the number in the spec is the number rendered.
+            lineHeight: 1.45,
             fontWeight: 400,
             fontWeightBold: 700,
             fallbackFont: null,
@@ -123,7 +126,8 @@ export class TerminalConfigProvider extends ConfigProvider {
         },
         [Platform.Windows]: {
             terminal: {
-                font: 'Consolas',
+                // Design spec: Cascadia Mono, Consolas, monospace (getCSSFontFamily appends monospace).
+                font: 'Cascadia Mono, Consolas',
                 rightClick: 'clipboard',
                 pasteOnMiddleClick: false,
                 copyOnSelect: true,

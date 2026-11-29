@@ -1,7 +1,10 @@
+// Our own window controls. Each button is a 46x32 no-drag strip inside the draggable title bar, so
+// a click never starts a window move; close is the only one that turns red on hover.
 :host {
     display: flex;
     background: transparent;
     color: inherit;
+    -webkit-app-region: no-drag;
 }
 
 button {
@@ -10,21 +13,38 @@ button {
     box-shadow: none;
     border-radius: 0;
     background: transparent !important;
-    color: inherit !important;
+    color: var(--sms-fg-dim) !important;
     font-size: 8px;
-    width: 40px;
+    width: 46px;
+    height: 32px;
     padding: 0;
     line-height: 0;
     text-align: center;
+    display: flex;
     align-items: center;
     justify-content: center;
-    
+    -webkit-app-region: no-drag;
+
     &:not(:hover):not(:active) {
         background: transparent;
     }
 
+    &:hover {
+        background: var(--sms-border) !important;
+        color: var(--sms-fg) !important;
+    }
+
+    &:active {
+        background: var(--sms-panel) !important;
+    }
+
     &:focus {
         box-shadow: none;
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--sms-accent);
+        outline-offset: -2px;
     }
 
     svg {
@@ -35,4 +55,10 @@ button {
             fill: currentColor;
         }
     }
+}
+
+// Close: the one destructive control, so it is the one that turns red.
+button.btn-danger:hover {
+    background: var(--sms-danger) !important;
+    color: var(--sms-panel) !important;
 }

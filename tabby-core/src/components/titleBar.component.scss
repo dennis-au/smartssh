@@ -1,33 +1,63 @@
-$titlebar-height: 30px;
+$titlebar-height: 32px;
 
+// The window is frameless and this element IS the title bar: 32px, our icon and name on the left,
+// our own minimise/maximise/close on the right. Pixels, not rem — a 32px drag strip must stay 32px
+// at any UI scale, and Windows snaps a maximised window when the strip is dragged.
 :host {
     flex: 0 0 $titlebar-height;
+    height: $titlebar-height;
     display: flex;
-    background: var(--theme-bg-more-2);
-    color: var(--bs-body-color);
+    align-items: center;
+    background: var(--sms-panel);
+    color: var(--sms-fg);
+    border-bottom: 1px solid var(--sms-border);
+    -webkit-app-region: drag;
+
+    .window-icon {
+        flex: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 26px;
+        height: 100%;
+        margin-left: 10px;
+        color: var(--sms-accent);
+
+        svg { width: 14px; height: 14px; }
+        svg path { fill: currentColor; }
+    }
 
     .title {
         flex: auto;
-        padding-left: 15px;
+        padding-left: 8px;
         line-height: $titlebar-height;
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+        color: var(--sms-fg);
         -webkit-app-region: drag;
-        color: var(--bs-body-color);
+        user-select: none;
     }
 
     window-controls {
         background: transparent;
+        -webkit-app-region: no-drag;
     }
 
+    // macOS keeps its native traffic lights on the left; the inset layout leaves room for them and
+    // draws no controls of our own.
     &.inset {
-        flex-basis: 36px;
+        flex-basis: $titlebar-height;
+
+        .window-icon { display: none; }
 
         .title {
             padding-left: 80px;
-            line-height: 36px;
+            line-height: $titlebar-height;
         }
 
         window-controls {
             display: none;
         }
     }
- }
+}

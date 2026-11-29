@@ -1,3 +1,5 @@
+@import './smartssh-theme.scss';
+
 html {
     --spaciness: 1;
 }
@@ -8,6 +10,47 @@ body {
     background: transparent !important;
     -webkit-font-smoothing: antialiased;
 }
+
+// ---- SmartSSH palette ---------------------------------------------------------------------------
+// SmartSSH owns its look: the palette lives in smartssh-theme.scss and is mapped onto the variables
+// Tabby's own components read (--theme-*, --bs-*), so every surface follows one definition instead
+// of the active third-party theme. The theme service writes its variables on :root (inline styles),
+// and a body-level declaration wins over an inherited :root value for every descendant — that is
+// what makes this override work without !important or a specificity fight.
+body {
+    --theme-bg: var(--sms-bg);
+    --theme-bg-less: var(--sms-panel);
+    --theme-bg-less-2: var(--sms-bg);
+    --theme-bg-more: var(--sms-panel);
+    --theme-bg-more-2: var(--sms-panel);
+    --theme-fg: var(--sms-fg);
+    --theme-fg-less: var(--sms-fg);
+    --theme-fg-less-2: var(--sms-fg-dim);
+    --theme-fg-more: var(--sms-fg-dim);
+    --theme-fg-more-2: var(--sms-fg-dim);
+    --theme-accent: var(--sms-accent);
+    --theme-accent-hover: var(--sms-accent-hover);
+    --theme-red: var(--sms-danger);
+    --theme-green: var(--sms-success);
+    --theme-yellow: var(--sms-warn);
+    --bs-body-bg: var(--sms-bg);
+    --bs-body-color: var(--sms-fg);
+    --bs-primary: var(--sms-accent);
+    --bs-danger: var(--sms-danger);
+    --bs-success: var(--sms-success);
+    --bs-warning: var(--sms-warn);
+    --bs-border-color: var(--sms-border);
+    color: var(--sms-fg);
+}
+
+// Windows/macOS light mode: the light token block takes over, and the window keeps a solid floor so
+// a panel that is transparent by design never renders dark text on a dark blur.
+@media (prefers-color-scheme: light) {
+    body {
+        background: var(--sms-bg) !important;
+    }
+}
+
 
 .modal-dialog, .modal-backdrop, .no-drag {
     -webkit-app-region: no-drag;
@@ -86,7 +129,7 @@ input[type=range] {
         display: block;
         height: 12px;
         width: 12px;
-        background: #aaa;
+        background: var(--sms-fg-dim);
         border-radius: 6px;
         cursor: pointer;
         margin-top: -4px;
@@ -94,11 +137,11 @@ input[type=range] {
         transition: 0.25s background;
 
         &:hover {
-            background: #777;
+            background: var(--sms-fg);
         }
 
         &:active {
-            background: #666;
+            background: var(--sms-fg);
         }
     }
 
@@ -109,7 +152,7 @@ input[type=range] {
 
     @mixin track() {
         height: 4px;
-        background: #111;
+        background: var(--sms-border);
         margin: 3px 0 0;
         box-sizing: border-box;
     }

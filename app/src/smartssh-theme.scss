@@ -1,0 +1,48 @@
+/**
+ * SmartSSH design tokens — the one place a colour is spelled.
+ *
+ * Every SmartSSH surface (title bar, proposal bar, Settings, terminal chrome, tab bar) reads
+ * var(--sms-*); no component may hard-code a hex. smartssh/verify/ui-redesign.test.mjs asserts
+ * that: each colour below appears exactly once in this file, in lowercase, and a component that
+ * writes a raw hex turns the suite red.
+ *
+ * Dark is the product default. A light variant follows the OS so a Windows machine in light mode
+ * stays readable instead of showing dark panels with dark text.
+ */
+
+:root {
+    --sms-bg: #0f1115;
+    --sms-panel: #161a20;
+    --sms-border: #242a33;
+    --sms-fg: #e6e9ee;
+    --sms-fg-dim: #9aa4b2;
+    --sms-accent: #3b82f6;
+    --sms-accent-hover: #2563eb;
+    --sms-success: #22c55e;
+    --sms-warn: #f59e0b;
+    --sms-danger: #ef4444;
+
+    --sms-radius-bar: 10px;
+    --sms-radius-control: 8px;
+    --sms-titlebar-height: 32px;
+    --sms-bar-height: 56px;
+    --sms-tabbar-height: 28px;
+    --sms-font-mono: 'Cascadia Mono', Consolas, monospace;
+    --sms-shadow-bar: 0 6px 18px rgba(0, 0, 0, 0.38);
+}
+
+@media (prefers-color-scheme: light) {
+    :root {
+        --sms-bg: #f6f7f9;
+        --sms-panel: #ffffff;
+        --sms-border: #d5dae1;
+        --sms-fg: #14181e;
+        --sms-fg-dim: #5b6673;
+        --sms-accent: #2f6fe0;
+        --sms-accent-hover: #1d5bd6;
+        --sms-success: #16a34a;
+        --sms-warn: #d97706;
+        --sms-danger: #dc2626;
+        --sms-shadow-bar: 0 6px 18px rgba(15, 17, 21, 0.16);
+    }
+}

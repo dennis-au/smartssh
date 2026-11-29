@@ -24,6 +24,14 @@ export class TabHeaderComponent extends BaseComponent {
     @Input() tab: BaseTabComponent
     @Input() progress: number|null
     Platform = Platform
+    /**
+     * Live connection state for the tab's status dot: green while the session is open, red once it
+     * closed. `unknown` draws no dot, so a tab that never connected claims nothing.
+     */
+    connection: 'connected' | 'disconnected' | 'unknown' = 'unknown'
+
+    @HostBinding('attr.role') role = 'tab'
+    @HostBinding('attr.aria-selected') get ariaSelected (): string { return this.active ? 'true' : 'false' }
 
     constructor (
         public app: AppService,
@@ -53,6 +61,29 @@ export class TabHeaderComponent extends BaseComponent {
                 this.progress = progress
             })
         })
+
+        // The dot is a fact about the session, never about the tab's title: read the session the
+        // terminal tab publishes, flip red on closed$, and leave the dot absent until there is one.
+        const sessionSource: any = (this.tab as any)?.sessionChanged$
+        if (sessionSource?.subscribe) {
+            this.subscribeUntilDestroyed(sessionSource, (session: any) => this.applySession(session))
+        } else {
+            this.applySession((this.tab as any)?.session ?? null)
+        }
+    }
+
+    private applySession (session: any): void {
+        if (!session) {
+            return
+        }
+        this.zone.run(() => {
+            this.connection = session.open === false ? 'disconnected' : 'connected'
+        })
+        if (session.closed$?.subscribe) {
+            this.subscribeUntilDestroyed(session.closed$, () => {
+                this.zone.run(() => { this.connection = 'disconnected' })
+            })
+        }
     }
 
     async buildContextMenu (): Promise<MenuItemOptions[]> {

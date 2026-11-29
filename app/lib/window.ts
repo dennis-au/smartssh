@@ -115,12 +115,11 @@ export class Window {
         if (this.configStore.appearance?.frame === 'native') {
             bwOptions.frame = true
         } else {
+            // Frameless, with SmartSSH's own 32px title bar drawn by the renderer. The Windows
+            // titleBarOverlay is deliberately NOT set: the overlay draws native caption buttons, and
+            // the design puts our own minimise/maximise/close in the title bar — two sets of buttons
+            // in one strip is not a style choice, it is a bug.
             bwOptions.titleBarStyle = 'hidden'
-            if (process.platform === 'win32') {
-                bwOptions.titleBarOverlay = {
-                    color: '#00000000',
-                }
-            }
         }
 
         if (process.platform === 'darwin') {
@@ -136,6 +135,7 @@ export class Window {
         this.webContents = this.window.webContents
 
         this.window.webContents.once('did-finish-load', () => {
+            this.applyMica()
             if (process.platform === 'darwin') {
                 this.window!.setVibrancy(macOSVibrancyType)
             } else if (process.platform === 'win32' && this.configStore.appearance?.vibrancy) {
@@ -251,6 +251,37 @@ export class Window {
         } finally {
             this.measureSweepActive = false
             this.measureSweepDone = true
+        }
+    }
+
+    /**
+     * Windows 11 surface: Mica, the design's window material.
+     *
+     * `setBackgroundMaterial` exists only on win32 and throws where the compositor refuses (older
+     * builds, remote sessions, basic display adapters). An uncaught throw here kills the window
+     * before it is ever shown, so the call is guarded, the failure falls back to the solid token
+     * colour, and the outcome is logged — acceptance evidence then says `mica: unsupported` instead
+     * of a screenshot being read as proof of something the compositor never did.
+     */
+    private applyMica (): void {
+        if (process.platform !== 'win32') {
+            return
+        }
+        const win = this.window as (BrowserWindow & { setBackgroundMaterial?: (material: string) => void }) | undefined
+        if (!win?.setBackgroundMaterial) {
+            console.info('[smartssh] mica: unsupported (no setBackgroundMaterial)')
+            return
+        }
+        try {
+            win.setBackgroundMaterial('mica')
+            console.info('[smartssh] mica: applied')
+        } catch (error) {
+            console.info(`[smartssh] mica: unsupported (${String((error as Error)?.message ?? error)})`)
+            try {
+                win.setBackgroundColor('#0f1115')
+            } catch {
+                // The constructor already set a background colour; a second failure changes nothing.
+            }
         }
     }
 
@@ -514,12 +545,18 @@ export class Window {
         this.on('window-set-window-controls-color', (_, theme) => {
             if (process.platform === 'win32') {
                 const symbolColor: string = theme.foreground
-                this.window?.setTitleBarOverlay(
-                    {
-                        symbolColor: symbolColor,
-                        height: 32,
-                    },
-                )
+                try {
+                    // No overlay is configured (the title bar is ours), so this is a no-op on a
+                    // normal build; the guard is for Electron versions that throw instead of ignoring.
+                    this.window?.setTitleBarOverlay(
+                        {
+                            symbolColor: symbolColor,
+                            height: 32,
+                        },
+                    )
+                } catch {
+                    // Nothing to recolour: the renderer draws the controls.
+                }
             }
         })
 

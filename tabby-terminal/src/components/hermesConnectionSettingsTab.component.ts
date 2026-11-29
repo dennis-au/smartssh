@@ -42,6 +42,13 @@ export class HermesConnectionSettingsTabComponent implements OnInit {
     hasToken = false
     configured = false
     busy = false
+    /**
+     * The picker's own state, separate from the verdict: `loading` while the relay is being asked,
+     * `empty` when it answered with no profiles, `error` when the list could not be fetched, `ready`
+     * once there is something to choose. A blank <select> with no explanation is the defect this
+     * replaces — silence is indistinguishable from "not configured".
+     */
+    profileState: 'loading' | 'ready' | 'empty' | 'error' = 'empty'
     /** The last verdict: `{ code, message, tone }` — the message comes from statusMessage(). */
     status: { code: string, message: string, tone: string } = { code: '', message: '', tone: '' }
     profilesMessage = ''
@@ -59,6 +66,7 @@ export class HermesConnectionSettingsTabComponent implements OnInit {
         // Seed the option from the settings file alone: this never invents a profile name, and it does
         // not touch the network (opening Settings must not require a reachable relay).
         this.profiles = settings.profile ? [settings.profile] : []
+        this.profileState = this.profiles.length > 0 ? 'ready' : 'empty'
         this.relayUrl = settings.relayUrl || DEFAULT_RELAY_URL
         this.hasToken = settings.hasToken
         this.configured = settings.configured
@@ -82,10 +90,14 @@ export class HermesConnectionSettingsTabComponent implements OnInit {
 
     async refreshProfiles (): Promise<void> {
         this.busy = true
+        this.profileState = 'loading'
         try {
             const listed = await listProfiles({ relayUrl: this.relayUrl, token: this.currentToken() })
             this.profiles = listed.profiles
             this.profilesMessage = listed.message
+            this.profileState = listed.ok
+                ? (listed.profiles.length > 0 ? 'ready' : 'empty')
+                : 'error'
             if (!listed.ok) {
                 this.status = { code: listed.code, message: listed.message, tone: 'danger' }
             }
@@ -111,6 +123,11 @@ export class HermesConnectionSettingsTabComponent implements OnInit {
         } finally {
             this.busy = false
         }
+    }
+
+    /** The chip word for the last verdict — a tone is not self-describing to a screen reader. */
+    get toneLabel (): string {
+        return this.status.tone === 'success' ? '成功' : this.status.tone === 'danger' ? '失敗' : '提示'
     }
 
     save (): void {

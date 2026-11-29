@@ -57,7 +57,7 @@ export function assertRendererDoesNotToggleA11y (rendererEntry) {
 
 const SECTION = /<section\b[^>]*class="smartssh-bar"[^>]*>/
 const APPROVE_BUTTON = /<button\b[^>]*\(click\)="approve\.emit\(\)"[^>]*>\s*批准/
-const REJECT_BUTTON = /<button\b[^>]*\(click\)="reject\.emit\(\)"[^>]*>\s*唔好/
+const REJECT_BUTTON = /<button\b[^>]*\(click\)="reject\.emit\(\)"[^>]*>\s*略過/
 
 function ariaLabel (tag) {
   const m = /aria-label="([^"]*)"/.exec(tag)
@@ -85,7 +85,7 @@ export function assertApproveLabel (component) {
 
 export function assertRejectLabel (component) {
   const button = REJECT_BUTTON.exec(component)
-  assert.ok(button, 'the reject button ((click)="reject.emit()" …唔好) is missing')
+  assert.ok(button, 'the reject button ((click)="reject.emit()" …略過) is missing')
   const label = ariaLabel(button[0])
   assert.ok(label, 'the reject button must carry an aria-label')
   assert.match(label, /拒絕|Reject/i,
@@ -160,7 +160,7 @@ test('mutant: deleting the approve aria-label turns the approve check red', () =
 
 test('mutant: deleting the reject aria-label turns the reject check red', () => {
   assert.doesNotThrow(() => assertRejectLabel(barComponent))
-  const mutant = barComponent.replace(' aria-label="拒絕（Reject）"', '')
+  const mutant = barComponent.replace(' aria-label="略過（Skip · 拒絕）"', '')
   assert.notEqual(mutant, barComponent, 'the mutant removal must actually change the source')
   assert.throws(() => assertRejectLabel(mutant), /aria-label/,
     'a build without the reject aria-label must fail here')

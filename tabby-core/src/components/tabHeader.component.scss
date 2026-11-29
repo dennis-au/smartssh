@@ -1,4 +1,4 @@
-$tabs-height: 38px;
+$tabs-height: 28px; // design spec: tab bar is 28px
 
 :host {
     position: relative;
@@ -27,6 +27,26 @@ $tabs-height: 38px;
     &.vertical {
       flex: none;
       height: $tabs-height;
+    }
+
+    // The selected tab is marked by a 2px accent underline, not by a background wash: the tab row
+    // sits directly under the title bar and a filled block reads as part of the chrome.
+    &.active {
+        box-shadow: inset 0 -2px 0 0 var(--sms-accent);
+    }
+
+    // Live connection state: green while the session is open, red once it closed. No session (a
+    // non-terminal tab, or one that never connected) draws no dot rather than claiming a state.
+    .conn-dot {
+        flex: none;
+        align-self: center;
+        width: 6px;
+        height: 6px;
+        margin: 1px 6px 0 0;
+        border-radius: 50%;
+        background: var(--sms-success);
+
+        &.disconnected { background: var(--sms-danger); }
     }
 
     .index {
