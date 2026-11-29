@@ -53,6 +53,12 @@ export class HermesConnectionSettingsTabComponent implements OnInit {
     reload (): void {
         const settings = readHermesSettings({})
         this.profile = settings.profile
+        // The picker's option list comes from the relay, which is empty until refreshProfiles() runs.
+        // Restoring only the model leaves the <select> without an <option> for the saved name, so the
+        // browser reports selectedIndex -1 and the field renders blank while the connection works.
+        // Seed the option from the settings file alone: this never invents a profile name, and it does
+        // not touch the network (opening Settings must not require a reachable relay).
+        this.profiles = settings.profile ? [settings.profile] : []
         this.relayUrl = settings.relayUrl || DEFAULT_RELAY_URL
         this.hasToken = settings.hasToken
         this.configured = settings.configured
