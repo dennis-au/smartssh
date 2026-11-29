@@ -837,7 +837,7 @@ export function createProposalService (options = {}) {
     // A stop happens once per case per run: write straight away so the reason survives a crash,
     // instead of waiting for the 1s heartbeat or for teardown.
     try {
-      if (measurements.size > 0) writeMetricsFile()
+      if (metricsEnabled && measurements.size > 0) writeMetricsFile()
     } catch (error) {
       noteMetricsError(error, 'stop-write')
     }
