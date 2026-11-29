@@ -30,6 +30,11 @@ export const REFUSAL_REASONS = Object.freeze({
   STATE: 'state_refused',
   /** The bar was mounted but the service has no proposal to act on. */
   NO_PROPOSAL: 'no_proposal',
+  /**
+   * This exact proposal already ran. t_e08d1bf0: a re-delivered proposal could be approved twice,
+   * and the command really did execute twice on the target machine. One id, one dispatch.
+   */
+  ALREADY_DISPATCHED: 'already_dispatched',
 })
 
 const nonempty = value => typeof value === 'string' && value.trim().length > 0
@@ -53,6 +58,8 @@ export function refusalMessage (reason, detail = '') {
       return `bar 而家唔收批准，唔會執行${suffix}`
     case REFUSAL_REASONS.NO_PROPOSAL:
       return `冇待批嘅提案${suffix}`
+    case REFUSAL_REASONS.ALREADY_DISPATCHED:
+      return `呢個提案已經執行過，唔會再跑一次${suffix}`
     default:
       return `批准唔會執行${suffix}`
   }
@@ -95,11 +102,18 @@ export function targetAllowlist ({ proposalTarget, own } = {}) {
  * Order matters: an unarmed session is refused before the state is inspected, because "no token"
  * is the fact the user must see (the remedy is to re-arm, not to re-ask Hermes).
  *
- * @param {{armed?: boolean, state?: string|null, target?: object, own?: object}} [input]
+ * `dispatched` is checked before the state, and that order is the point (t_e08d1bf0): a proposal
+ * that already ran is usually in `exited`, where a state-first guard would answer "bar 而家唔收批准"
+ * — true, but useless. The operator needs to know the command already executed.
+ *
+ * @param {{armed?: boolean, state?: string|null, dispatched?: boolean, target?: object, own?: object}} [input]
  */
-export function approveGuard ({ armed, state, target, own } = {}) {
+export function approveGuard ({ armed, state, dispatched, target, own } = {}) {
   if (armed !== true) {
     return { ok: false, reason: REFUSAL_REASONS.UNARMED, message: refusalMessage(REFUSAL_REASONS.UNARMED) }
+  }
+  if (dispatched === true) {
+    return { ok: false, reason: REFUSAL_REASONS.ALREADY_DISPATCHED, message: refusalMessage(REFUSAL_REASONS.ALREADY_DISPATCHED) }
   }
   if (state === null || state === undefined) {
     return { ok: false, reason: REFUSAL_REASONS.NO_PROPOSAL, message: refusalMessage(REFUSAL_REASONS.NO_PROPOSAL) }
@@ -163,6 +177,23 @@ export function createProposalActions (options = {}) {
     }
   }
 
+  /**
+   * Has the proposal on the bar already been dispatched?
+   *
+   * The service owns that fact. It is asked **without an id** on purpose: only the service knows which
+   * proposal is actually mounted, so a stale relay id (the previous proposal's, still sitting in the
+   * host's context after 收) can never refuse a fresh bar. An unreadable answer is `false` here and
+   * the service refuses the move a second time when the click reaches it — this guard exists so the
+   * operator gets a sentence, not so it can be the only defence.
+   */
+  function alreadyDispatched () {
+    try {
+      if (typeof options.dispatched === 'function') return options.dispatched() === true
+      if (typeof service.wasDispatched === 'function') return service.wasDispatched() === true
+    } catch { /* an unreadable dispatch state must not turn into permission */ }
+    return false
+  }
+
   function recordClick (entry) {
     const row = actionRecord({ at: now(), ...identity(), state: str(service.state()),
       ...entry })
@@ -206,6 +237,7 @@ export function createProposalActions (options = {}) {
     const verdict = approveGuard({
       armed: service.armed() === true,
       state: service.state(),
+      dispatched: alreadyDispatched(),
       target: read(options.target),
       own: read(options.own),
     })
@@ -225,9 +257,18 @@ export function createProposalActions (options = {}) {
     try {
       next = service.approve()
     } catch (error) {
+      // The service refuses a second dispatch of the same proposal itself; map it to the reason the
+      // operator can act on instead of the generic "state refused" (t_e08d1bf0).
+      const message = str(error?.message) || 'transition refused'
+      if (message.startsWith(REFUSAL_REASONS.ALREADY_DISPATCHED)) {
+        return refuse('approve', {
+          reason: REFUSAL_REASONS.ALREADY_DISPATCHED,
+          message: refusalMessage(REFUSAL_REASONS.ALREADY_DISPATCHED),
+        })
+      }
       return refuse('approve', {
         reason: REFUSAL_REASONS.STATE,
-        message: refusalMessage(REFUSAL_REASONS.STATE, str(error?.message) || 'transition refused'),
+        message: refusalMessage(REFUSAL_REASONS.STATE, message),
       })
     }
     if (next === null || next === undefined) {
@@ -272,9 +313,74 @@ export function createProposalActions (options = {}) {
     return { ok: true, action: 'reject', outcome: row.outcome, state: next, record: row }
   }
 
+  /**
+   * The bar's own exit. `dismiss` (收) and `ask_again` (再問) move no bytes and write nothing to the
+   * relay: they only clear the bar.
+   *
+   * t_e08d1bf0: neither output had a listener in 1.0.251, so 收 was a dead button. The bar reached
+   * `exited` and stayed mounted for ever, its proposal text unchanged, and every later proposal was
+   * answered `{queued:false, reason:'busy'}` by a bar that could not be closed.
+   */
+  function simpleAction (action) {
+    if (service.state() === null || service.state() === undefined) {
+      return refuse(action, { reason: REFUSAL_REASONS.NO_PROPOSAL, message: refusalMessage(REFUSAL_REASONS.NO_PROPOSAL) })
+    }
+    let next
+    try {
+      next = action === 'dismiss' ? service.dismiss() : service.askAgain()
+    } catch (error) {
+      return refuse(action, {
+        reason: REFUSAL_REASONS.STATE,
+        message: refusalMessage(REFUSAL_REASONS.STATE, str(error?.message) || 'transition refused'),
+      })
+    }
+    const row = recordClick({ action, outcome: next === 'hidden' ? 'cleared' : str(next) })
+    return { ok: next === 'hidden', action, outcome: row.outcome, state: next, record: row }
+  }
+
+  function dismiss () { return simpleAction('dismiss') }
+
+  function askAgain () { return simpleAction('ask_again') }
+
+  /**
+   * Ctrl+C 斷: interrupt the running command and take the bar to `aborted`.
+   *
+   * The button's label is a promise about the shell, so it sends the interrupt byte (0x03) and then
+   * moves the bar. A bar that only changed its own state would claim to have broken a command that
+   * is still running.
+   */
+  function ctrlC () {
+    const state = service.state()
+    if (state === null || state === undefined) {
+      return refuse('ctrl_c', { reason: REFUSAL_REASONS.NO_PROPOSAL, message: refusalMessage(REFUSAL_REASONS.NO_PROPOSAL) })
+    }
+    if (typeof options.canFeed === 'function' && options.canFeed() !== true) {
+      return refuse('ctrl_c', { reason: REFUSAL_REASONS.SHELL, message: refusalMessage(REFUSAL_REASONS.SHELL) })
+    }
+    if (typeof options.feed === 'function') {
+      try { options.feed('\u0003') } catch (error) {
+        return refuse('ctrl_c', { reason: REFUSAL_REASONS.SHELL, message: refusalMessage(REFUSAL_REASONS.SHELL, str(error?.message)) })
+      }
+    }
+    let next
+    try {
+      next = service.ctrlC()
+    } catch (error) {
+      return refuse('ctrl_c', {
+        reason: REFUSAL_REASONS.STATE,
+        message: refusalMessage(REFUSAL_REASONS.STATE, str(error?.message) || 'transition refused'),
+      })
+    }
+    const row = recordClick({ action: 'ctrl_c', outcome: str(next) })
+    return { ok: true, action: 'ctrl_c', outcome: row.outcome, state: next, record: row }
+  }
+
   return {
     approve,
     reject,
+    dismiss,
+    askAgain,
+    ctrlC,
     log: () => log.slice(),
     last: () => log[log.length - 1] ?? null,
   }

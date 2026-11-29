@@ -6,6 +6,16 @@
 import { GATE } from './gate.mjs'
 
 export const STATES = ['proposed', 'counting', 'settling', 'executing', 'exited', 'rejected', 'aborted', 'expired', 'offline']
+/**
+ * t_e08d1bf0: the read-only outcome a finished proposal reports. `executed` means the command was
+ * accepted by the relay and fed to this tab's shell; `dismissed` means the proposal left without
+ * running. A bar that carries one of these is a summary, never a control surface — `barModel()`
+ * refuses a terminal outcome that still offers `approve`, so "已執行" and a pressable 批准 cannot
+ * coexist in one model.
+ */
+export const TERMINAL_OUTCOMES = ['executed', 'dismissed']
+/** The states a proposal can no longer be approved from. */
+export const FINISHED_STATES = ['exited', 'rejected', 'aborted', 'expired']
 export const RISKS = ['read', 'write', 'danger']
 export const CAUSES = ['token', 'network']
 export const REASONS = [
@@ -143,6 +153,17 @@ export function barModel (p) {
   const gateValue = ['clean', 'prompt_dirty', 'settling', 'alt_screen', 'continuation'].includes(gate) ? gate : 'prompt_dirty'
   const reasonValue = gateValue === 'clean' ? '' : (REASONS.includes(reason) ? reason : 'prompt_dirty')
 
+  // A terminal outcome is a summary of something that already happened. It may only exist on a
+  // finished state, and a model that claims one can never carry an approve control: the defect this
+  // pins (t_e08d1bf0) was a bar that still offered 批准 after its proposal had already run.
+  const terminal = TERMINAL_OUTCOMES.includes(String(p.terminal ?? '')) ? String(p.terminal) : ''
+  if (terminal && !FINISHED_STATES.includes(state)) {
+    throw new Error(`terminal outcome ${terminal} requires a finished state, got state=${state}`)
+  }
+  if (terminal && controls.includes('approve')) {
+    throw new Error(`terminal outcome ${terminal} must not offer approve`)
+  }
+
   let exit = ''
   if (state === 'exited') {
     if (p.exitCode === null || p.exitCode === undefined) exit = 'null'
@@ -160,9 +181,51 @@ export function barModel (p) {
       'data-viewport': p.viewport === 'too_narrow' ? 'too_narrow' : 'ok',
       'data-cause': cause,
       'data-exit-code': exit,
+      'data-terminal': terminal,
     },
     controls,
+    terminal,
+    // The machine-readable half of "this bar may not be approved again". Callers that only have the
+    // model (the component, the acceptance probe) read this instead of re-deriving it from controls.
+    canApprove: controls.includes('approve'),
   }
+}
+
+/** `HH:MM:SS` in the operator's own timezone, so 已執行 · 09:49:30 reads as a wall clock. */
+export function clockTime (at) {
+  const ms = Number(at)
+  if (!Number.isFinite(ms) || ms <= 0) return ''
+  const d = new Date(ms)
+  const pad = n => String(n).padStart(2, '0')
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
+}
+
+const STATUS_LABELS = {
+  executed: '已執行',
+  dismissed: '已略過',
+  rejected: '已拒絕',
+  aborted: '已中止',
+  expired: '已逾時',
+}
+
+/**
+ * The read-only sentence a finished bar shows, e.g. `已執行 · 09:49:30`.
+ *
+ * The service owns the copy (the template is not allowed to invent a status), and a finished state
+ * with no clock reading still says what happened — an empty label would leave the bar looking exactly
+ * like a live proposal, which is the confusion this task exists to remove.
+ * @param {{state: string, terminal?: string, at?: number}} p
+ */
+export function statusLine (p = {}) {
+  const state = String(p.state ?? '')
+  if (!FINISHED_STATES.includes(state)) return ''
+  const outcome = TERMINAL_OUTCOMES.includes(String(p.terminal ?? ''))
+    ? String(p.terminal)
+    : (state === 'exited' ? 'executed' : state)
+  const label = STATUS_LABELS[outcome] ?? STATUS_LABELS[state] ?? ''
+  if (!label) return ''
+  const time = clockTime(p.at)
+  return time ? `${label} · ${time}` : label
 }
 
 /** Lazy mount, never unmount: no proposal at all => no element; terminal => height 0, still present. */

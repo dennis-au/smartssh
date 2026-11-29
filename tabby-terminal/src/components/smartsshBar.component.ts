@@ -39,6 +39,13 @@ import { barModel, elementPolicy } from '../../../smartssh/core/barModel.mjs'
         <p class="why" *ngIf="why">{{ why }}</p>
         <!-- A refused click (unarmed, wrong tab) must say so: silence is what a dead button looks like. -->
         <p class="why refusal" *ngIf="refusal" role="alert" [attr.data-refusal]="refusalReason">{{ refusal }}</p>
+        <!--
+          A finished proposal is a read-only summary ("已執行 · 09:49:30"). The service owns the
+          sentence and the outcome; this element is what proves, in the DOM, that the bar left the
+          approvable state instead of leaving the operator to judge it from a screenshot
+          (t_e08d1bf0). No approve control exists in a finished state — barModel() lists none.
+        -->
+        <p class="done" *ngIf="statusLine" role="status" [attr.data-terminal]="terminalOutcome">{{ statusLine }}</p>
 
         <div class="acts">
             <button *ngIf="has('approve')" class="btn primary" aria-label="批准（Approve）" (click)="approve.emit()">批准 <kbd>Enter</kbd></button>
@@ -82,6 +89,11 @@ export class SmartSSHBarComponent implements OnChanges {
     /** Why the last 批准 click did not execute (the service owns the sentence, not the template). */
     get refusal (): string { return this.model?.refusalMessage ?? '' }
     get refusalReason (): string { return this.model?.refusal ?? '' }
+    /** The read-only outcome of a finished proposal, e.g. `已執行 · 09:49:30` ('' while live). */
+    get statusLine (): string { return this.model?.statusLine ?? '' }
+    get terminalOutcome (): string { return this.model?.terminal ?? '' }
+    /** Whether this model still offers 批准. False once the proposal has run (t_e08d1bf0). */
+    get canApprove (): boolean { return this.controls.includes('approve') }
 
     get riskLabel (): string {
         return { read: '讀取', write: '寫入', danger: '危險' }[this.model?.risk] ?? ''

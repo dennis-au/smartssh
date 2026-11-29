@@ -860,8 +860,14 @@ export class BaseTerminalTabComponent<P extends BaseTerminalProfile> extends Bas
         return token
     }
 
-    /** A proposal delivered by the relay: mount the bar through the app's own entry point. */
-    private onSmartSSHRelayProposal (item: any, from?: {tabId?: string, sessionId?: string}): void {
+    /**
+     * A proposal delivered by the relay: mount the bar through the app's own entry point.
+     *
+     * The answer is returned, not dropped: `{queued:false}` means this proposal was refused (it
+     * already ran, or another bar is up), and relayWork reports it instead of pretending the bar took
+     * it (t_e08d1bf0).
+     */
+    private onSmartSSHRelayProposal (item: any, from?: {tabId?: string, sessionId?: string}): any {
         // The relay told us which tab/session this proposal was pushed for. Keep it: a 批准 click is
         // only allowed to run a proposal addressed to this tab (barActions.targetAllowlist()).
         this.smartsshProposalTarget = {
@@ -873,7 +879,7 @@ export class BaseTerminalTabComponent<P extends BaseTerminalProfile> extends Bas
             tabId: this.smartsshRelayContext.tabId || this.smartsshRelayLocalId,
             sessionId: this.smartsshRelayContext.sessionId || this.smartsshRelayLocalId,
         })
-        this.proposeSmartSSHCommand(item.command, item.risk, item.why ?? '', item.confirm_expected)
+        return this.proposeSmartSSHCommand(item.command, item.risk, item.why ?? '', item.confirm_expected, item?.proposal_id)
     }
 
     /**
@@ -892,6 +898,27 @@ export class BaseTerminalTabComponent<P extends BaseTerminalProfile> extends Bas
     /** (reject) from the bar: proposalService.reject() -> relay POST /v1/proposal/<id>/reject. */
     rejectSmartSSH (): any {
         return this.smartsshProposalActions?.reject() ?? null
+    }
+
+    /**
+     * (dismiss) from the bar — 收.
+     *
+     * t_e08d1bf0: this output had no listener in 1.0.251, so the bar could reach `exited` and never
+     * be closed: the same proposal text stayed on screen and every later proposal was answered
+     * `{queued:false, reason:'busy'}`. Clearing the bar is what lets the next proposal in.
+     */
+    dismissSmartSSH (): any {
+        return this.smartsshProposalActions?.dismiss() ?? null
+    }
+
+    /** (askAgain) from the bar — 再問: same exit as 收, the bar only stops showing the proposal. */
+    askAgainSmartSSH (): any {
+        return this.smartsshProposalActions?.askAgain() ?? null
+    }
+
+    /** (ctrlC) from the bar — Ctrl+C 斷: interrupt the running command, then abort the bar. */
+    ctrlCSmartSSH (): any {
+        return this.smartsshProposalActions?.ctrlC() ?? null
     }
 
     /** One record per 批准/唔好 click, capped, for the acceptance checklist. Never carries a token. */
@@ -913,12 +940,16 @@ export class BaseTerminalTabComponent<P extends BaseTerminalProfile> extends Bas
         this.syncSmartSSHChip()
     }
 
-    /** Called by the SmartSSH relay with a command that is ready to be offered on the bar. */
-    proposeSmartSSHCommand (command: string, risk: 'read'|'write'|'danger' = 'write', why = '', confirmExpected?: string): any {
+    /**
+     * Called by the SmartSSH relay with a command that is ready to be offered on the bar.
+     * `proposalId` is the relay's own id: the service uses it to guarantee one dispatch per proposal
+     * (a re-delivery answers `already_dispatched` instead of mounting a second 批准).
+     */
+    proposeSmartSSHCommand (command: string, risk: 'read'|'write'|'danger' = 'write', why = '', confirmExpected?: string, proposalId?: string): any {
         if (!this.smartsshProposalService) {
             return { queued: false, reason: 'not-ready' }
         }
-        return this.smartsshProposalService.propose({ command, risk, why, confirm_expected: confirmExpected })
+        return this.smartsshProposalService.propose({ command, risk, why, confirm_expected: confirmExpected, proposalId })
     }
 
     /**

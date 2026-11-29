@@ -87,6 +87,9 @@
 /* A refused 批准 click has to be readable, not just present: it is the only signal that the click
    did nothing on purpose (unarmed / wrong tab). */
 .why.refusal { color: var(--theme-red, #d9534f); opacity: 1; }
+/* The terminal summary of a finished proposal ("已執行 · 09:49:30"). It replaces the controls, so it
+   must read as a result, not as a hint: full opacity and a state colour. */
+.done { margin: 0; font-size: 12px; font-weight: 600; opacity: 1; color: var(--theme-green, #4caf50); }
 
 .acts { display: flex; gap: var(--sms-gap); flex-wrap: wrap; }
 

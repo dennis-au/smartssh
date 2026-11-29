@@ -22,7 +22,7 @@ import { dirname, join } from 'node:path'
 
 import { isAtPrompt, GATE } from '../core/gate.mjs'
 import { createSettler } from '../core/settle.mjs'
-import { STATES, stateFor, transition, mayEnter, barModel, elementPolicy } from '../core/barModel.mjs'
+import { STATES, stateFor, transition, mayEnter, barModel, elementPolicy, statusLine as barStatusLine } from '../core/barModel.mjs'
 import { tailIsHintFromSnapshot } from '../core/tailhint.mjs'
 import { writeMetrics } from '../core/metricsWriter.mjs'
 import { CASE_IDS } from '../core/metrics.mjs'
@@ -279,6 +279,21 @@ export function createProposalService (options = {}) {
   // user cannot see is indistinguishable from a button that is not wired at all.
   let refusal = null
   let proposedAt = 0
+  // When the bar last entered its current state. A finished bar reports it as the wall clock of the
+  // event ("已執行 · 09:49:30"), so the operator can tell a summary from a live proposal.
+  let stateAt = 0
+  // The clock reading of the dispatch that ran this proposal, or 0 when it never ran (t_e08d1bf0).
+  let dispatchedAt = 0
+  /**
+   * Every relay proposal id whose command was dispatched, and the record of how the last one ended.
+   *
+   * The defect this closes: a proposal id that had already run could be delivered (or re-mounted)
+   * again and offered 批准 a second time. The bridge's own `dispatchedFor` guard stops the duplicate
+   * POST but not the duplicate bytes to the shell, so the command really did run twice on the target.
+   * One id, one dispatch — enforced here, at the only place a proposal can mount.
+   */
+  const dispatchedIds = new Set()
+  let lastTerminal = null
   let lastGate = { gate: GATE.DIRTY, reason: 'prompt_dirty' }
   // Whether the command the bar is showing was actually fed to the pty. `settling` is entered both
   // while waiting for the terminal to be free (a queued proposal, nothing fed) and after a dispatch
@@ -424,8 +439,28 @@ export function createProposalService (options = {}) {
 
   // ---------------------------------------------------------------- model emission
   const riskOf = () => proposal?.risk ?? pending?.risk ?? 'write'
+  /** The relay's own id for what the bar is showing; '' for a locally-proposed command. */
+  const proposalKey = () => (typeof proposal?.proposalId === 'string' ? proposal.proposalId : '')
+
+  /**
+   * Has the command on the bar already been dispatched?
+   *
+   * Two keys, because two different defects look the same: a relay proposal is identified across
+   * deliveries by its id, while a locally-proposed command that already ran is identified by this
+   * instance's own `dispatched` flag (it has no id to be re-delivered under).
+   * @param {string} [id]
+   */
+  function wasDispatched (id = proposalKey()) {
+    const key = typeof id === 'string' ? id.trim() : ''
+    if (key.length > 0) return dispatchedIds.has(key)
+    return dispatched === true
+  }
 
   function buildModel () {
+    // `exited` after a dispatch is 已執行; an exit that never ran anything is 已略過. Both are
+    // summaries: barModel() refuses a terminal outcome that still offers approve.
+    const terminal = state === 'exited' ? (dispatched ? 'executed' : 'dismissed') : ''
+    const at = dispatched ? (dispatchedAt || stateAt) : stateAt
     const model = {
       state,
       risk: riskOf(),
@@ -441,6 +476,11 @@ export function createProposalService (options = {}) {
       // the acceptance run asserts on. Empty means "nothing was refused".
       refusal: refusal ? refusal.reason : '',
       refusalMessage: refusal ? refusal.message : '',
+      // Read-only terminal summary (t_e08d1bf0). `terminal` is machine-readable; `statusLine` is the
+      // sentence the bar shows. Neither may appear on a state that can still be approved.
+      terminal,
+      at,
+      statusLine: barStatusLine({ state, terminal, at }),
     }
     // Validate against the DOM contract before anything can see it.
     const built = barModel(model)
@@ -448,6 +488,7 @@ export function createProposalService (options = {}) {
       ...model,
       attrs: built.attrs,
       controls: built.controls,
+      canApprove: built.canApprove,
       policy: elementPolicy(state, everHadProposal),
     }
   }
@@ -484,13 +525,37 @@ export function createProposalService (options = {}) {
   function enter (next, extra = {}) {
     // A state move answers the refusal: the sentence belonged to the click that was refused.
     refusal = null
-    if (next === 'hidden') { state = null; proposal = null; dispatched = false; emit(); return }
+    if (next === 'hidden') {
+      // Remember how the proposal ended before the bar unmounts. This is what a caller can read
+      // after 收 to prove "this bar was cleared, and it had already run" (t_e08d1bf0).
+      lastTerminal = Object.freeze({
+        proposalId: proposalKey(),
+        outcome: dispatched ? 'executed' : 'dismissed',
+        state,
+        at: now(),
+      })
+      state = null
+      proposal = null
+      dispatched = false
+      dispatchedAt = 0
+      stateAt = lastTerminal.at
+      emit()
+      return
+    }
     if (!STATES.includes(next)) throw new Error(`unknown state: ${next}`)
     if (!mayEnter(next, { autoRun, gate: lastGate, risk: riskOf() })) {
       throw new Error(`entry to ${next} refused by mayEnter`)
     }
     state = next
-    if (next === 'executing') dispatched = true
+    stateAt = now()
+    if (next === 'executing') {
+      dispatched = true
+      dispatchedAt = stateAt
+      // One id, one dispatch. Recorded on entry so a re-delivery of the same proposal can be refused
+      // at propose() — before a second bar (and a second 批准) can exist.
+      const key = proposalKey()
+      if (key.length > 0) dispatchedIds.add(key)
+    }
     if (extra.cause !== undefined) cause = extra.cause
     if (extra.exitCode !== undefined) exitCode = extra.exitCode
     if (LIVE_STATES.includes(next)) cause = ''
@@ -500,6 +565,13 @@ export function createProposalService (options = {}) {
 
   function act (action, ctx = {}) {
     if (stopped || state === null) return null
+    // A refusal to run the same command twice is not a state-machine nicety: the bytes would reach
+    // the shell again and the target machine would execute it a second time (t_e08d1bf0).
+    if (action === 'approve' || action === 'confirm_code' || action === 'run_now') {
+      if (wasDispatched()) {
+        throw new Error(`already_dispatched: proposal ${proposalKey() || '(no id)'} has already run`)
+      }
+    }
     const next = transition(state, action, {
       risk: riskOf(),
       gate: lastGate,
@@ -517,6 +589,7 @@ export function createProposalService (options = {}) {
     proposal = pending
     pending = null
     dispatched = false
+    dispatchedAt = 0
     enter(stateFor('proposal'))
   }
 
@@ -524,6 +597,10 @@ export function createProposalService (options = {}) {
   /**
    * Ask for a proposal. It is not shown until the gate is clean and the terminal is quiet: the
    * gate, not this call, decides when a command may be proposed.
+   *
+   * `proposalId` is the relay's id for this proposal. It is what makes `already_dispatched` possible:
+   * a relay that re-delivers a proposal it has already had executed, or a tab that reconnects and
+   * re-reads its inbox, must not grow a second bar whose 批准 would run the command again.
    */
   function propose (request = {}) {
     if (typeof request.command !== 'string' || request.command.trim().length === 0) {
@@ -531,9 +608,17 @@ export function createProposalService (options = {}) {
     }
     const risk = request.risk ?? 'write'
     if (!['read', 'write', 'danger'].includes(risk)) throw new Error(`unknown risk: ${risk}`)
+    const proposalId = typeof request.proposalId === 'string' ? request.proposalId.trim() : ''
+    // Checked before `busy`: the honest answer for a re-delivered proposal is that it already ran,
+    // not that some other bar happens to be up.
+    if (proposalId.length > 0 && dispatchedIds.has(proposalId)) {
+      return { queued: false, reason: 'already_dispatched', proposalId }
+    }
     if (state !== null) return { queued: false, reason: 'busy', state }
-    pending = { ...request, risk }
-    return { queued: true }
+    pending = { ...request, risk, proposalId }
+    // The id is returned only when there is one, so a locally-proposed command keeps the exact
+    // `{queued:true}` shape callers and tests already read.
+    return proposalId ? { queued: true, proposalId } : { queued: true }
   }
 
   function cancelPending () { pending = null }
@@ -805,6 +890,15 @@ export function createProposalService (options = {}) {
     state: () => state,
     everHadProposal: () => everHadProposal,
     settlerState: () => settler.state(),
+    /**
+     * One id, one dispatch (t_e08d1bf0). Callers that only hold the model (barActions) ask this
+     * before they move the state, so the refusal is a sentence the operator reads, not an exception.
+     */
+    wasDispatched: (id) => wasDispatched(id),
+    /** The clock reading of the dispatch that ran the proposal on the bar, or 0 if it never ran. */
+    dispatchedAt: () => dispatchedAt,
+    /** How the previous bar ended: { proposalId, outcome: 'executed'|'dismissed', state, at }. */
+    lastTerminal: () => (lastTerminal ? { ...lastTerminal } : null),
     // token / arming
     setToken,
     armed,

@@ -261,9 +261,19 @@ export function createRelayWork ({
             }
             // The relay owns the target: hand the polled tab identity to the app so an approval can
             // check the proposal is addressed to THIS tab before it runs anything (t_d2f53aeb).
-            if (typeof onProposal === 'function') await onProposal(item, { tabId: tab, sessionId: read(sessionId) })
-            else await service.propose({ command: item.command, risk: item.risk, why: item.why ?? '' })
-            if (!stopped) emit({ type: 'proposal', proposalId: item.proposal_id, risk: item.risk })
+            // The app's answer matters: `queued:false` means the bar did NOT take it — most often
+            // `already_dispatched` (this proposal already ran) or `busy` (a bar that was never
+            // cleared). Swallowing that answer is how a proposal got executed twice (t_e08d1bf0).
+            const accepted = typeof onProposal === 'function'
+              ? await onProposal(item, { tabId: tab, sessionId: read(sessionId) })
+              : await service.propose({ command: item.command, risk: item.risk, why: item.why ?? '', proposalId: item.proposal_id })
+            if (!stopped) {
+              if (accepted && accepted.queued === false) {
+                emit({ type: 'proposal_ignored', proposalId: item.proposal_id, reason: accepted.reason })
+              } else {
+                emit({ type: 'proposal', proposalId: item.proposal_id, risk: item.risk })
+              }
+            }
           } else {
             emit({ type: 'ignored', kind })
           }

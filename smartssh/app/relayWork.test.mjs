@@ -168,14 +168,17 @@ test('inbox prompt changes are reported and a null inbox prompt disarms', async 
   ])
 })
 
-test('the default proposal handler delegates only command, risk and why', async () => {
+// t_e08d1bf0: the fallback handler now also forwards the relay's own `proposal_id`, because that id
+// is what makes "one id, one dispatch" enforceable when the app supplies no onProposal callback.
+// The old expectation pinned `{command, risk, why}` only, i.e. it pinned the hole.
+test('the default proposal handler delegates the command, risk, why and the relay proposal id', async () => {
   const calls = []
   const service = { setToken () {}, propose: input => calls.push(input) }
   const { work, pushes } = fixture({ service, inbox: () => box([proposal, { ...proposal, why: undefined }]) })
   await work.poll()
   assert.deepEqual(calls, [
-    { command: proposal.command, risk: proposal.risk, why: proposal.why },
-    { command: proposal.command, risk: proposal.risk, why: '' },
+    { command: proposal.command, risk: proposal.risk, why: proposal.why, proposalId: proposal.proposal_id },
+    { command: proposal.command, risk: proposal.risk, why: '', proposalId: proposal.proposal_id },
   ])
   assert.equal(pushes.length, 0)
 })
