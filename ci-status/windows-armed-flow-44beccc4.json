@@ -1,0 +1,673 @@
+{
+ "kind": "pt-windows-armed-dispatch",
+ "generatedAt": "2026-11-29T01:03:51.304Z",
+ "relay": "http://127.0.0.1:8803",
+ "tab": {
+  "tab_id": "a914082c-8d2b-450b-beeb-77a9b5333fcf",
+  "host": "local",
+  "prompt": {
+   "trusted": true,
+   "samples": 2
+  }
+ },
+ "rounds": [
+  {
+   "attempt": 1,
+   "requests": [
+    {
+     "tab_id": "a914082c-8d2b-450b-beeb-77a9b5333fcf",
+     "status": 200,
+     "request_id": "f09e9569-1302-47bc-bd69-0f56e1d58f17"
+    }
+   ],
+   "tabs": [
+    {
+     "tab_id": "a914082c-8d2b-450b-beeb-77a9b5333fcf",
+     "prompt": {
+      "trusted": false,
+      "samples": 1
+     }
+    }
+   ]
+  },
+  {
+   "attempt": 2,
+   "requests": [
+    {
+     "tab_id": "a914082c-8d2b-450b-beeb-77a9b5333fcf",
+     "status": 200,
+     "request_id": "c6a1a538-41a2-4f5f-ac34-3f48112803a3"
+    }
+   ],
+   "tabs": [
+    {
+     "tab_id": "a914082c-8d2b-450b-beeb-77a9b5333fcf",
+     "prompt": {
+      "trusted": true,
+      "samples": 2
+     }
+    }
+   ]
+  }
+ ],
+ "proposal": {
+  "proposal_id": "262dfc4a-d1b8-4fac-99b6-f343796e3576",
+  "risk": "write"
+ },
+ "domBefore": {
+  "bar": {
+   "mounted": true,
+   "state": "proposed",
+   "gate": "clean",
+   "gateReason": "",
+   "text": "Hermes 提案寫入Enter · Escdirarmed dispatch acceptance批准 Enter唔好 Esc全文 F",
+   "onScreen": true,
+   "rect": {
+    "x": 15,
+    "y": 364,
+    "w": 653,
+    "h": 148
+   }
+  },
+  "hostCount": 1,
+  "hostHtml": [
+   "<smartssh-bar _ngcontent-qgi-c46=\"\" _nghost-qgi-c58=\"\" class=\"ng-tns-c46-1 ng-star-inserted\"><section _ngcontent-qgi-c58=\"\" aria-live=\"off\" class=\"smartssh-bar\" data-state=\"proposed\" data-risk=\"write\" data-gate=\"clean\" data-gate-reason=\"\" data-auto-run=\"off\" data-viewport=\"ok\" data-cause=\"\" data-exi"
+  ],
+  "hostShadow": [
+   {
+    "hasShadowRoot": false,
+    "shadowHtml": null,
+    "shadowSections": 0
+   }
+  ],
+  "sections": [
+   {
+    "state": "proposed",
+    "gate": "clean",
+    "gateReason": "",
+    "risk": "write",
+    "text": "Hermes 提案寫入Enter · Escdirarmed dispatch acceptance批准 Enter唔好 Esc全文 F",
+    "rect": {
+     "x": 15,
+     "y": 364,
+     "w": 653,
+     "h": 148
+    },
+    "onScreen": true,
+    "buttons": [
+     {
+      "text": "dir",
+      "cls": "cmd",
+      "rect": {
+       "x": 27,
+       "y": 401,
+       "w": 629,
+       "h": 44
+      },
+      "center": {
+       "x": 342,
+       "y": 423
+      },
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "text": "批准 Enter",
+      "cls": "btn primary ng-star-inserted",
+      "rect": {
+       "x": 27,
+       "y": 478,
+       "w": 91,
+       "h": 31
+      },
+      "center": {
+       "x": 72,
+       "y": 493
+      },
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "text": "唔好 Esc",
+      "cls": "btn ng-star-inserted",
+      "rect": {
+       "x": 126,
+       "y": 478,
+       "w": 80,
+       "h": 31
+      },
+      "center": {
+       "x": 165,
+       "y": 493
+      },
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "text": "全文 F",
+      "cls": "btn link ng-star-inserted",
+      "rect": {
+       "x": 213,
+       "y": 478,
+       "w": 67,
+       "h": 31
+      },
+      "center": {
+       "x": 246,
+       "y": 493
+      },
+      "disabled": false,
+      "visible": true
+     }
+    ]
+   }
+  ],
+  "chips": [
+   {
+    "attr": "true",
+    "trust": "propose",
+    "text": "建議 · 已武裝",
+    "visible": true,
+    "onScreen": true,
+    "rect": {
+     "x": 593,
+     "y": 44,
+     "w": 80,
+     "h": 20
+    }
+   }
+  ],
+  "approveCandidates": [
+   {
+    "text": "批准 Enter",
+    "cls": "btn primary ng-star-inserted",
+    "rect": {
+     "x": 27,
+     "y": 478,
+     "w": 91,
+     "h": 31
+    },
+    "center": {
+     "x": 72,
+     "y": 493
+    },
+    "disabled": false,
+    "visible": true
+   }
+  ],
+  "inner": {
+   "w": 683,
+   "h": 512
+  },
+  "dpr": 1,
+  "visibility": "visible",
+  "clickLog": null
+ },
+ "click": {
+  "point": {
+   "x": 72,
+   "y": 493
+  },
+  "log": [
+   {
+    "at": 1795914272749,
+    "trusted": true,
+    "text": "批准 Enter",
+    "cls": "btn primary ng-star-inserted",
+    "inBar": true
+   }
+  ],
+  "bar": {
+   "mounted": true,
+   "state": "exited",
+   "gate": "clean",
+   "gateReason": "",
+   "text": "Hermes 提案寫入dirarmed dispatch acceptance收 Esc",
+   "onScreen": true,
+   "rect": {
+    "x": 15,
+    "y": 364,
+    "w": 653,
+    "h": 148
+   }
+  }
+ },
+ "domAfter": {
+  "bar": {
+   "mounted": true,
+   "state": "exited",
+   "gate": "clean",
+   "gateReason": "",
+   "text": "Hermes 提案寫入dirarmed dispatch acceptance收 Esc",
+   "onScreen": true,
+   "rect": {
+    "x": 15,
+    "y": 364,
+    "w": 653,
+    "h": 148
+   }
+  },
+  "hostCount": 1,
+  "hostHtml": [
+   "<smartssh-bar _ngcontent-qgi-c46=\"\" _nghost-qgi-c58=\"\" class=\"ng-tns-c46-1 ng-star-inserted\"><section _ngcontent-qgi-c58=\"\" aria-live=\"off\" class=\"smartssh-bar\" data-state=\"exited\" data-risk=\"write\" data-gate=\"clean\" data-gate-reason=\"\" data-auto-run=\"off\" data-viewport=\"ok\" data-cause=\"\" data-exit-"
+  ],
+  "hostShadow": [
+   {
+    "hasShadowRoot": false,
+    "shadowHtml": null,
+    "shadowSections": 0
+   }
+  ],
+  "sections": [
+   {
+    "state": "exited",
+    "gate": "clean",
+    "gateReason": "",
+    "risk": "write",
+    "text": "Hermes 提案寫入dirarmed dispatch acceptance收 Esc",
+    "rect": {
+     "x": 15,
+     "y": 364,
+     "w": 653,
+     "h": 148
+    },
+    "onScreen": true,
+    "buttons": [
+     {
+      "text": "dir",
+      "cls": "cmd",
+      "rect": {
+       "x": 27,
+       "y": 401,
+       "w": 629,
+       "h": 44
+      },
+      "center": {
+       "x": 342,
+       "y": 423
+      },
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "text": "收 Esc",
+      "cls": "btn link ng-star-inserted",
+      "rect": {
+       "x": 27,
+       "y": 478,
+       "w": 65,
+       "h": 29
+      },
+      "center": {
+       "x": 60,
+       "y": 492
+      },
+      "disabled": false,
+      "visible": true
+     }
+    ]
+   }
+  ],
+  "chips": [
+   {
+    "attr": "true",
+    "trust": "propose",
+    "text": "建議 · 已武裝",
+    "visible": true,
+    "onScreen": true,
+    "rect": {
+     "x": 593,
+     "y": 44,
+     "w": 80,
+     "h": 20
+    }
+   }
+  ],
+  "approveCandidates": [],
+  "inner": {
+   "w": 683,
+   "h": 512
+  },
+  "dpr": 1,
+  "visibility": "visible",
+  "clickLog": [
+   {
+    "at": 1795914272749,
+    "trusted": true,
+    "text": "批准 Enter",
+    "cls": "btn primary ng-star-inserted",
+    "inBar": true
+   }
+  ]
+ },
+ "keyEnter": null,
+ "dispatch": {
+  "count": 1,
+  "proposalStatus": "executing",
+  "commandIdHash": "e5a20bba4373730ead315c5558992c70e74384832c6291c8d5bb2d47d50da683",
+  "calls": [
+   {
+    "at": "2026-11-29T01:04:32.754Z",
+    "path": "/v1/command.dispatch",
+    "httpStatus": 200,
+    "relayBodyStatus": "executing",
+    "replay": false,
+    "proposalId": "262dfc4a-d1b8-4fac-99b6-f343796e3576",
+    "commandIdHash": "e5a20bba4373730ead315c5558992c70e74384832c6291c8d5bb2d47d50da683",
+    "idempotencyKeyHash": "e5a20bba4373730ead315c5558992c70e74384832c6291c8d5bb2d47d50da683",
+    "tabId": "a914082c-8d2b-450b-beeb-77a9b5333fcf",
+    "sessionId": "a914082c-8d2b-450b-beeb-77a9b5333fcf",
+    "origin": null,
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) tabby/0.0.0-dev Chrome/150.0.7871.250 Electron/43.7.0 Safari/537.36",
+    "contentType": "application/json"
+   }
+  ]
+ },
+ "metrics": {
+  "build": {
+   "version": "0.0.0-dev · sms.63 · 9a4d479",
+   "sha256": "44BECCC42770EF16506C897802B14FE69ED64561D101E3F6DA5BE9D5CD5AC142",
+   "commit": "9a4d479"
+  },
+  "cases": [
+   {
+    "case": "683x512",
+    "measured": true,
+    "trust": "propose",
+    "gate": "clean",
+    "gateReason": "clean",
+    "armed": true,
+    "where": "tab",
+    "bar": "exited"
+   },
+   {
+    "case": "911x512",
+    "measured": false,
+    "trust": "propose",
+    "gate": "clean",
+    "gateReason": "clean",
+    "armed": true,
+    "where": "tab",
+    "bar": "exited"
+   },
+   {
+    "case": "900-high-split",
+    "measured": false,
+    "trust": "propose",
+    "gate": "clean",
+    "gateReason": "clean",
+    "armed": true,
+    "where": "statusbar",
+    "bar": "exited"
+   }
+  ]
+ },
+ "screenshot": "C:\\work\\ptarmed\\out5\\bar.png",
+ "verdict": "DISPATCH_OK",
+ "tabs": [
+  {
+   "tab_id": "a914082c-8d2b-450b-beeb-77a9b5333fcf",
+   "host": "local",
+   "prompt": null
+  }
+ ],
+ "focusPoint": {
+  "x": 334,
+  "y": 274
+ },
+ "rendererEnv": {
+  "hasProcess": true,
+  "measure": "1",
+  "measurePath": "C:\\work\\ptarmed\\out5\\metrics.json",
+  "allowlist": "local",
+  "relayUrl": "http://127.0.0.1:8803"
+ },
+ "proposalStatusTimeline": [
+  {
+   "t": 0,
+   "httpStatus": 200,
+   "status": "proposed",
+   "reason": null
+  },
+  {
+   "t": 1,
+   "httpStatus": 200,
+   "status": "proposed",
+   "reason": null
+  },
+  {
+   "t": 2,
+   "httpStatus": 200,
+   "status": "proposed",
+   "reason": null
+  },
+  {
+   "t": 3,
+   "httpStatus": 200,
+   "status": "proposed",
+   "reason": null
+  },
+  {
+   "t": 4,
+   "httpStatus": 200,
+   "status": "proposed",
+   "reason": null
+  },
+  {
+   "t": 5,
+   "httpStatus": 200,
+   "status": "proposed",
+   "reason": null
+  },
+  {
+   "t": 6,
+   "httpStatus": 200,
+   "status": "proposed",
+   "reason": null
+  },
+  {
+   "t": 7,
+   "httpStatus": 200,
+   "status": "proposed",
+   "reason": null
+  },
+  {
+   "t": 8,
+   "httpStatus": 200,
+   "status": "proposed",
+   "reason": null
+  },
+  {
+   "t": 9,
+   "httpStatus": 200,
+   "status": "proposed",
+   "reason": null
+  },
+  {
+   "t": 10,
+   "httpStatus": 200,
+   "status": "proposed",
+   "reason": null
+  },
+  {
+   "t": 11,
+   "httpStatus": 200,
+   "status": "proposed",
+   "reason": null
+  }
+ ],
+ "barTimeline": [
+  {
+   "i": 0,
+   "barState": "proposed",
+   "buttons": [],
+   "approve": 1
+  }
+ ],
+ "console": [
+  {
+   "kind": "log",
+   "text": "Window bootstrap data: Object"
+  },
+  {
+   "kind": "log",
+   "text": "Found core in C:\\Windows\\TEMP\\3Ml8Pjy3XdRkbI0E5dAODcauuhL\\resources\\builtin-plugins"
+  },
+  {
+   "kind": "log",
+   "text": "Found electron in C:\\Windows\\TEMP\\3Ml8Pjy3XdRkbI0E5dAODcauuhL\\resources\\builtin-plugins"
+  },
+  {
+   "kind": "log",
+   "text": "Found local in C:\\Windows\\TEMP\\3Ml8Pjy3XdRkbI0E5dAODcauuhL\\resources\\builtin-plugins"
+  },
+  {
+   "kind": "log",
+   "text": "Found linkifier in C:\\Windows\\TEMP\\3Ml8Pjy3XdRkbI0E5dAODcauuhL\\resources\\builtin-plugins"
+  },
+  {
+   "kind": "log",
+   "text": "Found plugin-manager in C:\\Windows\\TEMP\\3Ml8Pjy3XdRkbI0E5dAODcauuhL\\resources\\builtin-plugins"
+  },
+  {
+   "kind": "log",
+   "text": "Found settings in C:\\Windows\\TEMP\\3Ml8Pjy3XdRkbI0E5dAODcauuhL\\resources\\builtin-plugins"
+  },
+  {
+   "kind": "log",
+   "text": "Found serial in C:\\Windows\\TEMP\\3Ml8Pjy3XdRkbI0E5dAODcauuhL\\resources\\builtin-plugins"
+  },
+  {
+   "kind": "log",
+   "text": "Found ssh in C:\\Windows\\TEMP\\3Ml8Pjy3XdRkbI0E5dAODcauuhL\\resources\\builtin-plugins"
+  },
+  {
+   "kind": "log",
+   "text": "Found terminal in C:\\Windows\\TEMP\\3Ml8Pjy3XdRkbI0E5dAODcauuhL\\resources\\builtin-plugins"
+  },
+  {
+   "kind": "log",
+   "text": "Found telnet in C:\\Windows\\TEMP\\3Ml8Pjy3XdRkbI0E5dAODcauuhL\\resources\\builtin-plugins"
+  },
+  {
+   "kind": "log",
+   "text": "Found auto-sudo-password in C:\\Windows\\TEMP\\3Ml8Pjy3XdRkbI0E5dAODcauuhL\\resources\\builtin-plugins"
+  },
+  {
+   "kind": "log",
+   "text": "Found community-color-schemes in C:\\Windows\\TEMP\\3Ml8Pjy3XdRkbI0E5dAODcauuhL\\resources\\builtin-plugins"
+  },
+  {
+   "kind": "log",
+   "text": "Starting with plugins: Array(12)"
+  },
+  {
+   "kind": "info",
+   "text": "Loading terminal: C:\\Windows\\TEMP\\3Ml8Pjy3XdRkbI0E5dAODcauuhL\\resources\\builtin-plugins\\tabby-terminal\\dist\\index.js"
+  },
+  {
+   "kind": "info",
+   "text": "Loading telnet: C:\\Windows\\TEMP\\3Ml8Pjy3XdRkbI0E5dAODcauuhL\\resources\\builtin-plugins\\tabby-telnet\\dist\\index.js"
+  },
+  {
+   "kind": "info",
+   "text": "Loading ssh: C:\\Windows\\TEMP\\3Ml8Pjy3XdRkbI0E5dAODcauuhL\\resources\\builtin-plugins\\tabby-ssh\\dist\\index.js"
+  },
+  {
+   "kind": "info",
+   "text": "Loading settings: C:\\Windows\\TEMP\\3Ml8Pjy3XdRkbI0E5dAODcauuhL\\resources\\builtin-plugins\\tabby-settings\\dist\\index.js"
+  },
+  {
+   "kind": "info",
+   "text": "Loading serial: C:\\Windows\\TEMP\\3Ml8Pjy3XdRkbI0E5dAODcauuhL\\resources\\builtin-plugins\\tabby-serial\\dist\\index.js"
+  },
+  {
+   "kind": "info",
+   "text": "Loading plugin-manager: C:\\Windows\\TEMP\\3Ml8Pjy3XdRkbI0E5dAODcauuhL\\resources\\builtin-plugins\\tabby-plugin-manager\\dist\\index.js"
+  },
+  {
+   "kind": "info",
+   "text": "Loading local: C:\\Windows\\TEMP\\3Ml8Pjy3XdRkbI0E5dAODcauuhL\\resources\\builtin-plugins\\tabby-local\\dist\\index.js"
+  },
+  {
+   "kind": "info",
+   "text": "Loading linkifier: C:\\Windows\\TEMP\\3Ml8Pjy3XdRkbI0E5dAODcauuhL\\resources\\builtin-plugins\\tabby-linkifier\\dist\\index.js"
+  },
+  {
+   "kind": "info",
+   "text": "Loading electron: C:\\Windows\\TEMP\\3Ml8Pjy3XdRkbI0E5dAODcauuhL\\resources\\builtin-plugins\\tabby-electron\\dist\\index.js"
+  },
+  {
+   "kind": "info",
+   "text": "Loading core: C:\\Windows\\TEMP\\3Ml8Pjy3XdRkbI0E5dAODcauuhL\\resources\\builtin-plugins\\tabby-core\\dist\\index.js"
+  },
+  {
+   "kind": "info",
+   "text": "Loading community-color-schemes: C:\\Windows\\TEMP\\3Ml8Pjy3XdRkbI0E5dAODcauuhL\\resources\\builtin-plugins\\tabby-community-color-schemes\\dist\\index.js"
+  },
+  {
+   "kind": "info",
+   "text": "Loading auto-sudo-password: C:\\Windows\\TEMP\\3Ml8Pjy3XdRkbI0E5dAODcauuhL\\resources\\builtin-plugins\\tabby-auto-sudo-password\\dist\\index.js"
+  },
+  {
+   "kind": "info",
+   "text": "%c[main] color: #aaa v 0.0.0-dev"
+  },
+  {
+   "kind": "debug",
+   "text": "%c[translate] color: #aaa Setting language to en-US"
+  },
+  {
+   "kind": "info",
+   "text": "%c[hostApp] color: #aaa CLI arguments received: Object"
+  },
+  {
+   "kind": "error",
+   "text": "Error reading SSH config file: undefinedundefined\\.ssh\\config Error: ENOENT: no such file or directory, stat 'C:\\Windows\\TEMP\\3Ml8Pjy3XdRkbI0E5dAODcauuhL\\undefinedundefined\\.ssh\\config'"
+  },
+  {
+   "kind": "info",
+   "text": "%c[hostApp] color: #aaa CLI handler matched: AutoOpenTabCLIHandler"
+  },
+  {
+   "kind": "error",
+   "text": "Error reading SSH config file: undefinedundefined\\.ssh\\config Error: ENOENT: no such file or directory, stat 'C:\\Windows\\TEMP\\3Ml8Pjy3XdRkbI0E5dAODcauuhL\\undefinedundefined\\.ssh\\config'"
+  },
+  {
+   "kind": "info",
+   "text": "%c[terminal] color: #aaa Starting profile CMD (clink) ConfigProxy"
+  },
+  {
+   "kind": "warning",
+   "text": "Ignoring invalid CWD: undefinedundefined"
+  },
+  {
+   "kind": "debug",
+   "text": "Linkifier regexp /(((([A-Za-z]{3,9}:(?:\\/\\/)?)(?:[\\-;:&=\\+\\$,\\w]+@)?[A-Za-z0-9\\.\\-]+|(?:www\\.|[\\-;:&=\\+\\$,\\w]+@)[A-Za-z0-9\\.\\-]+)((:((6553[0-5])|(655[0-2][0-9])|(65[0-4][0-9]{2})|(6[0-4][0-9]{3})|([1-5][0-9]{4})|([0-5]{1,5})|([0-9]{1,4})))?(?:\\/[\\+~%\\/\\.\\w\\-_]*)?\\??(?:[\\-\\+=&;%@\\.\\w_]*)#?(?:[\\.\\!\\/\\\\\\w-]*))?)(?<!;))|(\\b((2[0-4]\\d|25[0-5]|[01]?\\d\\d?)\\.){3}(2[0-4]\\d|25[0-5]|[01]?\\d\\d?))|([~]?(\\/[\\w\\d.~-]{1,100})+)|((([a-zA-Z]:|\\\\|~)[\\\\/][\\w\\-()\\\\/.]{1,1024}|\"([a-zA-Z]:|\\\\)[\\\\/][\\w\\s\\-()\\\\/.]{1,102"
+  },
+  {
+   "kind": "debug",
+   "text": "%c[terminalTab] color: #aaa Resizing to 83x26"
+  },
+  {
+   "kind": "debug",
+   "text": "%c[terminalTab] color: #aaa Resizing to 91x26"
+  },
+  {
+   "kind": "info",
+   "text": "Could not read working directory: Error: NtQueryInformationProcess failed to fetch ProcessBasicInformation-1073741816\n    at getWorkingDirectoryFromPID (C:\\Windows\\TEMP\\3Ml8Pjy3XdRkbI0E5dAODcauuhL\\resources\\app.asar\\node_modules\\native-process-working-directory\\index.js:25:36)\n    at ElectronPTYProxy.<anonymous> (C:\\Windows\\TEMP\\3Ml8Pjy3XdRkbI0E5dAODcauuhL\\resources\\builtin-plugins\\tabby-electron\\dist\\index.js:33508:93)\n    at Generator.next (<anonymous>)\n    at fulfilled (C:\\Windows\\TEMP\\3Ml8Pj"
+  },
+  {
+   "kind": "info",
+   "text": "Could not read working directory: Error: NtQueryInformationProcess failed to fetch ProcessBasicInformation-1073741816\n    at getWorkingDirectoryFromPID (C:\\Windows\\TEMP\\3Ml8Pjy3XdRkbI0E5dAODcauuhL\\resources\\app.asar\\node_modules\\native-process-working-directory\\index.js:25:36)\n    at ElectronPTYProxy.<anonymous> (C:\\Windows\\TEMP\\3Ml8Pjy3XdRkbI0E5dAODcauuhL\\resources\\builtin-plugins\\tabby-electron\\dist\\index.js:33508:93)\n    at Generator.next (<anonymous>)\n    at fulfilled (C:\\Windows\\TEMP\\3Ml8Pj"
+  },
+  {
+   "kind": "info",
+   "text": "Could not read working directory: Error: NtQueryInformationProcess failed to fetch ProcessBasicInformation-1073741816\n    at getWorkingDirectoryFromPID (C:\\Windows\\TEMP\\3Ml8Pjy3XdRkbI0E5dAODcauuhL\\resources\\app.asar\\node_modules\\native-process-working-directory\\index.js:25:36)\n    at ElectronPTYProxy.<anonymous> (C:\\Windows\\TEMP\\3Ml8Pjy3XdRkbI0E5dAODcauuhL\\resources\\builtin-plugins\\tabby-electron\\dist\\index.js:33508:93)\n    at Generator.next (<anonymous>)\n    at fulfilled (C:\\Windows\\TEMP\\3Ml8Pj"
+  },
+  {
+   "kind": "debug",
+   "text": "%c[terminalTab] color: #aaa Resizing to 91x17"
+  }
+ ]
+}
