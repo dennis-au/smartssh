@@ -583,10 +583,10 @@ export class BaseTerminalTabComponent<P extends BaseTerminalProfile> extends Bas
         if (!xterm) {
             return
         }
+        // One switch name (SMARTSSH_MEASURE) and a path rooted at the exe directory — the same
+        // rules `windows-checklist.ps1` reads. A renderer may have no `process` at all.
+        const env: Record<string, string|undefined> = (globalThis as any).process?.env ?? {}
         try {
-            // One switch name (SMARTSSH_MEASURE) and a path rooted at the exe directory — the same
-            // rules `windows-checklist.ps1` reads. A renderer may have no `process` at all.
-            const env: Record<string, string|undefined> = (globalThis as any).process?.env ?? {}
             this.smartsshProposalService = createProposalService({
                 buffer: () => this.smartSSHBuffer(),
                 token: { token: this.smartsshProposalToken, tokenTrusted: this.smartsshProposalTokenTrusted },
@@ -621,7 +621,7 @@ export class BaseTerminalTabComponent<P extends BaseTerminalProfile> extends Bas
         // SMARTSSH_MEASURE=1: the main process stops the window at a case geometry and asks *this*
         // tab for the viewport it has right then. The sweep waits for the answer, so the stop is
         // confirmed instead of sampled (t_b10bd9b5); the 120ms poll is only a second pair of eyes.
-        if (isMeasureEnabled((globalThis as any).process?.env ?? {})) {
+        if (isMeasureEnabled(env)) {
             try {
                 const subscription = this.hostApp.measurementReadRequest$.subscribe((request: any) => {
                     this.answerSmartSSHMeasurementRead(request)
@@ -629,6 +629,17 @@ export class BaseTerminalTabComponent<P extends BaseTerminalProfile> extends Bas
                 this.smartsshMeasurementReadUnsubscribe = () => subscription.unsubscribe()
             } catch (error) {
                 this.logger.warn('SmartSSH measurement read requests are unavailable', error)
+            }
+        }
+        // SMARTSSH_MEASURE=1: a tab with a live xterm can answer a stop read right away. The sweep
+        // must not depend on a published bar model: without a relay the model stays null, and
+        // publish(null) notifies nobody. On VM 210 that left all five runs at 1/3 measured.
+        if (isMeasureEnabled(env) && !smartSSHMeasureSweepRequested) {
+            smartSSHMeasureSweepRequested = true
+            try {
+                this.hostApp.requestMeasurementSweep()
+            } catch (error) {
+                this.logger.warn('SmartSSH measurement sweep request failed', error)
             }
         }
         // Relay transport for the same model events. The operator's saved selection (Settings →
@@ -764,17 +775,7 @@ export class BaseTerminalTabComponent<P extends BaseTerminalProfile> extends Bas
         this.smartsshArmed = chip.armedClass
         this.smartsshTrust = chip.trust
         this.smartsshTrustLabel = chip.label
-        // SMARTSSH_MEASURE=1: one sweep per app start, and only now that a tab is capturing. The
-        // window used to be one fixed case geometry, so at most one of the three cases could ever
-        // be measured (the v1.0.246 gate read 1/3 for exactly that reason).
-        if (isMeasureEnabled((globalThis as any).process?.env ?? {}) && !smartSSHMeasureSweepRequested) {
-            smartSSHMeasureSweepRequested = true
-            try {
-                this.hostApp.requestMeasurementSweep()
-            } catch (error) {
-                this.logger.warn('SmartSSH measurement sweep request failed', error)
-            }
-        }
+        // The measurement sweep request belongs to startSmartSSHProposal(), not model updates.
     }
 
     /**

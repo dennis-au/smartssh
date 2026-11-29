@@ -7,7 +7,10 @@ import { enable as enableRemote } from '@electron/remote/main'
 import * as path from 'path'
 import macOSRelease from 'macos-release'
 import { compare as compareVersions } from 'compare-versions'
-import { measurementPlan, measurementWindow, sweepWindowCases, measureAtStop } from '../../smartssh/app/measureWindow.mjs'
+import { appendFileSync } from 'node:fs'
+import { measurementPlan, measurementWindow, sweepWindowCases, measureAtStop, readContentSize } from '../../smartssh/app/measureWindow.mjs'
+import { isMeasureEnabled } from '../../smartssh/app/metricsPath.mjs'
+import { sweepLogPath, formatEvent, formatStop } from '../../smartssh/app/measureSweepLog.mjs'
 
 import type { Application } from './app'
 import { parseArgs } from './cli'
@@ -47,6 +50,27 @@ const MEASURE_STOP_ATTEMPTS = 12
 const MEASURE_STOP_RETRY_MS = 100
 /** How long one stop read may wait for the renderer's answer before it counts as a failed attempt. */
 const MEASURE_STOP_REPLY_TIMEOUT_MS = 1000
+/** A tab that has not laid out yet can miss every stop in the first pass. */
+const MEASURE_SWEEP_ATTEMPTS = 3
+const MEASURE_SWEEP_RETRY_MS = 800
+
+function appendSweepLog (format: () => string): void {
+    try {
+        if (isMeasureEnabled(process.env)) {
+            appendFileSync(sweepLogPath(app.getPath('userData')), format() + '\n', 'utf8')
+        }
+    } catch (error) {
+        console.warn('SmartSSH measurement sweep log write failed', error)
+    }
+}
+
+function logSweepEvent (kind: string, fields: Record<string, string | number | boolean> = {}): void {
+    appendSweepLog(() => formatEvent(kind, { ts: new Date().toISOString(), ...fields }))
+}
+
+function measureSizeLabel (size: { wCss: number, hCss: number } | null): string {
+    return size ? `${size.wCss}x${size.hCss}` : 'unknown'
+}
 
 export class Window {
     ready: Promise<void>
@@ -203,6 +227,8 @@ export class Window {
         }
 
         this.setupWindowManagement()
+        // Leave evidence even if no terminal ever sends the sweep IPC.
+        logSweepEvent('sweep-ready')
         this.setupUpdater()
 
         this.ready = new Promise(resolve => {
@@ -264,51 +290,63 @@ export class Window {
      * lost. A stop that stays unreadable keeps its own reason on the case.
      */
     private async runMeasurementSweep (): Promise<void> {
-        if (this.measureSweepActive || this.measureSweepDone) {
+        if (this.measureSweepActive || this.measureSweepDone || !isMeasureEnabled(process.env)) {
             return
         }
         this.measureSweepActive = true
+        let attempts = 0
+        let measured = 0
+        let of = 0
         try {
             const plan = measurementPlan(process.env)
-            if (plan && plan.note) {
+            if (plan?.note) {
                 console.warn('SmartSSH measurement: ' + plan.note)
+                logSweepEvent('sweep-skipped', { note: plan.note })
             }
-            if (!plan || !plan.cases || plan.cases.length === 0) {
+            if (!plan?.cases.length) {
                 return
             }
-            const result = await sweepWindowCases({
-                window: this.window,
-                cases: plan.cases,
-                settleMs: MEASURE_SETTLE_MS,
-                dwellMs: MEASURE_DWELL_MS,
-                onStop: ({ caseId }) => measureAtStop({
-                    caseId,
-                    attempts: MEASURE_STOP_ATTEMPTS,
-                    retryMs: MEASURE_STOP_RETRY_MS,
-                    read: (attempt: number) => this.askRendererToMeasure(caseId, attempt),
-                }),
-            })
-            for (const stop of result.stops) {
-                if (stop.resized) {
-                    console.log(`SmartSSH measurement: ${stop.caseId} window is ${stop.actual.wCss}x${stop.actual.hCss}`)
-                } else {
-                    console.warn(`SmartSSH measurement: ${stop.caseId} keeps its declared geometry -- ${stop.note}`)
+            of = plan.cases.length
+            for (let attempt = 1; attempt <= MEASURE_SWEEP_ATTEMPTS; attempt++) {
+                attempts = attempt
+                const original = measureSizeLabel(readContentSize(this.window))
+                logSweepEvent('sweep-request', { attempt, cases: plan.cases.length, original })
+                const result = await sweepWindowCases({
+                    window: this.window,
+                    cases: plan.cases,
+                    settleMs: MEASURE_SETTLE_MS,
+                    dwellMs: MEASURE_DWELL_MS,
+                    onStop: ({ caseId }) => measureAtStop({
+                        caseId,
+                        attempts: MEASURE_STOP_ATTEMPTS,
+                        retryMs: MEASURE_STOP_RETRY_MS,
+                        read: (attempt: number) => this.askRendererToMeasure(caseId, attempt),
+                    }),
+                })
+                for (const stop of result.stops) {
+                    appendSweepLog(() => formatStop(stop))
                 }
-                const reading = stop.reading
-                if (reading && reading.measured === true) {
-                    console.log(`SmartSSH measurement: ${stop.caseId} confirmed at the stop after ${reading.attempts} attempt(s)`)
-                } else if (reading) {
-                    console.warn(`SmartSSH measurement: ${stop.caseId} stop reading failed after ${reading.attempts} attempt(s) -- ${reading.note}`)
+                if (!result.restored.ok) {
+                    console.warn('SmartSSH measurement: ' + result.restored.note)
                 }
-            }
-            if (result.restored && result.restored.ok !== true) {
-                console.warn('SmartSSH measurement: ' + result.restored.note)
+                logSweepEvent('sweep-restored', { ok: result.restored.ok, actual: measureSizeLabel(result.restored.actual) })
+                measured = result.stops.filter(stop => stop.reading?.measured === true).length
+                of = result.stops.length
+                logSweepEvent('sweep-attempt', { attempt, measured, of })
+                if (measured > 0) {
+                    break
+                }
+                if (attempt < MEASURE_SWEEP_ATTEMPTS) {
+                    await new Promise(resolve => setTimeout(resolve, MEASURE_SWEEP_RETRY_MS))
+                }
             }
         } catch (error) {
             console.warn('SmartSSH measurement sweep failed', error)
+            logSweepEvent('sweep-error', { attempt: attempts, note: String(error) })
         } finally {
             this.measureSweepActive = false
             this.measureSweepDone = true
+            logSweepEvent('sweep-done', { attempts, measured, of })
         }
     }
 
