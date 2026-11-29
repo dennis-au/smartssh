@@ -1,0 +1,339 @@
+{
+    "kind": "windows-uia-smoke",
+    "task": "t_6133875f",
+    "verdict": "PASS",
+    "generatedAt": "2026-11-29T19:15:22+08:00",
+    "host": "VM 210 (win-accept), Windows 11 24H2 build 26100, interactive console session 1",
+    "exe": {
+        "path": "C:\\work\\uia2\\smartssh-0.0.0-dev-portable-x64.exe",
+        "sha256": "0D76A56572418BE98A71AEDDAEE4ED191DFE1EE382456C16A8860CB48C2E808C",
+        "sizeBytes": 127774370,
+        "buildinfo": {
+            "base": "0.0.0-dev",
+            "build": "sms.77",
+            "commit": "f242ae4",
+            "builtAt": "2026-11-29T10:53:43Z"
+        },
+        "source": "GitHub Actions run 77 (workflow_dispatch on branch smartssh), artifact smartssh-win-exes",
+        "hashCheck": "CI artifact-sha256.txt == ci-status/77.json == host sha256sum == VM Get-FileHash (all 0D76A565…E808C)"
+    },
+    "fixProvenInBinary": {
+        "why": "a merged fix is not a shipped fix — the a11y work (6792e13, 125d1e5) had to be inside THIS payload",
+        "commitAncestry": "6792e13 and 125d1e5 are both ancestors of built commit f242ae4 (git merge-base --is-ancestor, exit 0)",
+        "resources/app.asar": {
+            "setAccessibilitySupportEnabled": 1
+        },
+        "resources/builtin-plugins/tabby-terminal/dist/index.js": {
+            "SmartSSH proposal bar": 1,
+            "終端機 Terminal": 1,
+            "批准（Approve）": 1
+        }
+    },
+    "probe": {
+        "script": "smartssh/verify/uia-smoke.ps1",
+        "invocation": "powershell -NoProfile -ExecutionPolicy Bypass -File C:\\work\\uia2\\uia-smoke.ps1 -MinNamed 5 -OutFile C:\\work\\uia2\\uia-smoke.json",
+        "launchedVia": "ptx-launch3.ps1 (SYSTEM token duplicated into session 1) from scheduled task uia-app",
+        "sessionId": 1,
+        "minNamed": 5,
+        "exit": 0,
+        "exitEvidence": "C:\\work\\uia2\\exit.txt = 0 (written by the session-1 driver right after the probe)",
+        "window": {
+            "processName": "Smart SSH",
+            "pid": 1628,
+            "handle": 1377016,
+            "title": "C:\\Windows\\SYSTEM32\\cmd.exe - C:\\Windows\\TEMP\\3MmJVXuAwDcbg5PKtw8HZ6IxA2L\\resources\\extras\\clink\\clink_x64.exe  inject",
+            "name": "C:\\Windows\\SYSTEM32\\cmd.exe - C:\\Windows\\TEMP\\3MmJVXuAwDcbg5PKtw8HZ6IxA2L\\resources\\extras\\clink\\clink_x64.exe  inject",
+            "controlType": "ControlType.Window",
+            "automationId": ""
+        },
+        "counts": {
+            "distinctControlTypes": 7,
+            "named": 12,
+            "total": 36
+        }
+    },
+    "repeatSample": {
+        "why": "one sample is thin — the same probe was run a second time against the same window",
+        "file": "C:\\work\\uia2\\uia-smoke-2.json",
+        "sessionId": 1,
+        "windowPid": 1628,
+        "named": 12,
+        "total": 36,
+        "distinctControlTypes": 7,
+        "ok": true
+    },
+    "namedControls": [
+        {
+            "name": "C:\\Windows\\SYSTEM32\\cmd.exe - C:\\Windows\\TEMP\\3MmJVXuAwDcbg5PKtw8HZ6IxA2L\\resources\\extras\\clink\\clink_x64.exe  inject",
+            "controlType": "ControlType.Pane",
+            "automationId": ""
+        },
+        {
+            "name": "Minimize",
+            "controlType": "ControlType.Button",
+            "automationId": ""
+        },
+        {
+            "name": "Maximize",
+            "controlType": "ControlType.Button",
+            "automationId": ""
+        },
+        {
+            "name": "Close",
+            "controlType": "ControlType.Button",
+            "automationId": ""
+        },
+        {
+            "name": "1",
+            "controlType": "ControlType.Text",
+            "automationId": ""
+        },
+        {
+            "name": "C:\\Windows\\SYSTEM32\\cmd.exe - C:\\Windows\\TEMP\\3MmJVXuAwDcbg5PKtw8HZ6IxA2L\\resources\\extras\\clink\\clink_x64.exe inject",
+            "controlType": "ControlType.Text",
+            "automationId": ""
+        },
+        {
+            "name": "×",
+            "controlType": "ControlType.Button",
+            "automationId": ""
+        },
+        {
+            "name": "終端機 Terminal",
+            "controlType": "ControlType.Edit",
+            "automationId": ""
+        },
+        {
+            "name": "Terminal input",
+            "controlType": "ControlType.Edit",
+            "automationId": ""
+        },
+        {
+            "name": "信任：關",
+            "controlType": "ControlType.Text",
+            "automationId": ""
+        },
+        {
+            "name": "",
+            "controlType": "ControlType.Text",
+            "automationId": ""
+        },
+        {
+            "name": "C:\\Windows\\SYSTEM32\\cmd.exe - C:\\Windows\\TEMP\\3MmJVXuAwDcbg5PKtw8HZ6IxA2L\\resources\\extras\\clink\\clink_x64.exe inject",
+            "controlType": "ControlType.Text",
+            "automationId": ""
+        }
+    ],
+    "controls": [
+        {
+            "name": "",
+            "controlType": "ControlType.Pane",
+            "automationId": ""
+        },
+        {
+            "name": "C:\\Windows\\SYSTEM32\\cmd.exe - C:\\Windows\\TEMP\\3MmJVXuAwDcbg5PKtw8HZ6IxA2L\\resources\\extras\\clink\\clink_x64.exe  inject",
+            "controlType": "ControlType.Pane",
+            "automationId": ""
+        },
+        {
+            "name": "",
+            "controlType": "ControlType.Pane",
+            "automationId": ""
+        },
+        {
+            "name": "",
+            "controlType": "ControlType.Pane",
+            "automationId": ""
+        },
+        {
+            "name": "",
+            "controlType": "ControlType.Pane",
+            "automationId": ""
+        },
+        {
+            "name": "Minimize",
+            "controlType": "ControlType.Button",
+            "automationId": ""
+        },
+        {
+            "name": "Maximize",
+            "controlType": "ControlType.Button",
+            "automationId": ""
+        },
+        {
+            "name": "Close",
+            "controlType": "ControlType.Button",
+            "automationId": ""
+        },
+        {
+            "name": "",
+            "controlType": "ControlType.Pane",
+            "automationId": ""
+        },
+        {
+            "name": "",
+            "controlType": "ControlType.Pane",
+            "automationId": ""
+        },
+        {
+            "name": "",
+            "controlType": "ControlType.Pane",
+            "automationId": ""
+        },
+        {
+            "name": "",
+            "controlType": "ControlType.Pane",
+            "automationId": ""
+        },
+        {
+            "name": "",
+            "controlType": "ControlType.Document",
+            "automationId": "RootWebArea"
+        },
+        {
+            "name": "",
+            "controlType": "ControlType.Group",
+            "automationId": ""
+        },
+        {
+            "name": "1",
+            "controlType": "ControlType.Text",
+            "automationId": ""
+        },
+        {
+            "name": "C:\\Windows\\SYSTEM32\\cmd.exe - C:\\Windows\\TEMP\\3MmJVXuAwDcbg5PKtw8HZ6IxA2L\\resources\\extras\\clink\\clink_x64.exe inject",
+            "controlType": "ControlType.Text",
+            "automationId": ""
+        },
+        {
+            "name": "",
+            "controlType": "ControlType.Button",
+            "automationId": ""
+        },
+        {
+            "name": "",
+            "controlType": "ControlType.Image",
+            "automationId": ""
+        },
+        {
+            "name": "×",
+            "controlType": "ControlType.Button",
+            "automationId": ""
+        },
+        {
+            "name": "",
+            "controlType": "ControlType.Button",
+            "automationId": ""
+        },
+        {
+            "name": "",
+            "controlType": "ControlType.Button",
+            "automationId": ""
+        },
+        {
+            "name": "",
+            "controlType": "ControlType.Button",
+            "automationId": ""
+        },
+        {
+            "name": "",
+            "controlType": "ControlType.Group",
+            "automationId": ""
+        },
+        {
+            "name": "終端機 Terminal",
+            "controlType": "ControlType.Edit",
+            "automationId": ""
+        },
+        {
+            "name": "",
+            "controlType": "ControlType.Group",
+            "automationId": ""
+        },
+        {
+            "name": "",
+            "controlType": "ControlType.Image",
+            "automationId": ""
+        },
+        {
+            "name": "",
+            "controlType": "ControlType.Group",
+            "automationId": ""
+        },
+        {
+            "name": "Terminal input",
+            "controlType": "ControlType.Edit",
+            "automationId": ""
+        },
+        {
+            "name": "",
+            "controlType": "ControlType.Image",
+            "automationId": ""
+        },
+        {
+            "name": "",
+            "controlType": "ControlType.Image",
+            "automationId": ""
+        },
+        {
+            "name": "",
+            "controlType": "ControlType.Group",
+            "automationId": ""
+        },
+        {
+            "name": "信任：關",
+            "controlType": "ControlType.Text",
+            "automationId": ""
+        },
+        {
+            "name": "",
+            "controlType": "ControlType.Group",
+            "automationId": ""
+        },
+        {
+            "name": "",
+            "controlType": "ControlType.Text",
+            "automationId": ""
+        },
+        {
+            "name": "C:\\Windows\\SYSTEM32\\cmd.exe - C:\\Windows\\TEMP\\3MmJVXuAwDcbg5PKtw8HZ6IxA2L\\resources\\extras\\clink\\clink_x64.exe inject",
+            "controlType": "ControlType.Text",
+            "automationId": ""
+        },
+        {
+            "name": "",
+            "controlType": "ControlType.Pane",
+            "automationId": ""
+        }
+    ],
+    "screenshot": {
+        "file": "ci-status/windows-uia-smoke-0D76A565.png",
+        "method": "QMP screendump on /var/run/qemu-server/210.qmp -> /tmp/uia210b.ppm (1920x1080) -> png",
+        "takenAt": "2026-11-29T19:11+08:00 (same minute as the probe; app left running)",
+        "note": "the window shown is the SmartSSH window hosting its local clink/cmd tab; the proposal bar is absent because no proposal was pushed in this run"
+    },
+    "session0Control": {
+        "why": "proof that the card's `qm guest exec 210` transport cannot carry this test: UIA is per-session, and QGA itself is off on VM 210 (qm guest cmd 210 ping -> 'QEMU guest agent is not running')",
+        "invocation": "same uia-smoke.ps1, run over ssh (session 0)",
+        "sessionId": 0,
+        "exit": 3,
+        "total": 0,
+        "named": 0,
+        "error": "process Smart SSH (224) has no main window in session 0"
+    },
+    "baselineBeforeFix": {
+        "exe": "v1.0.251 portable, pre-a11y (sha256 AF11340B…B98392)",
+        "sameProbe": "13 descendants / 4 named / 2 control types -> exit 2",
+        "namedThen": [
+            "test01",
+            "Minimize",
+            "Restore",
+            "Close"
+        ],
+        "meaning": "without setAccessibilitySupportEnabled the tree is window chrome only — the terminal, the tab and the bar are invisible to UIA"
+    },
+    "notTested": [
+        "proposal bar region / 批准 / 拒絕 accessible names — no proposal was pushed in this run, so those elements never mounted (their aria-labels are pinned statically by smartssh/verify/a11y.test.mjs)",
+        "clicking anything: the probe is read-only by contract"
+    ]
+}
