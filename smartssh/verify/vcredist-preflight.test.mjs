@@ -1,22 +1,30 @@
 // smartssh/verify/vcredist-preflight.test.mjs — the acceptance checklist must name a missing VC++
-// runtime *before* it measures anything, and the app must ask the same question at start-up.
+// runtime *before* it measures anything, and it must name it with the app's own words.
 //
 // Why this file exists: the measured failure (VM 210, clean Windows 11 24H2) was an exe that drew its
 // splash and never drew a window, because `russh.win32-x64-msvc.node` could not load (Windows error
 // 126) on an image without the VC++ 2015–2022 x64 runtime. Two entry points have to catch that, and
-// both have to say the same thing:
+// both have to agree:
 //   - smartssh/verify/windows-checklist.ps1  section 0, exit code 3, message with the download URL
 //   - app/lib/index.ts (+ app/lib/vcredistPreflight.ts)  a dialog before any window is created
 //
-// Three parts:
-//   1. static contract — the checklist's preflight precedes every measurement, carries the exact
-//      wording/URL/DLL names from smartssh/app/vcredist.mjs (drift = failure), and the file keeps the
-//      UTF-8 BOM that PowerShell 5.1 needs to read the Chinese half;
-//   2. static wiring — index.ts probes before the window/app bootstrap and exits 3 when unresolved;
-//   3. behavioural — when a PowerShell host exists, actually run the script twice: an isolated empty
-//      directory (simulated clean image) must exit 3 and measure nothing, and a directory holding the
-//      two DLLs must let it through to the exe check (exit 1). No host => SKIPPED with the reason, and
-//      the Windows run on VM 210 is the evidence of record (see the task handoff), never a silent pass.
+// The checklist used to carry a hand-copied DLL list, title and URL, with this file comparing the two
+// strings. That caught drift only after someone wrote it, and left two lists to fix. It now reads
+// smartssh/app/vcredistContract.mjs — which derives everything from the same vcredist.mjs the main
+// process uses — so agreement is structural. What still has to be proven is that it *really* reads it:
+// the behavioural half hands the script a mutated contract and requires the mutated DLL name to be the
+// one reported.
+//
+// Parts:
+//   1. static contract — the checklist's preflight precedes every measurement, carries no list of its
+//      own, reads the shared contract, and the file keeps the UTF-8 BOM PowerShell 5.1 needs;
+//   2. static wiring — index.ts probes before the window/app bootstrap and exits 3 when unresolved, and
+//      the Electron adapter delegates to the tested loop rather than re-implementing it;
+//   3. behavioural — when a PowerShell host exists, run the script for real: an isolated empty
+//      directory (simulated clean image) must exit 3 and measure nothing, a directory holding the two
+//      DLLs must let it through to the exe check (exit 1), a mutated contract must change the answer,
+//      and an unreadable contract must exit 4. No host => SKIPPED with the reason, and the Windows run
+//      on VM 210 is the evidence of record (see the task handoff), never a silent pass.
 //
 // Run: node smartssh/verify/vcredist-preflight.test.mjs
 import assert from 'node:assert/strict'
@@ -33,10 +41,12 @@ import {
     RUNTIME_DLLS,
     RUNTIME_TITLE_ZH,
 } from '../app/vcredist.mjs'
+import { runtimeContract } from '../app/vcredistContract.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = path.resolve(HERE, '..', '..')
 const CHECKLIST = path.join(REPO_ROOT, 'smartssh', 'verify', 'windows-checklist.ps1')
+const CONTRACT = path.join(REPO_ROOT, 'smartssh', 'app', 'vcredistContract.mjs')
 const INDEX_TS = path.join(REPO_ROOT, 'app', 'lib', 'index.ts')
 const PREFLIGHT_TS = path.join(REPO_ROOT, 'app', 'lib', 'vcredistPreflight.ts')
 
@@ -50,6 +60,7 @@ const checklistBytes = fs.readFileSync(CHECKLIST)
 const checklist = checklistBytes.toString('utf8').replace(/^\uFEFF/, '')
 const indexTs = fs.readFileSync(INDEX_TS, 'utf8')
 const preflightTs = fs.readFileSync(PREFLIGHT_TS, 'utf8')
+const contract = runtimeContract()
 
 function indexOfMatch (text, re, what) {
     const match = text.match(re)
@@ -77,19 +88,54 @@ t('preflight runs before the first measurement, not after it', () => {
     }
 })
 
-t('preflight exits 3 (the code this suite pins) and measures nothing on the way out', () => {
-    const exitAt = indexOfMatch(checklist, /exit 3/, 'exit 3')
-    const shaAt = indexOfMatch(checklist, /Check "sha256"/, 'sha256 check')
-    assert.ok(exitAt < shaAt, 'exit 3 must happen before the sha256 measurement')
+t('the checklist carries no list, title or URL of its own (one source, not two)', () => {
+    assert.ok(!/\$vcredistDlls\s*=\s*@\(\s*'/m.test(checklist), 'the DLL list is hardcoded again')
+    assert.ok(!checklist.includes(RUNTIME_TITLE_ZH), 'the runtime title is hardcoded again')
+    assert.ok(!checklist.includes(REDIST_URL), 'the download URL is hardcoded again')
+    assert.ok(!checklist.includes(REDIST_DOCS_URL), 'the docs URL is hardcoded again')
+    for (const dll of RUNTIME_DLLS) {
+        assert.ok(!checklist.includes(`'${dll}'`), `the DLL name ${dll} is spelled out in the checklist again`)
+    }
+})
+
+t('the checklist reads the shared contract (node, base64, ConvertFrom-Json) and exposes the seam', () => {
+    assert.match(checklist, /\[string\]\$ContractScript/, 'the self-test seam parameter is missing')
+    assert.match(checklist, /if \(-not \$ContractScript\) \{\s*\r?\n\s*\$ContractScript = Join-Path \$PSScriptRoot/, 
+        'the default contract path must be resolved in the body: PowerShell 5.1 leaves $PSScriptRoot empty in parameter defaults')
+    const paramBlock = checklist.slice(checklist.indexOf('param('), checklist.indexOf('\n)', checklist.indexOf('param(')))
+    assert.ok(!paramBlock.includes('Join-Path $PSScriptRoot'), '$PSScriptRoot in a parameter default fails on Windows PowerShell 5.1')
+    assert.match(checklist, /& \$nodeExe \$contractPath --base64/, 'the contract is not read through node --base64')
+    // A failing node writes to stderr; under ErrorActionPreference 'Stop' that aborts the script (exit 1)
+    // before the exit-4 branch. The call must run with 'Continue' and be judged by $LASTEXITCODE.
+    assert.match(checklist, /\$ErrorActionPreference = 'Continue'\s*\r?\n\$contractB64 = \(& \$nodeExe/, 
+        'the contract call is not isolated from ErrorActionPreference=Stop')
+    assert.match(checklist, /if \(\$nodeExit -ne 0 -or -not \$contractB64\)/, 'the contract call is not judged by its exit code')
+    assert.match(checklist, /ConvertFrom-Json/, 'the contract JSON is not parsed')
+    assert.match(checklist, /\[Text\.Encoding\]::UTF8\.GetString\(\[Convert\]::FromBase64String/, 'base64 decoding is missing')
+})
+
+t('section 0 speaks only values taken from the contract', () => {
+    for (const re of [
+        /\$vcredistDlls = @\(\$contract\.dlls\)/,
+        /\$vcredistTitle = \[string\]\$contract\.titleZh/,
+        /\$vcredistUrl = \[string\]\$contract\.url/,
+        /\$vcredistDocs = \[string\]\$contract\.docsUrl/,
+        /\$vcredistExit = \[int\]\$contract\.exitCode/,
+    ]) {
+        assert.match(checklist, re, `preflight no longer derives a value from the contract: ${re}`)
+    }
+    // The exit code printed and returned is the contract's, and the card pins that value at 3.
+    assert.match(checklist, /exit \$vcredistExit/)
+    assert.match(checklist, /'EXIT ' \+ \$vcredistExit \+ ' = '/)
+    assert.equal(contract.exitCode, EXIT_CODE_MISSING_RUNTIME)
     assert.equal(EXIT_CODE_MISSING_RUNTIME, 3)
 })
 
-t('checklist message carries the shared constants verbatim (no drift from vcredist.mjs)', () => {
-    for (const needle of [RUNTIME_TITLE_ZH, REDIST_URL, REDIST_DOCS_URL, ...RUNTIME_DLLS]) {
-        assert.ok(checklist.includes(needle), `windows-checklist.ps1 no longer contains: ${needle}`)
-    }
-    // The card's wording, spelled out rather than only via the constant.
-    assert.ok(checklist.includes('需要 Microsoft Visual C++ 2015–2022 x64 Redistributable'))
+t('an unreadable contract fails loudly with its own exit code instead of a wrong verdict', () => {
+    const at = indexOfMatch(checklist, /FAIL     vc\+\+-runtime-contract/, 'contract failure branch')
+    const exitAt = indexOfMatch(checklist, /exit 4/, 'exit 4')
+    assert.ok(at < exitAt, 'the contract failure must be reported before exiting 4')
+    assert.match(checklist, /nothing was measured/, 'the failure branch must say nothing was measured')
 })
 
 t('preflight has the isolated-directory seam, and announces when it is used', () => {
@@ -119,11 +165,16 @@ t('a failed preflight is presented as a dialog and exits 3 instead of starting',
     assert.ok(presenterAt < initAt, 'the dialog must be presented before application.init()')
 })
 
-t('the wrapper uses a blocking dialog with the download action and never auto-executes a download', () => {
-    assert.match(preflightTs, /dialog\.showMessageBoxSync\(/)
-    assert.match(preflightTs, /shell\.openExternal\(REDIST_URL\)/)
-    assert.match(preflightTs, /findRedistInstaller\(/)
-    assert.match(preflightTs, /\/install', '\/passive'/)
+t('the Electron adapter delegates to the tested loop instead of re-implementing it', () => {
+    // This is the whole point of the refactor: vcredistStartup.test.mjs can only prove the app's
+    // Retry/Quit behaviour if the app runs that module's loop.
+    assert.match(preflightTs, /from '\.\.\/\.\.\/smartssh\/app\/vcredistStartup\.mjs'/, 'the adapter does not import the tested module')
+    assert.match(preflightTs, /resolveMissingRuntime\(\{/, 'the adapter does not call resolveMissingRuntime()')
+    assert.ok(!/for \(;;\)/.test(preflightTs), 'the adapter still owns its own dialog loop')
+    assert.match(preflightTs, /dialog\.showMessageBoxSync\(/, 'the adapter must show a native blocking dialog')
+    assert.match(preflightTs, /shell\.openExternal\(/, 'the download button must open the official page')
+    assert.match(preflightTs, /findRedistInstaller\(/, 'a drop-in installer must still be offered')
+    assert.match(preflightTs, /'\/install', '\/passive', '\/norestart'/, 'the silent installer arguments changed')
     // Downloads are the user's action in a browser; the app only runs an installer the user supplied.
     assert.ok(!/https?\.get\(|fetch\(|downloadFile|net\.request/.test(preflightTs),
         'the preflight must not download and execute a binary by itself')
@@ -156,7 +207,7 @@ function runChecklist (args) {
         '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass',
         '-File', CHECKLIST,
         ...args,
-    ], { encoding: 'utf8', timeout: 120_000 })
+    ], { encoding: 'utf8', timeout: 180_000 })
     assert.equal(res.error, undefined, `could not run ${psHost}: ${res.error?.message}`)
     return { code: res.status, out: `${res.stdout ?? ''}${res.stderr ?? ''}` }
 }
@@ -168,7 +219,7 @@ function runChecklistRaw (args) {
         '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass',
         '-File', CHECKLIST,
         ...args,
-    ], { encoding: 'buffer', timeout: 120_000 })
+    ], { encoding: 'buffer', timeout: 180_000 })
     assert.equal(res.error, undefined, `could not run ${psHost}: ${res.error?.message}`)
     return { code: res.status, buf: Buffer.concat([res.stdout ?? Buffer.alloc(0), res.stderr ?? Buffer.alloc(0)]) }
 }
@@ -184,6 +235,30 @@ if (!psHost) {
         fs.mkdirSync(withRuntime, { recursive: true })
         for (const dll of RUNTIME_DLLS) fs.writeFileSync(path.join(withRuntime, dll), 'stub')
         const missingExe = path.join(tmp, 'no-such-exe.exe')
+
+        // A contract that disagrees with the app on purpose: a third DLL and a title nothing else in the
+        // repo contains. If the checklist still reports the app's values, it is not reading the contract.
+        const MUTANT_DLL = 'smartssh-contract-probe.dll'
+        const MUTANT_TITLE = '契約測試：缺 runtime'
+        const mutantContract = path.join(tmp, 'mutant-contract.mjs')
+        fs.writeFileSync(mutantContract, [
+            'const payload = {',
+            '  contract: 1,',
+            "  product: 'Smart SSH',",
+            `  dlls: ${JSON.stringify([...RUNTIME_DLLS, MUTANT_DLL])},`,
+            `  exitCode: ${EXIT_CODE_MISSING_RUNTIME},`,
+            `  titleZh: ${JSON.stringify(MUTANT_TITLE)},`,
+            "  titleEn: 'contract under test',",
+            `  url: ${JSON.stringify(REDIST_URL)},`,
+            `  docsUrl: ${JSON.stringify(REDIST_DOCS_URL)},`,
+            "  installerName: 'vc_redist.x64.exe',",
+            "  dialog: { title: 'x', message: 'y', buttons: [], cancelId: 0 },",
+            '}',
+            "process.stdout.write(Buffer.from(JSON.stringify(payload), 'utf8').toString('base64') + '\\n')",
+        ].join('\n'), 'utf8')
+
+        const brokenContract = path.join(tmp, 'broken-contract.mjs')
+        fs.writeFileSync(brokenContract, "process.stderr.write('boom\\n')\nprocess.exit(5)\n", 'utf8')
 
         // The Windows-only failure mode, pinned at the byte level. Run 22 failed exactly here: PS 5.1
         // encoded the redirected stdout in the OEM code page, so '需要' left the script as '??' and the
@@ -221,6 +296,42 @@ if (!psHost) {
             assert.match(out, /PASS\s+vc\+\+-runtime/)
             assert.match(out, /exe not found/)
             assert.ok(!out.includes(RUNTIME_TITLE_ZH), 'preflight message printed even though it passed')
+            // The PASS detail is derived too: every contract DLL, with the directory it was found in.
+            for (const dll of RUNTIME_DLLS) {
+                assert.ok(out.includes(`${dll}=`), `PASS detail does not name ${dll}:\n${out}`)
+            }
+        })
+
+        t('a mutated contract changes the verdict: the extra DLL is the one named', () => {
+            const { code, out } = runChecklist([
+                '-Exe', missingExe, '-ExpectedSha', '0'.repeat(64), '-RuntimeDirs', empty,
+                '-ContractScript', mutantContract,
+            ])
+            assert.equal(code, EXIT_CODE_MISSING_RUNTIME, `exit ${code}, output:\n${out}`)
+            assert.ok(out.includes(MUTANT_DLL), `the mutated DLL was not reported:\n${out}`)
+            assert.ok(out.includes(MUTANT_TITLE), `the mutated title was not printed:\n${out}`)
+            assert.ok(!out.includes(RUNTIME_TITLE_ZH), 'the app title was printed from somewhere else:\n' + out)
+            assert.ok(/missing\/缺少/.test(out), `no missing line:\n${out}`)
+        })
+
+        t('an unreadable contract exits 4 (never a false "runtime missing" or a pass)', () => {
+            const { code, out } = runChecklist([
+                '-Exe', missingExe, '-ExpectedSha', '0'.repeat(64), '-RuntimeDirs', empty,
+                '-ContractScript', brokenContract,
+            ])
+            assert.equal(code, 4, `exit ${code} (expected 4), output:\n${out}`)
+            assert.match(out, /vc\+\+-runtime-contract/, `the contract failure was not named:\n${out}`)
+            assert.ok(!out.includes(RUNTIME_TITLE_ZH), `a missing-runtime verdict was invented:\n${out}`)
+            assert.ok(!/PASS\s+vc\+\+-runtime/.test(out), `the preflight claimed a pass:\n${out}`)
+        })
+
+        t('a contract path that does not exist exits 4', () => {
+            const { code, out } = runChecklist([
+                '-Exe', missingExe, '-ExpectedSha', '0'.repeat(64), '-RuntimeDirs', empty,
+                '-ContractScript', path.join(tmp, 'nope-contract.mjs'),
+            ])
+            assert.equal(code, 4, `exit ${code} (expected 4), output:\n${out}`)
+            assert.match(out, /contract script not found/)
         })
     } finally {
         fs.rmSync(tmp, { recursive: true, force: true })
@@ -236,6 +347,6 @@ const fails = r.filter(([status]) => status === 'FAIL').length
 const skipNote = skipped.length > 0 ? `, ${skipped.length} skipped` : ''
 console.log(`${r.length - fails}/${r.length} passed${skipNote}`)
 if (skipped.length > 0) {
-    console.log(`NOTE: the behavioural half of this file needs PowerShell; on Windows CI/VM it runs for real.`)
+    console.log('NOTE: the behavioural half of this file needs PowerShell; on Windows CI/VM it runs for real.')
 }
 process.exit(fails ? 1 : 0)

@@ -31,9 +31,9 @@ exe 未經程式碼簽章，第一次執行會有 SmartScreen 提示，見文末
   程式只會執行**你放進去**的檔案，永遠不會自己去下載並執行二進位檔。
 - 驗收清單同樣會先檢查：缺 runtime 時 `windows-checklist.ps1` 會在任何量測之前以 exit code 3 失敗，
   並印出同一段訊息。
-- **出廠 exe 不含任何微軟 binary**（沒有 redist DLL、沒有 installer）；runtime 由微軟自己的 installer
-  裝在系統上。為何選「偵測 + 指引」而不是內嵌 installer，理由見
-  [docs/vcredist-decision.md](docs/vcredist-decision.md)。
+- **方案 B（啟動引導）**：出廠 exe 不含任何微軟 binary（沒有 redist DLL、沒有 installer），runtime 由
+  微軟自己的 installer 裝在系統上；app 只負責偵測、說明、開下載頁與重試。為何不選方案 A（內建 25 MB
+  redist）、授權合規聲明與驗收證據，見 [docs/vcredist-decision.md](docs/vcredist-decision.md)。
 
 ## Portable 行為
 
