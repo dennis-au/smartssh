@@ -1,0 +1,16 @@
+{
+    "run":  81,
+    "commit":  "a1e688350759e3d27ae3cf5ef6d1686cf8c0d2ed",
+    "status":  "cancelled",
+    "steps":  {
+                  "install":  "cancelled",
+                  "tests":  "skipped",
+                  "webpack":  "skipped",
+                  "buildinfo":  "skipped",
+                  "portable":  "skipped",
+                  "setup":  "skipped",
+                  "hash":  "skipped"
+              },
+    "sha256":  "",
+    "exe":  ""
+}
