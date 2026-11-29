@@ -5,7 +5,13 @@
 // hardest possible bug to notice. So the BOM is stripped here, and the required fields are validated:
 // anything unexpected there yields `null` and the UI shows "dev" — never a plausible-looking fake.
 
-export const BASE_RE = /^\d+\.\d+\.\d+$/
+// A build without a release tag keeps the base `0.0.0` and marks itself with a prerelease suffix
+// (`0.0.0-dev` from scripts/vars.mjs, `…-nightly.<rev>` on a tag-derived checkout). The suffix is
+// part of the identity, not noise: rejecting it made every dev portable publish a buildinfo that
+// this consumer threw away, so the metrics writer had no build identity and silently wrote no file
+// (t_a9339181 — the same exe writes the moment the base parses). Accept digits-dot-digits-dot-digits
+// with an optional semver prerelease; still refuse `v1.0.238`, `dev`, and empty segments.
+export const BASE_RE = /^\d+\.\d+\.\d+(?:-(?:[0-9A-Za-z]+(?:\.[0-9A-Za-z]+)*))?$/
 // 'sms.<n>' comes from GitHub run numbers, 'local.<n>' from build-local.ps1 — both are builds,
 // 'dev' stays reserved for a checkout with no buildinfo at all (yarn start).
 export const BUILD_RE = /^(sms|local)\.\d+$/

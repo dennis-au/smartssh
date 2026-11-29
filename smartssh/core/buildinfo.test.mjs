@@ -50,6 +50,18 @@ t('local commit parses and is preserved in the version chip', () => {
   assert.deepStrictEqual(info, { base: '1.0.238', build: 'local.7', commit: 'local' })
   assert.strictEqual(formatVersion(info), '1.0.238 · local.7 · local')
 })
+t('a dev checkout identity parses: 0.0.0-dev is a version, not a typo (t_a9339181)', () => {
+  const dev = '{"base":"0.0.0-dev","build":"sms.61","commit":"5afedd6","builtAt":"2026-11-28T23:22:28Z"}'
+  assert.deepStrictEqual(parseBuildInfo(dev), { base: '0.0.0-dev', build: 'sms.61', commit: '5afedd6', builtAt: '2026-11-28T23:22:28Z' })
+  assert.strictEqual(formatVersion(parseBuildInfo(dev)), '0.0.0-dev · sms.61 · 5afedd6')
+  const nightly = '{"base":"1.0.250-nightly.7","build":"sms.62","commit":"5afedd6"}'
+  assert.strictEqual(parseBuildInfo(nightly).base, '1.0.250-nightly.7')
+})
+t('a base that is only the word dev, or a malformed prerelease, is still refused', () => {
+  for (const base of ['dev', 'v0.0.0-dev', '0.0.0-', '0.0.0-dev-', '0.0.0--dev', '0.0', '0.0.0.0', '0.0.0-dev beta']) {
+    assert.strictEqual(parseBuildInfo(JSON.stringify({ base, build: 'sms.61', commit: '5afedd6' })), null, base)
+  }
+})
 t('unknown and short commit values still return null', () => {
   for (const commit of ['unknown0', 'abc']) {
     assert.strictEqual(parseBuildInfo(JSON.stringify({ base: '1.0.238', build: 'local.7', commit })), null, commit)

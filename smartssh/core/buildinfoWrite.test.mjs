@@ -10,6 +10,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { makeBuildInfo, renderBuildInfo, writeBuildInfo, readBuildInfo } from './buildinfoWrite.mjs'
+import { BASE_RE } from './buildinfo.mjs'
 
 const r = []; const t = (n, f) => { try { f(); r.push(['PASS', n]) } catch (e) { r.push(['FAIL', n + ' :: ' + e.message]) } }
 
@@ -68,6 +69,25 @@ t('optional sha256 is written verbatim and invalid values are rejected', () => {
   assert.ok(!Object.hasOwn(makeBuildInfo(fields), 'sha256'))
   for (const invalid of ['', 'g'.repeat(64), [sha256], null]) {
     assert.throws(() => makeBuildInfo({ ...fields, sha256: invalid }), /sha256 must be 64 hex/)
+  }
+})
+
+t('the version a dispatch build ships (workflow fallback) survives producer -> consumer', () => {
+  // The bug this pins: the workflow ships base "0.0.0-dev" for a manual run and the consumer's
+  // BASE_RE refused it, so the exe carried a buildinfo nobody could read and wrote no metrics.
+  // Derive the value from the workflow itself so a changed fallback is tested, not assumed.
+  const WORKFLOW = repoFile('.github/workflows/smartssh-win.yml')
+  const m = /^\s+SMARTSSH_VERSION_FALLBACK:\s*"([^"]+)"/m.exec(WORKFLOW)
+  assert.ok(m, 'workflow lost SMARTSSH_VERSION_FALLBACK; the dev exe has no identity')
+  const devBase = m[1]
+  assert.ok(BASE_RE.test(devBase), `the shipped dev base ${devBase} is not a base the consumer accepts`)
+  const dir = mkdtempSync(join(tmpdir(), 'smartssh-buildinfo-dev-'))
+  try {
+    const { file, info } = writeBuildInfo(dir, { version: devBase, build: 'sms.61', commit: '5afedd6', builtAt: '2026-11-28T23:22:28Z' })
+    assert.strictEqual(info.base, devBase)
+    assert.deepStrictEqual(readBuildInfo(file), info, 'consumer must parse the dev identity the producer wrote')
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
   }
 })
 

@@ -589,6 +589,15 @@ export class BaseTerminalTabComponent<P extends BaseTerminalProfile> extends Bas
                 // <exe dir>/data/metrics.json), so a renderer without process.execPath still runs.
                 metrics: isMeasureEnabled(env),
                 measurement: (caseId: string) => this.measureSmartSSHCase(caseId),
+                // A metrics failure used to be a closure variable nobody read: with SMARTSSH_MEASURE=1
+                // the app simply wrote no file and said nothing (t_a9339181). Now the reason reaches
+                // the app log and the renderer console, so an acceptance run can read it instead of
+                // guessing from an absent file.
+                onMetricsError: (error: any, info: any) => {
+                    const message = `SmartSSH UI metrics ${info?.where ?? 'write'} failed: ${error?.message ?? String(error)}`
+                    this.logger.warn(message)
+                    console.error(message)
+                },
             })
         } catch (error) {
             this.logger.warn('SmartSSH proposal service failed to start', error)

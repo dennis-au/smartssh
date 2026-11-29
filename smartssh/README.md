@@ -78,7 +78,9 @@ SmartSSH 的 portable build 由 electron-builder 的 `portable` target 產生，
   幾何與 DPR 來自 `CASE_SPEC`，不計入實測數。判檔最後一行 `live measurements: N/3` 顯示實測覆蓋率。
 - build 身份由 exe 旁邊的 `resources\extras\smartssh-buildinfo.json` 讀（依序再試
   `<exe>\data\`、`<exe>\extras\`，最後才是開發用的 cwd 相對路徑）；同一個檔就是 checklist 傳給
-  `--buildinfo` 的那個。`build.sha256` 必須是 exe 的 64 位十六進位 SHA-256。若 buildinfo 未提供，
+  `--buildinfo` 的那個。`base` 接受 semver 形（`1.0.249`）同 prerelease 後綴（`0.0.0-dev`、
+  `1.0.250-nightly.7`），所以 manual run 出嘅 dev exe 一樣有身份、一樣寫得到 metrics；`v1.0.238`
+  同 `dev` 仍然當無效。`build.sha256` 必須是 exe 的 64 位十六進位 SHA-256。若 buildinfo 未提供，
   app 會讀 `PORTABLE_EXECUTABLE_FILE` 指向的外層 portable exe 計算，而非解壓後的副本；
   非 portable 則用 `process.execPath`。無法確認身份就不寫檔。checklist 用 `--exe-sha` 傳入
   它對受測 exe 算出的雜湊，比對是否同一個檔。

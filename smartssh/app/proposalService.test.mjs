@@ -7,13 +7,13 @@
 //     controls barModel() allows — not about internal fields.
 import assert from 'node:assert/strict'
 import { execSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import pkg from '@xterm/headless'
 
-import { createProposalService, buildMeasurement } from './proposalService.mjs'
+import { createProposalService, buildMeasurement, readBuildInfo } from './proposalService.mjs'
 import { STATES } from '../core/barModel.mjs'
 import { CASE_IDS, countLive, judgeMetrics, parseMetrics, summarise } from '../core/metrics.mjs'
 
@@ -585,6 +585,88 @@ test('W. flushing cached geometry after token removal still records the live arm
     assert.equal(c.trustVisible.gateReason, c.gateReason)
   }
   service.stop()
+})
+
+// ---------------------------------------------------------------- dev build identity (t_a9339181)
+// The shipped 0.0.0-dev portable wrote no metrics file at all while 1.0.249 did. The difference was
+// not the wiring: `parseBuildInfo()` refused the dev base (`0.0.0-dev` failed `^\d+\.\d+\.\d+$`), so
+// `readBuildInfo()` answered null and `metricsDocument()` threw before any write. These two tests pin
+// the identity half and the "the reason is no longer swallowed" half.
+test('V. a 0.0.0-dev buildinfo is a real identity and the metrics document is written', async () => {
+  const term = head(78, 7)
+  await write(term, PROMPT)
+  const dir = mkdtempSync(join(tmpdir(), 'smartssh-devbuild-'))
+  const binfo = join(dir, 'extras', 'smartssh-buildinfo.json')
+  const metricsPath = join(dir, 'out', 'metrics.json')
+  const sha = 'b'.repeat(64)
+  mkdirSync(dirname(binfo), { recursive: true })
+  writeFileSync(binfo, JSON.stringify({
+    base: '0.0.0-dev', build: 'sms.61', commit: '5afedd6',
+    builtAt: '2026-11-28T23:22:28Z', sha256: sha,
+  }), 'utf8')
+  try {
+    const build = readBuildInfo([binfo])
+    assert.ok(build, 'a dev buildinfo must yield a build identity, not null')
+    assert.equal(build.version, '0.0.0-dev · sms.61 · 5afedd6')
+    assert.equal(build.commit, '5afedd6')
+
+    const { service, clock } = makeService(term, {
+      service: {
+        metrics: true,
+        metricsPath,
+        build,
+        measurement: caseId => caseId === '683x512' ? {
+          measuredViewport: { wCss: 683, hCss: 512, devicePixelRatio: 1.25, rows: 24, cols: 78, heightPx: 432, cellHeightPx: 18 },
+        } : {},
+      },
+    })
+    service.tick()
+    clock.advance(1200)
+    service.tick()
+    const { doc } = service.flushMetrics()
+    service.stop()
+
+    assert.equal(doc.build.version, '0.0.0-dev · sms.61 · 5afedd6')
+    const parsed = parseMetrics(readFileSync(metricsPath, 'utf8'))
+    assert.equal(parsed.error, undefined, `metrics.json invalid: ${parsed.error}`)
+    const results = judgeMetrics(parsed.metrics, { commit: '5afedd6', sha256: sha })
+    const failures = results.filter(r => r.status === 'FAIL')
+    assert.equal(failures.length, 0, failures.map(r => `${r.name}: ${r.detail}`).join('\n'))
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('W. a metrics write failure reaches onMetricsError once, with the real reason', async () => {
+  const term = head()
+  await write(term, PROMPT)
+  const dir = mkdtempSync(join(tmpdir(), 'smartssh-metricserr-'))
+  const seen = []
+  try {
+    const { service, clock } = makeService(term, {
+      service: {
+        metrics: true,
+        metricsPath: join(dir, 'metrics.json'),
+        build: { version: '1.0.250 · local.1 · 0000000', sha256: 'c'.repeat(64), commit: '0000000' },
+        measurement: caseId => caseId === '683x512' ? {
+          measuredViewport: { wCss: 683, hCss: 512, devicePixelRatio: 1.25, rows: 24, cols: 78, heightPx: 432, cellHeightPx: 18 },
+        } : {},
+        writeFile: () => { throw new Error('EACCES: metrics refused') },
+        onMetricsError: (error, info) => seen.push({ message: error?.message, where: info?.where }),
+      },
+    })
+    service.tick()
+    clock.advance(1200)
+    service.tick() // retried on the throttle window, reported once
+    assert.equal(seen.length, 1, `reported ${seen.length} times`)
+    assert.equal(seen[0].where, 'write')
+    assert.match(seen[0].message, /EACCES/)
+    assert.equal(service.metricsError().message, 'EACCES: metrics refused')
+    service.stop() // the teardown flush fails for the same reason: still one report
+    assert.equal(seen.length, 1)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 })
 
 // ---------------------------------------------------------------- runner

@@ -5,6 +5,27 @@
 
 ## [未發佈]
 
+### dev build 終於有可讀嘅 build 身份（metrics 唔再靜靜唔寫）
+- 之前 `0.0.0-dev` 呢個 base 過唔到 consumer 嘅 `BASE_RE`（`^\d+\.\d+\.\d+$`），
+  `parseBuildInfo()` 回 `null` → `readBuildInfo()` 回 `null` → `metricsDocument()` throw，
+  而 throw 被 `metricsError` 吞掉：`SMARTSSH_MEASURE=1` 之下**一個寫入都冇、console 亦冇 error**，
+  `windows-checklist.ps1` 只可以 SKIPPED。1.0.249 寫得到只係因為佢個 base 係 `1.0.249`。
+  現在 `BASE_RE` 接受 semver 嘅 prerelease 後綴（`0.0.0-dev`、`1.0.250-nightly.7`），
+  `v1.0.238`／`dev`／`0.0.0-dev-` 仍然拒絕 — `smartssh/core/buildinfo.mjs`
+- About／版本 chip 對 dev build 由 `dev` 變成 `0.0.0-dev · sms.61 · 5afedd6`：dev build 有真身份，
+  但 base 仍然係 `0.0.0-dev`，唔會冒充任何 release 號。
+- 產品副本都搵得到：portable exe 嘅 buildinfo 由 CI 寫入 payload（`resources/extras/`），
+  解壓後喺 `process.resourcesPath` 隔籬，而 `PORTABLE_EXECUTABLE_DIR` 指住 stub 資料夾，
+  所以舊 lookup 一定要人手喺 stub 隔籬放一份。現在 lookup 會 fallback 讀 payload 自己嗰份
+  （operator 放嘅仍然優先）— `smartssh/app/proposalService.mjs` (`buildInfoPaths`)
+- metrics 失敗唔會再靜：`createProposalService({ onMetricsError })` 每個唔同原因只報一次，
+  tab 會寫入 app log 同 renderer console（`SmartSSH UI metrics write failed: …`）—
+  `smartssh/app/proposalService.mjs`、`tabby-terminal/src/api/baseTerminalTab.component.ts`
+- 契約測試：dev 身份 parse、producer（workflow `SMARTSSH_VERSION_FALLBACK`）→ consumer 來回、
+  portable payload 身份 fallback、`onMetricsError` 只報一次且帶真原因 —
+  `smartssh/core/buildinfo.test.mjs`、`smartssh/core/buildinfoWrite.test.mjs`、
+  `smartssh/app/proposalService.test.mjs`、`smartssh/app/metricsWriter.e2e.test.mjs`
+
 ### 真量測唔可以歸零（metrics 誠實化）
 - writer 只有收到 runtime 交出的真實 viewport（`measuredViewport`：`wCss`/`hCss`/DPR/`rows`/`cols`/
   `cellHeightPx`/`heightPx`，而且同該 case 幾何相差 ≤2 CSS px）才會標 `measured:true` /

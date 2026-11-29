@@ -24,8 +24,9 @@ env:
   # The version is NOT set here: a tag push (v*) derives it in the "Resolve version" step below, so
   # the exe name and the About chip can never disagree with the tag that produced them. This is only
   # the fallback for a manual run. It stays semver-shaped on purpose ('-dev' pre-release): the build
-  # tools reject a non-semver version, and BASE_RE in smartssh/core/buildinfo.mjs rejects it too, so
-  # such a build shows "dev" in the UI — a dev build, never a fake release number.
+  # tools reject a non-semver version. The consumer accepts it too (BASE_RE in
+  # smartssh/core/buildinfo.mjs), because a dev build still needs a readable identity — without one
+  # the UI metrics writer has nothing to bind its numbers to and silently writes no file.
   SMARTSSH_VERSION_FALLBACK: "0.0.0-dev"
 jobs:
   portable:

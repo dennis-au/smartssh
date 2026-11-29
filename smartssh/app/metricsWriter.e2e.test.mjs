@@ -171,6 +171,31 @@ try {
     assert.match(run.stdout, /0 fail \/ 0 skipped/)
   })
 
+  test('a portable exe finds the identity shipped inside its payload (t_a9339181)', () => {
+    // Layout of a real portable run: the operator runs <dir>\Smart SSH.exe (the NSIS stub), so
+    // PORTABLE_EXECUTABLE_DIR is <dir>; the payload is extracted elsewhere and carries the same
+    // extras/smartssh-buildinfo.json CI wrote. Nothing is hand-placed next to the stub.
+    const stubDir = join(dir, 'portable-stub')
+    mkdirSync(stubDir, { recursive: true })
+    const extractedExtras = join(dir, 'extract', 'resources', 'extras')
+    mkdirSync(extractedExtras, { recursive: true })
+    writeFileSync(join(extractedExtras, 'smartssh-buildinfo.json'), JSON.stringify(BUILDINFO), 'utf8')
+
+    const env = { PORTABLE_EXECUTABLE_DIR: stubDir }
+    const execPath = join(dir, 'extract', 'Smart SSH.exe')
+    const paths = buildInfoPaths(env, execPath, join(dir, 'extract', 'resources'))
+    const identity = readBuildInfo(paths, { exeSha: 'a'.repeat(64) })
+    assert.ok(identity, `payload buildinfo was not found in:\n${paths.join('\n')}`)
+    assert.equal(identity.commit, commit)
+    assert.equal(identity.version, `1.0.238 · local.1 · ${commit}`)
+
+    // An operator-placed copy beside the stub still wins over the payload copy.
+    const operatorExtras = join(stubDir, 'resources', 'extras')
+    mkdirSync(operatorExtras, { recursive: true })
+    writeFileSync(join(operatorExtras, 'smartssh-buildinfo.json'), JSON.stringify({ ...BUILDINFO, commit: 'c0ffee1' }), 'utf8')
+    assert.equal(readBuildInfo(buildInfoPaths(env, execPath), { exeSha: 'a'.repeat(64) }).commit, 'c0ffee1')
+  })
+
   test('build identity uses a stored sha first, computes a real portable sha as fallback, and rejects unknown sha', () => {
     const withSha = join(dir, 'buildinfo-with-sha.json')
     writeFileSync(withSha, JSON.stringify({ ...BUILDINFO, sha256: 'f'.repeat(64) }), 'utf8')

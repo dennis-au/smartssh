@@ -162,19 +162,30 @@ export function buildMeasurement (caseId, reading = {}) {
 }
 
 /**
- * Where the build identity is looked for, exe first.
+ * Where the build identity is looked for, operator/exe folder first, then the shipped payload.
  *
  * electron-builder copies `extras/` to `<exe dir>\resources\extras` (see electron-builder.yml
  * `extraResources`), which is exactly where windows-checklist.ps1 reads the identity from. The
  * cwd-relative dev paths stay last so `yarn start` from a checkout keeps working. A metrics file
  * with no build identity is rejected by metrics-check, so this lookup decides PASS vs "invalid".
+ *
+ * A portable exe is the case that used to break: its `PORTABLE_EXECUTABLE_DIR` is the folder holding
+ * the stub, while the payload (and the buildinfo CI wrote into it) is extracted next to the inner
+ * exe, which is `process.resourcesPath/..`. Looking only under `base` therefore found nothing unless
+ * an operator hand-placed a copy beside the stub, so `data/metrics.json` was never written
+ * (t_a9339181). The payload copy is read as a fallback, never over an operator-placed identity.
  * @param {Record<string, string|undefined>} [env]
  * @param {string} [execPath]
+ * @param {string} [resourcesPath]  process.resourcesPath under Electron; absent under plain node
  * @returns {string[]}
  */
-export function buildInfoPaths (env = process.env, execPath = process.execPath) {
+export function buildInfoPaths (env = process.env, execPath = process.execPath, resourcesPath = process.resourcesPath) {
   const out = []
   let base = null
+  const exeDir = (() => {
+    const exe = typeof execPath === 'string' ? execPath.trim() : ''
+    return exe ? dirname(exe) : null
+  })()
   try { base = metricsBaseDir(env, execPath) } catch { /* no exe dir known: dev paths only */ }
   if (base) {
     out.push(
@@ -183,8 +194,14 @@ export function buildInfoPaths (env = process.env, execPath = process.execPath) 
       join(base, 'extras', 'smartssh-buildinfo.json'),
     )
   }
+  // The payload's own copy: read-only, written by CI before packaging, and the identity the exe
+  // actually shipped with. `resourcesPath` is unset outside Electron, so the exe-relative form
+  // covers a renderer that only knows execPath.
+  const shipped = typeof resourcesPath === 'string' ? resourcesPath.trim() : ''
+  if (shipped) out.push(join(shipped, 'extras', 'smartssh-buildinfo.json'))
+  if (exeDir) out.push(join(exeDir, 'resources', 'extras', 'smartssh-buildinfo.json'))
   out.push(...DEFAULT_BUILDINFO_PATHS)
-  return out
+  return [...new Set(out)]
 }
 
 /** Read buildinfo and bind it to the executable this instance is running from. */
@@ -226,6 +243,9 @@ export function readBuildInfo (paths = buildInfoPaths(), deps = {}) {
  * @param {(caseId: string, ctx: object) => object} [options.measurement]  per-case reading
  * @param {number} [options.metricsWriteMs]  max age of the on-disk capture while unchanged (default 1s)
  * @param {(path: string, text: string) => void} [options.writeFile]       injectable for tests
+ * @param {(error: unknown, info: {where: string, message: string}) => void} [options.onMetricsError]
+ *        called once per distinct metrics failure (capture/write/flush) so a swallowed reason is
+ *        visible in the app log instead of only as a missing file
  */
 export function createProposalService (options = {}) {
   const resolveBuffer = typeof options.buffer === 'function' ? options.buffer : () => options.buffer
@@ -268,7 +288,32 @@ export function createProposalService (options = {}) {
   let published = null
   let timer = null
   let metricsError = null
+  let reportedMetricsError = ''
   const listeners = new Set()
+
+  /**
+   * Record a metrics failure and hand it to the injected reporter.
+   *
+   * Before this, `metricsError` was a closure variable that nothing read while the app was running:
+   * a dev build whose buildinfo was rejected wrote no file at all and said nothing, and the only
+   * observable symptom was an absent `metrics.json` (t_a9339181). The write is retried on the
+   * throttle window, so the reporter is called once per distinct failure instead of every 120 ms.
+   * A throwing reporter must never break the state machine that owns the bar.
+   * @param {unknown} error
+   * @param {'capture'|'write'|'flush'} where
+   */
+  function noteMetricsError (error, where) {
+    metricsError = error
+    const message = typeof error?.message === 'string' ? error.message : String(error)
+    const signature = message
+    if (signature === reportedMetricsError) return
+    reportedMetricsError = signature
+    if (typeof options.onMetricsError === 'function') {
+      try {
+        options.onMetricsError(error, { where, message })
+      } catch { /* a broken reporter must not take the service down with it */ }
+    }
+  }
 
   // ---------------------------------------------------------------- token / arming
   // The token is either pushed in (setToken, the latest push's token) or read live from the host.
@@ -640,7 +685,7 @@ export function createProposalService (options = {}) {
           ...measurementOptions, ...reading, state: barState, armed: isArmed, gateReason: gate.reason,
         })
       } catch (error) {
-        metricsError = error
+        noteMetricsError(error, 'capture')
         continue
       }
       const prev = measurements.get(id)
@@ -711,7 +756,7 @@ export function createProposalService (options = {}) {
     try {
       return writeMetricsFile()
     } catch (error) {
-      metricsError = error
+      noteMetricsError(error, 'write')
       lastWriteAt = now() // retry after the throttle window, not on every poll
       return null
     }
@@ -742,7 +787,7 @@ export function createProposalService (options = {}) {
     stopped = true
     if (timer) { clearInterval(timer); timer = null }
     if (metricsEnabled) {
-      try { flushMetrics() } catch (error) { metricsError = error }
+      try { flushMetrics() } catch (error) { noteMetricsError(error, 'flush') }
     }
     listeners.clear()
   }
