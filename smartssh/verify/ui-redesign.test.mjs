@@ -352,6 +352,23 @@ test('dark is the product default and the light variant stays an opt-in', () => 
   assert.doesNotThrow(() => assertDarkDefault(read(FILES.appIndex)))
 })
 
+test('every tab-bar toolbar button carries a name for assistive tech', () => {
+  const pug = read('tabby-core/src/components/appRoot.component.pug')
+  const toolbarButtons = pug.match(/button\.btn\.btn-secondary\.btn-tab-bar\([\s\S]*?\n\s*\)/g) ?? []
+  assert.ok(toolbarButtons.length >= 3, `expected the tab-bar toolbar buttons, found ${toolbarButtons.length}`)
+  for (const block of toolbarButtons) {
+    assert.match(block, /\[attr\.aria-label\]='/, 'a toolbar button has no aria-label: ' + block.replace(/\s+/g, ' ').slice(0, 90))
+  }
+})
+
+test('mutant: a toolbar button without its aria-label turns the accessibility check red', () => {
+  const pug = read('tabby-core/src/components/appRoot.component.pug')
+  const mutant = pug.replace("                        [attr.aria-label]='button.label',\n", '')
+  assert.notEqual(mutant, pug)
+  const blocks = mutant.match(/button\.btn\.btn-secondary\.btn-tab-bar\([\s\S]*?\n\s*\)/g) ?? []
+  assert.ok(blocks.some(b => !/\[attr\.aria-label\]='/.test(b)), 'the mutant must be detected')
+})
+
 /* ================================================================================ mutants */
 
 test('mutant: deleting a colour token turns the token check red', () => {
