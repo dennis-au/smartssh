@@ -1,0 +1,139 @@
+{
+  "card": "W22 relay E2E: Hermes -> SmartSSH (Windows) -> relay -> approved command really runs on a Linux target",
+  "verdict": "PASS",
+  "date_hkt": "2026-11-29",
+  "run_started_hkt": "2026-11-29T11:27:11+08:00",
+  "run_finished_hkt": "2026-11-29T12:07:10+08:00",
+  "relay": {
+    "runs_on": "VM 210 (win-accept) guest, loopback only",
+    "bind": "127.0.0.1:8787",
+    "pid": 2260,
+    "process": "\"C:\\Program Files\\nodejs\\node.exe\" C:\\work\\relay-e2e-w22\\smartssh\\hermes\\serveRelay.mjs --port 8787 --host 127.0.0.1",
+    "node_version": "v22.23.5",
+    "code_source": "git archive of origin/smartssh (smartssh/relay, smartssh/hermes, smartssh/core/redact.mjs)",
+    "token": "48 hex chars, held in 0600 files on both sides (host ~/.config/smartssh/profiles/project-manager.token, guest C:\\work\\relay-e2e-w22\\token); value never printed, logged, or placed in argv",
+    "auth_check": {
+      "GET /v1/tabs without token": 401,
+      "GET /v1/tabs with token": 200
+    },
+    "profiles_route": {
+      "GET /v1/profiles with token": {
+        "profiles": [
+          "project-manager"
+        ]
+      },
+      "http": 200
+    }
+  },
+  "hermes_side": {
+    "profile": "project-manager",
+    "profile_config": "~/.config/smartssh/profiles/project-manager.json (0600)",
+    "profile_token_file": "~/.config/smartssh/profiles/project-manager.token (0600)",
+    "relay_url_in_profile": "http://127.0.0.1:8787",
+    "how_host_reaches_a_windows_loopback_relay": "ssh -L 127.0.0.1:8787:127.0.0.1:8787 hermes@192.168.0.32 (via pve ProxyCommand) — see deviation D1",
+    "cli": "node smartssh/hermes/cli.mjs (origin/smartssh fb4827f)"
+  },
+  "app": {
+    "exe": "smartssh-1.0.251-portable-x64.exe",
+    "sha256": "AF11340BED265601B501548E48ADC8A98C74B2860DFC59300BF3C5D051B98392",
+    "exe_path_on_guest": "C:\\work\\ptarmed\\exe-1251\\smartssh-1.0.251-portable-x64.exe",
+    "main_pid": 2252,
+    "session": 1,
+    "user": "WIN-ACCEPT\\stduser (the logged-on console user)",
+    "env": [
+      "SMARTSSH_RELAY_URL=http://127.0.0.1:8787",
+      "RELAY_TOKEN read from 0600 file at start (value never logged)",
+      "SMARTSSH_ALLOWED_TARGETS=192.168.0.196:22:root"
+    ],
+    "config_dir": "C:\\work\\relay-e2e-w22\\data (TABBY_CONFIG_DIRECTORY), config.yaml holds the single SSH profile test01",
+    "cdp": "127.0.0.1:9333 (--remote-debugging-port, used only to observe the DOM and to click the bar button)"
+  },
+  "tab": {
+    "tab_id": "f77207eb-848a-4282-adcc-d42f1d1d29d7",
+    "session_id": "f77207eb-848a-4282-adcc-d42f1d1d29d7",
+    "host": "192.168.0.196",
+    "ssh_header": "root@192.168.0.196:22",
+    "ssh_banner_on_screen": "[root@test01 ~]#",
+    "prompt_trust": {
+      "trusted": true,
+      "samples": 2,
+      "how": "two smartssh_request_context pushes with the same prompt_sample (terminal Enter then push), relay counts agreements"
+    }
+  },
+  "proposal": {
+    "proposal_id": "cf0edba4-45c8-4112-99bc-5e6728c7605d",
+    "risk": "read",
+    "command": "echo SMARTSSH_RELAY_OK_1251 && date -u > /tmp/smartssh_relay_proof && cat /tmp/smartssh_relay_proof",
+    "why": "W22 relay E2E: prove an approved proposal really runs on test01",
+    "created_by": "node smartssh/hermes/cli.mjs create_proposal --profile project-manager --tab_id <tab> --risk read",
+    "status_after_approval": "executing",
+    "dispatch_response_observed_via_get_proposal": {
+      "status": "executing",
+      "relay_note": "dispatch() answers 200 {status:'executing', command_id, proposal_id, started_at}; GET /v1/proposal shows status executing; 120 s later the proposal answers 410 proposal_dead ('already dispatched')"
+    },
+    "earlier_proposal": {
+      "proposal_id": "96fca6c6-38fa-4604-8e40-0c1481de4d8b",
+      "outcome": "expired unused (trust was still 1/2 samples at that moment; no bar shown)"
+    }
+  },
+  "approval": {
+    "where": "SmartSSH approval bar (label 'Hermes 提案') inside the running app, tab 3 test01",
+    "control": "the 批准 button in that bar",
+    "how": "one real mouse press+release dispatched into the app renderer at the button's centre (CDP Input.dispatchMouseEvent) — the same click handler a human click hits (approveSmartSSH -> barActions.approve -> proposalService.approve -> relay command.dispatch -> bytes fed to the tab's pty)",
+    "nothing_bypassed": "Hermes only wrote a proposal; the app is the only thing that ran the bytes, and only after the click",
+    "approved_at_hkt_approx": "2026-11-29T12:04:47+08:00"
+  },
+  "target_proof": {
+    "vm": 196,
+    "name": "test01",
+    "os": "CentOS Stream 9",
+    "ip": "192.168.0.196",
+    "checked_from": "host -> ssh root@192.168.0.196 (ProxyCommand via pve; guest has no QEMU guest agent running, so no qm guest exec)",
+    "path": "/tmp/smartssh_relay_proof",
+    "exists": true,
+    "size_bytes": 32,
+    "mtime": "2026-11-29 12:04:45.108560398 +0800",
+    "raw_output": "Sun Nov 29 04:04:45 AM UTC 2026\n",
+    "cross_check_seconds": "test01 clock 2026-11-29 04:06:55 UTC while host was 04:07:10 UTC (+/-15 s skew, so the file times line up)"
+  },
+  "screenshots": [
+    {
+      "file": "ci-status/relay-e2e-2026-11-29-before.png",
+      "shows": "bar before approval: 'Hermes 提案', the full command, the why line, 批准 Enter / 唔好 Esc / 全文, tab 3 test01, root@192.168.0.196:22"
+    },
+    {
+      "file": "ci-status/relay-e2e-2026-11-29-after.png",
+      "shows": "after approval: terminal shows '[root@test01 ~]# echo SMARTSSH_RELAY_OK_1251 && date -u > /tmp/smartssh_relay_proof && cat /tmp/smartssh_relay_proof' then SMARTSSH_RELAY_OK_1251 and 'Sun Nov 29 04:04:45 AM UTC 2026', prompt back"
+    }
+  ],
+  "deviations": [
+    {
+      "id": "D1",
+      "subject": "relay reachability",
+      "fact": "The relay is loopback-only on the Windows guest (required: the app refuses plain http to a non-loopback host, and no TLS was set up). Hermes (host) therefore reaches 127.0.0.1:8787 through an ssh -L local forward.",
+      "why_it_matters": "The Hermes<->SmartSSH protocol is HTTP only (no ssh:// URL, relay_url is http://127.0.0.1:8787 and the client refuses ssh schemes), but the carrier of those HTTP bytes is an SSH tunnel. A stricter reading of 'no SSH between Hermes and SmartSSH' would need either the relay on a host both sides reach over plain HTTP loopback-free (https) or Hermes running on the same machine."
+    },
+    {
+      "id": "D2",
+      "subject": "SSH host-key verification",
+      "fact": "The app's config sets ssh.verifyHostKeys: false for this lab run; no host-key prompt was answered.",
+      "why_it_matters": "Convenience for the test only; production should keep verification on."
+    },
+    {
+      "id": "D3",
+      "subject": "test01 credentials",
+      "fact": "A one-off ed25519 key was generated at ~/.config/smartssh/e2e-w22/id_w22 (host) and copied to the guest as C:\\work\\relay-e2e-w22\\id_w22; its public half was appended to root@test01 /root/.ssh/authorized_keys. No host private key was copied to VM 210, and no password is stored anywhere.",
+      "why_it_matters": "Cleanup: remove that public key line from test01 when the lab key is no longer wanted."
+    },
+    {
+      "id": "D4",
+      "subject": "VM 210 disk was 100% full before the run",
+      "fact": "C: reported 0 bytes free; C:\\Windows\\Temp held 21,758 MB of leftover NSIS extraction dirs from earlier app runs. After clearing only C:\\Windows\\Temp (operator-authorised), free space was 29,913 MB and the app launched normally.",
+      "why_it_matters": "Every failed portable-launcher attempt leaves a ~300 MB temp tree behind; two runs can fill the disk again."
+    }
+  ],
+  "open_items": [
+    "The relay and the app are still running on VM 210 for inspection; both are started by scheduled tasks (SmartSSHRelayW22, W22Start) and can be stopped without touching anything else.",
+    "Proposal TTL is fixed at 120 s, so a slow approval window will make the proposal 410 — the operator flow must approve within two minutes."
+  ]
+}
