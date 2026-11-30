@@ -1,0 +1,103 @@
+{
+  "card": "t_be4c2c0d",
+  "claim": "v1.0.256 portable exe on VM 210: a tab pushes its context on terminal output, so line_count grows within 5 s of a command and the relay learns the prompt terminator; the same tab keeps growing after an ssh in/out hop.",
+  "tag": "v1.0.256",
+  "release": {
+    "run": 46341674406,
+    "conclusion": "success",
+    "run_number": 101,
+    "asset": "smartssh-1.0.256-portable-x64.exe",
+    "bytes": 127830404,
+    "draft": true
+  },
+  "exe_sha256": "705c615f27a13b8b76b08df7467106dc1e775eb2190fea2c104d16d3279d6fcc",
+  "sha256_three_way": {
+    "release_asset_downloaded_on_host": "705c615f27a13b8b76b08df7467106dc1e775eb2190fea2c104d16d3279d6fcc",
+    "release_asset_api_digest": "sha256:705c615f27a13b8b76b08df7467106dc1e775eb2190fea2c104d16d3279d6fcc",
+    "artifact_sha256_txt": "705C615F27A13B8B76B08DF7467106DC1E775EB2190FEA2C104D16D3279D6FCC",
+    "vm210_get_filehash": "705C615F27A13B8B76B08DF7467106DC1E775EB2190FEA2C104D16D3279D6FCC",
+    "consistent": true
+  },
+  "vm": "WIN-ACCEPT 192.168.0.32 (session 0)",
+  "at": "2026-11-30T03:28:45Z",
+  "tab_id": "0f65ed2a-d7d6-4c18-b125-c55cec85f7c0",
+  "command": "echo SMARTSSH_TAB_OK && hostname && whoami",
+  "before": {
+    "line_count": 6,
+    "prompt": null
+  },
+  "after": {
+    "line_count": 12,
+    "prompt": ">"
+  },
+  "seconds_to_grow": 0.0,
+  "C1": {
+    "passed": true,
+    "line_count": [
+      6,
+      7
+    ],
+    "prompt_token": ">",
+    "grew_within_seconds": 0.0,
+    "relay_prompt_object": {
+      "token": ">",
+      "trusted": false,
+      "samples": 1
+    }
+  },
+  "C2": {
+    "hop": "ssh -i C:\\work\\ctx\\id_ed25519 hermes@127.0.0.1  (guest key authorised for its own sshd)",
+    "before": {
+      "line_count": 12
+    },
+    "after_hop": {
+      "line_count": 4,
+      "prompt": {
+        "token": ">",
+        "trusted": true,
+        "samples": 2
+      }
+    },
+    "after_exit": {
+      "line_count": 7,
+      "prompt": {
+        "token": ">",
+        "trusted": true,
+        "samples": 3
+      }
+    },
+    "after_command": {
+      "line_count": 10,
+      "prompt": {
+        "token": ">",
+        "trusted": true,
+        "samples": 3
+      }
+    },
+    "seconds_to_grow": 0.51,
+    "passed": true,
+    "same_tab": true
+  },
+  "process_liveness": {
+    "question": "the previous run saw every process gone about 12 s after a Start-Process launch and no 9333 listener",
+    "cause": "a process started from an ssh command session is killed when that session closes (Windows OpenSSH closes the shell job object), and the portable stub needs ~40 s to unpack 127 MB into %TEMP% before the app appears - so a launch through the ssh session looks like a 12 s exit",
+    "fix_for_the_run": "the exe was launched through WMI Win32_Process.Create, outside the ssh session job object",
+    "proof": {
+      "main_pid": 9896,
+      "started": "2026-11-30T11:19:10+08:00",
+      "uptime_min_at_check": 10.1,
+      "devtools_9333_listeners": 1,
+      "note": "app still alive and listening ten minutes after the launching ssh command returned; earlier direct launch of the extracted payload also stayed up >=24 s with 9333 listening"
+    }
+  },
+  "how_prompt_is_read": "GET /v1/tabs/<id>/context carries the counters only (contract v2/v3: tab_id, session_id, line_count, truncated_lines, redacted_segments, severity, range, at, text_state). The prompt the relay learned is on GET /v1/inbox/<id> -> prompt {token, trusted, samples} and on GET /v1/tabs -> prompt {trusted, samples}; prompt_sample is also echoed in the POST /v1/context.push response. In v1.0.255 all three were null because no push ever happened.",
+  "env": {
+    "relay": "host serveRelay.mjs --port 8787 --host 0.0.0.0 --allow-remote",
+    "transport": "pve socat 192.168.0.100:8787 -> host; VM 210 netsh portproxy 127.0.0.1:8787 -> 192.168.0.100:8787",
+    "app_relay_url": "http://127.0.0.1:8787",
+    "app_config": "~/.config/smartssh/hermes-connection.json (0600 token file next to it; token never printed)",
+    "cdp": "VM 210 netsh portproxy 0.0.0.0:9393 -> 127.0.0.1:9333 (Chromium ignores --remote-debugging-address)",
+    "note": "orancm01 is unreachable from VM 210 (port 22 closed), so the ssh hop uses the guest key authorised for its own sshd, as the PM allowed"
+  },
+  "status": "C1 PASS, C2 PASS, sha256 three-way consistent"
+}
