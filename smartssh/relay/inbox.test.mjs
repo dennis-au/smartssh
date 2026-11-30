@@ -102,13 +102,21 @@ test('invalid samples and invalid contexts leave the ledger untouched', async t 
 
 // contract v3: an inbox item carries want_text: true when the request asked for text (the app
 // must then ask a human); a counters-only request keeps the v2 item shape, absence meaning false.
-test('context requests require auth and both IDs, and inbox delivery is one-shot', async t => {
+// Contract v59 (t_be4c2c0d): a request is identified by `tab_id` alone — `session_id` is optional,
+// because the documented `{tab_id, want_text}` body has to work rather than answer 400.
+test('context requests require auth and a tab id, and inbox delivery is one-shot', async t => {
   const { request, inbox } = await start(t, createStore({ now: () => 100 }))
   expectError(await request(REQUEST, { json: ids, auth: false }), 401, 'token_invalid')
   expectError(await request(REQUEST, { json: { session_id: ids.session_id } }), 400, 'bad_request')
-  expectError(await request(REQUEST, { json: { tab_id: ids.tab_id } }), 400, 'bad_request')
+  expectError(await request(REQUEST, { json: {} }), 400, 'bad_request')
   const empty = { tab_id: ids.tab_id, prompt: null, items: [] }
   expectShape(await inbox(), { status: 200, body: empty }, 'rejected requests must not enqueue anything')
+
+  // The tab is named; the session is optional and both shapes must queue a request.
+  const withoutSession = await request(REQUEST, { json: { tab_id: ids.tab_id } })
+  assert.equal(withoutSession.status, 200, 'a request that names its tab must not need the session id')
+  assert.equal(typeof withoutSession.body.request_id, 'string')
+  await inbox()
 
   const { status, body } = await request(REQUEST, { json: ids })
   assert.equal(status, 200)

@@ -61,8 +61,10 @@ const tests = [
   ['unknown trigger throws', () => {
     assert.throws(() => buildContextPush({ ...sample(), trigger: 'auto' }), triggerError)
   }],
-  ['all four explicit triggers are accepted', () => {
-    assert.deepEqual(TRIGGERS, ['manual', 'l', 'ask', 'hermes_request'])
+  // Contract v59 adds `output`: the tab's own trigger, because a request-only push left every
+  // unasked tab's context frozen at its first snapshot (t_be4c2c0d). Still explicit, still no default.
+  ['all five explicit triggers are accepted', () => {
+    assert.deepEqual(TRIGGERS, ['manual', 'l', 'ask', 'hermes_request', 'output'])
     for (const trigger of TRIGGERS) assert.equal(buildContextPush({ ...sample(), trigger }).trigger, trigger)
   }],
   ['keeps the last 200 lines and reports 50 omitted', () => {

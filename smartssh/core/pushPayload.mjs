@@ -3,7 +3,10 @@ import { auditHighEntropyCount, auditInconsistent, auditUnmasked } from './audit
 import { payloadSeverity } from './preview.mjs'
 import { maskSrcLines, redact } from './redact.mjs'
 
-export const TRIGGERS = Object.freeze(['manual', 'l', 'ask', 'hermes_request'])
+// contract: v59 — `output` is the tab's own trigger: the terminal produced a chunk, so the window
+// is pushed without anyone asking. It exists because a request-only push (four triggers above) left
+// every unasked tab frozen (t_be4c2c0d). The value is still explicit: there is no default.
+export const TRIGGERS = Object.freeze(['manual', 'l', 'ask', 'hermes_request', 'output'])
 export const MAX_LINES = 200
 
 const ISO_TIMESTAMP = /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/

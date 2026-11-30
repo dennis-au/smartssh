@@ -151,6 +151,10 @@ test('trust chip is out of layout, click-through, and has an armed state', () =>
     assert.match(chipStyle, /^ {8}&\.armed\s*\{/m)
 })
 
-test('stopping the proposal service stops the relay work loop first', () => {
-    assert.match(component, /\bstopSmartSSHProposal\s*\(\): void \{\s*this\.smartsshRelayWork\?\.stop\(\)/)
+test('stopping the proposal service stops the context push and the relay work loop', () => {
+    // Contract v59 (t_be4c2c0d): the tab now also pushes its own context, so stopping it must
+    // release that subscription and timer before the relay client goes away — the relay work loop
+    // stays part of the same teardown.
+    assert.match(component,
+        /\bstopSmartSSHProposal\s*\(\): void \{\s*this\.smartsshContextUnsubscribe\?\.\(\)[\s\S]{0,400}?this\.smartsshContextPusher\?\.stop\(\)[\s\S]{0,200}?this\.smartsshRelayWork\?\.stop\(\)/)
 })

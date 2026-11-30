@@ -24,6 +24,8 @@ import { createRelayBridgeFromEnv } from '../../../smartssh/app/relayBridge.mjs'
 import { readHermesSettings, relayOverrideFromSettings } from '../../../smartssh/app/hermesSettings.mjs'
 import { createConfirmText } from '../../../smartssh/app/consentDialog.mjs'
 import { createRelayWork } from '../../../smartssh/app/relayWork.mjs'
+import { attachContextPush, createContextPusher } from '../../../smartssh/app/contextPusher.mjs'
+import { MAX_LINES } from '../../../smartssh/core/pushPayload.mjs'
 import { ALLOWLIST_ENV } from '../../../smartssh/core/allowlist.mjs'
 import { promptSample } from '../../../smartssh/core/promptSample.mjs'
 import { trustChip } from '../../../smartssh/core/trustChip.mjs'
@@ -114,6 +116,13 @@ export class BaseTerminalTabComponent<P extends BaseTerminalProfile> extends Bas
     smartsshTrustLabel = trustChip({ armed: false }).label
     /** Relay work loop: the only inbound channel this tab has (context requests + proposals). */
     private smartsshRelayWork: any = null
+    /**
+     * Outbound side of the same relay: this tab's window is pushed whenever the terminal produces
+     * output. Without it the relay only ever learned a tab's context when somebody asked, so
+     * `line_count`/`prompt` sat at the first snapshot for ever (t_be4c2c0d).
+     */
+    private smartsshContextPusher: any = null
+    private smartsshContextUnsubscribe: (() => void)|null = null
     /** A line was submitted since the last prompt sample: samples are only taken right after Enter. */
     private smartsshFeedSinceSample = false
 
@@ -751,9 +760,47 @@ export class BaseTerminalTabComponent<P extends BaseTerminalProfile> extends Bas
                     },
                 })
                 this.smartsshRelayWork.start()
+                // The push side of the same connection. It is created here, next to the client it
+                // uses, and it is attached to `session.output$` below — never to the proposal model,
+                // which publishes only when a proposal exists.
+                this.smartsshContextPusher = createContextPusher({
+                    client: relayClient,
+                    capture: () => this.smartSSHWindow(),
+                    sample: () => this.takeSmartSSHPromptSample(),
+                    tabId: () => this.smartsshRelayContext.tabId || this.smartsshRelayLocalId,
+                    sessionId: () => this.smartsshRelayContext.sessionId || this.smartsshRelayLocalId,
+                    host: () => this.smartSSHHost(),
+                    trigger: 'output',
+                    onEvent: (event: any) => {
+                        if (event?.type === 'push') {
+                            this.zone.run(() => this.syncSmartSSHChip())
+                        }
+                    },
+                })
+                this.attachSmartSSHContextPush()
             }
         } catch (error) {
             this.logger.warn('SmartSSH relay work failed to start', error)
+        }
+    }
+
+    /**
+     * Subscribe the pusher to the terminal's own output stream — once per session.
+     *
+     * `session.output$` is what the terminal paints from, so the relay's picture of this tab cannot
+     * drift behind the tab. The proposal service (`smartsshProposalService.subscribe`) is the wrong
+     * source: it notifies only when a bar model changes, so a tab with no proposal would push
+     * nothing, which is exactly the v1.0.255 regression (t_be4c2c0d).
+     */
+    private attachSmartSSHContextPush (): void {
+        if (this.smartsshContextUnsubscribe || !this.smartsshContextPusher || !this.session) {
+            return
+        }
+        try {
+            this.smartsshContextUnsubscribe = attachContextPush({ output$: this.session.output$, pusher: this.smartsshContextPusher })
+        } catch (error) {
+            this.logger.warn('SmartSSH context push could not attach to the terminal output', error)
+            this.smartsshContextUnsubscribe = null
         }
     }
 
@@ -872,21 +919,33 @@ export class BaseTerminalTabComponent<P extends BaseTerminalProfile> extends Bas
         }
     }
 
-    /** The visible window as push lines; buffer line 1 is `fromLine`. */
+    /**
+     * The window the relay is told about: the newest `MAX_LINES` lines still in the buffer, up to
+     * and including the row the cursor is on. Buffer line 1 is `fromLine`.
+     *
+     * It used to be one screenful (`xterm.rows`), which is a *constant*: a `line_count` taken from
+     * it could never grow, so "the tab is alive" was unprovable and the operator's 34 never moved.
+     * The relay keeps the last 200 lines anyway; sending the same window makes the counters describe
+     * what was actually sent.
+     */
     private smartSSHWindow (): {lines: string[], fromLine: number, toLine: number}|null {
         const xterm = (this.frontend as any)?.xterm
         if (!xterm) {
             return null
         }
         const active = xterm.buffer.active
-        const baseY = active.baseY
-        const rows = xterm.rows
+        const buffered = Number.isSafeInteger(active.length) ? active.length : active.baseY + xterm.rows
+        const lastRow = Math.max(0, Math.min(active.baseY + active.cursorY, buffered - 1))
+        const firstRow = Math.max(0, lastRow - MAX_LINES + 1)
         const lines: string[] = []
-        for (let i = 0; i < rows; i++) {
-            const line = active.getLine(baseY + i)
+        for (let row = firstRow; row <= lastRow; row++) {
+            const line = active.getLine(row)
             lines.push(typeof line?.translateToString === 'function' ? line.translateToString(true) : '')
         }
-        return { lines, fromLine: baseY + 1, toLine: baseY + rows }
+        if (!lines.length) {
+            return null
+        }
+        return { lines, fromLine: firstRow + 1, toLine: lastRow + 1 }
     }
 
     /** A tab that is not an SSH session still needs a host string for the push contract. */
@@ -1056,6 +1115,11 @@ export class BaseTerminalTabComponent<P extends BaseTerminalProfile> extends Bas
     }
 
     protected stopSmartSSHProposal (): void {
+        // Stop the push side first: after the relay client is gone a queued flush must not run.
+        this.smartsshContextUnsubscribe?.()
+        this.smartsshContextUnsubscribe = null
+        this.smartsshContextPusher?.stop()
+        this.smartsshContextPusher = null
         this.smartsshRelayWork?.stop()
         this.smartsshRelayWork = null
         this.smartsshFeedSinceSample = false
@@ -1415,6 +1479,9 @@ export class BaseTerminalTabComponent<P extends BaseTerminalProfile> extends Bas
             throw new Error('Session not set')
         }
 
+        // The relay must see this tab's output as it happens; the pusher throttles and coalesces.
+        this.attachSmartSSHContextPush()
+
         // this.session.output$.bufferTime(10).subscribe((datas) => {
         this.attachSessionHandler(this.session.output$, data => {
             if (this.enablePassthrough) {
@@ -1470,6 +1537,8 @@ export class BaseTerminalTabComponent<P extends BaseTerminalProfile> extends Bas
     }
 
     protected detachSessionHandlers (): void {
+        this.smartsshContextUnsubscribe?.()
+        this.smartsshContextUnsubscribe = null
         this.sessionHandlers.cancelAll()
     }
 

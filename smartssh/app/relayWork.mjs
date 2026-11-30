@@ -1,6 +1,7 @@
 // contract: v59
 import { checkTarget, rejectReasonFor } from '../core/allowlist.mjs'
 import { RELAY_ERROR_CODES, RelayError } from './relayClient.mjs'
+import { contextPushInput, validPushWindow } from './contextPusher.mjs'
 
 /**
  * The words the human actually reads before a terminal window may be retained. Contract v3 makes
@@ -59,15 +60,11 @@ function sampleCount (prompt) {
   return Number.isSafeInteger(count) && count >= 0 ? count : 0
 }
 
-function validWindow (win) {
-  const { lines, fromLine, toLine } = win ?? {}
-  if (!Array.isArray(lines) || !lines.length || !Number.isSafeInteger(fromLine) || fromLine < 1 ||
-      !Number.isSafeInteger(toLine) || toLine - fromLine + 1 !== lines.length) return false
-  for (const line of lines) {
-    if (typeof line !== 'string') return false
-  }
-  return true
-}
+/**
+ * The window rule lives in `contextPusher.mjs` (contract v59) so the request-driven push and the
+ * output-driven push cannot disagree about what a valid capture is.
+ */
+const validWindow = validPushWindow
 
 export function createRelayWork ({
   client, service, apply, tabId, sessionId, host, capture, sample, onProposal, pollMs = 1000, clock = Date.now, onEvent,
@@ -209,11 +206,12 @@ export function createRelayWork ({
               })
             }
             const s = typeof sample === 'function' ? sample() : null
-            const input = {
-              session_id: read(sessionId), trigger: 'hermes_request', tab_id: tab, host: read(host),
-              lines: win.lines, range: { fromLine: win.fromLine, toLine: win.toLine, at: clock() },
-              ...(typeof s === 'string' && s.length ? { prompt_sample: s } : {}),
-            }
+            // One builder (contextPusher.mjs): a request push and an output push are the same body
+            // with a different explicit trigger, never two hand-kept copies of the shape.
+            const input = contextPushInput({
+              tabId: tab, sessionId: read(sessionId), host: read(host), win,
+              promptSample: s, trigger: 'hermes_request', clock,
+            })
             // Only a consented request carries the v3 fields; everything else stays byte-equal v2.
             const options = wantText
               ? (consent.allowed

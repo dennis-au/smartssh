@@ -133,7 +133,12 @@ export function createStore ({ now = Date.now, textRetention = process.env.RELAY
     },
 
     createContextRequest ({ tab_id, session_id, want_text }) {
-      if (!nonempty(tab_id) || !nonempty(session_id)) return badRequest()
+      // `tab_id` identifies the request: it is the key the inbox and the push both use. `session_id`
+      // is recorded when the caller knows it but is NOT required — requiring it answered
+      // `400 bad_request` to the `{tab_id, want_text}` body the contract documents, so the
+      // "ask the tab to push a fresh window" route was unusable in practice (t_be4c2c0d).
+      if (!nonempty(tab_id)) return badRequest()
+      if (session_id !== undefined && typeof session_id !== 'string') return badRequest()
       if (want_text !== undefined && typeof want_text !== 'boolean') return badRequest()
       const request_id = randomUUID()
       const created_at = now()

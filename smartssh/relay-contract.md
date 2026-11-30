@@ -213,6 +213,21 @@ was pushed, not the next one.
 
 ### `POST /v1/context.request`
 
+Asks a registered tab to push a fresh window on its next inbox poll.
+
+```json
+{"tab_id": "<tab_id from POST /v1/tabs>", "want_text": false}
+```
+
+| Field | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `tab_id` | string | yes | the tab to ask; the same id the inbox and the push use, non-empty after trim |
+| `session_id` | string | no | recorded when the caller knows it; it is not used to identify the request |
+| `want_text` | boolean | no | default `false`; `true` means the human in the app must allow this one read |
+
+A body that carries no `tab_id` — `{}`, `{session_id}`, or an alias such as `{tab}` — is
+`400 bad_request`, because the request cannot name a tab.
+
 Optional `want_text` (boolean, default `false`). The pending request remembers it, keeps the 120 s
 `TTL_MS`, and the response gains `want_text`. The app's inbox item gains `want_text: true` **only
 when the request asked for text** — a counters-only request keeps the contract v2 item shape,
