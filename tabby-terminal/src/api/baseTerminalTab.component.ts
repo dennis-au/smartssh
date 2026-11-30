@@ -29,6 +29,10 @@ import { MAX_LINES } from '../../../smartssh/core/pushPayload.mjs'
 import { ALLOWLIST_ENV } from '../../../smartssh/core/allowlist.mjs'
 import { promptSample } from '../../../smartssh/core/promptSample.mjs'
 import { trustChip } from '../../../smartssh/core/trustChip.mjs'
+import { createEscapeSkip } from '../../../smartssh/core/escapeSkip.mjs'
+import { createHeartbeat } from '../../../smartssh/app/heartbeat.mjs'
+import { createRelaySupervisor } from '../../../smartssh/app/relaySupervisor.mjs'
+import { connectionChip } from '../../../smartssh/core/connectionChip.mjs'
 
 
 const INACTIVE_TAB_UNLOAD_DELAY = 1000 * 30
@@ -125,6 +129,15 @@ export class BaseTerminalTabComponent<P extends BaseTerminalProfile> extends Bas
     private smartsshContextUnsubscribe: (() => void)|null = null
     /** A line was submitted since the last prompt sample: samples are only taken right after Enter. */
     private smartsshFeedSinceSample = false
+    /** G7: the one Esc handler for this tab (latching; shares the 略過 button's path). */
+    private smartsshEscapeSkip: any = null
+    /** R1: the tab's liveness beat. Owned by the supervisor; never started on its own. */
+    private smartsshHeartbeat: any = null
+    /** R2: reconnect + re-register + re-push. The only repair path. */
+    private smartsshRelaySupervisor: any = null
+    /** The relay connection chip's state, rendered next to the trust chip. */
+    smartsshConnection = 'connecting'
+    smartsshConnectionLabel = connectionChip({ state: 'connecting' }).label
 
     /** The only writer of `smartsshProposal`; see startSmartSSHProposal(). */
     private smartsshProposalService: any = null
@@ -757,6 +770,11 @@ export class BaseTerminalTabComponent<P extends BaseTerminalProfile> extends Bas
                                 this.syncSmartSSHChip()
                             })
                         }
+                        // A failed inbox poll is the same fact as a failed beat: the relay is gone.
+                        // Hand it to the one repair loop instead of letting each caller retry alone.
+                        if (event?.type === 'error') {
+                            this.smartsshRelaySupervisor?.noteFailure({ code: event.code })
+                        }
                     },
                 })
                 this.smartsshRelayWork.start()
@@ -778,6 +796,39 @@ export class BaseTerminalTabComponent<P extends BaseTerminalProfile> extends Bas
                     },
                 })
                 this.attachSmartSSHContextPush()
+                // R1 (UAT F1): the tab beats every <= 5 s whether or not it outputs anything, so a
+                // tab sitting at a prompt is not mistaken for a dead app. The beat is liveness only.
+                this.smartsshHeartbeat = createHeartbeat({
+                    client: relayClient,
+                    tabId: () => this.smartsshRelayContext.tabId || this.smartsshRelayLocalId,
+                    sessionId: () => this.smartsshRelayContext.sessionId || this.smartsshRelayLocalId,
+                    lineCount: () => this.smartSSHLineCount(),
+                })
+                // R2 (UAT I1): one supervisor owns the repair. A failed beat (the relay restarted
+                // and forgot this tab -> 404) or a failed inbox poll reconnects with backoff
+                // 1s/2s/4s/8s (cap 15s), and the reconnect re-registers the tab AND re-pushes its
+                // context, with no user action. Starting it here means the first connect is also
+                // the first registration, so there is exactly one registration path at startup.
+                this.smartsshRelaySupervisor = createRelaySupervisor({
+                    connect: async () => {
+                        await relayClient.registerTab({
+                            tabId: this.smartsshRelayContext.tabId || this.smartsshRelayLocalId,
+                            sessionId: this.smartsshRelayContext.sessionId || this.smartsshRelayLocalId,
+                            host: this.smartSSHHost(),
+                        })
+                        // The context goes back with the registration: a relay restart must not need
+                        // a new terminal, a keystroke, or an app restart to become readable again.
+                        await this.smartsshContextPusher?.flush()
+                        return true
+                    },
+                    probe: () => this.smartsshHeartbeat.tick(),
+                    onEvent: (event: any) => {
+                        if (event?.type === 'state') {
+                            this.zone.run(() => this.syncSmartSSHConnection(event.state))
+                        }
+                    },
+                })
+                this.smartsshRelaySupervisor.start()
             }
         } catch (error) {
             this.logger.warn('SmartSSH relay work failed to start', error)
@@ -948,6 +999,23 @@ export class BaseTerminalTabComponent<P extends BaseTerminalProfile> extends Bas
         return { lines, fromLine: firstRow + 1, toLine: lastRow + 1 }
     }
 
+    /** The tab's current line counter, for the heartbeat body (never written to the relay). */
+    private smartSSHLineCount (): number {
+        try {
+            const win = this.smartSSHWindow()
+            return win && Number.isSafeInteger(win.toLine) ? win.toLine : 0
+        } catch {
+            return 0
+        }
+    }
+
+    /** One writer for the connection chip (offline red → online green), from the supervisor's state. */
+    private syncSmartSSHConnection (state?: string): void {
+        const chip = connectionChip({ state: state ?? 'connecting' })
+        this.smartsshConnection = chip.state
+        this.smartsshConnectionLabel = chip.label
+    }
+
     /** A tab that is not an SSH session still needs a host string for the push contract. */
     private smartSSHHost (): string {
         const host = (this.profile as any)?.options?.host
@@ -1058,6 +1126,37 @@ export class BaseTerminalTabComponent<P extends BaseTerminalProfile> extends Bas
         return this.smartsshProposalActions?.ctrlC() ?? null
     }
 
+    /**
+     * G7: Esc with the cursor in the terminal skips the pending proposal.
+     *
+     * The key arrives here (the terminal content is the focused element), not at the bar, which is
+     * why the button's <kbd>Esc</kbd> used to be decoration. Esc is only consumed when the bar is
+     * really offering 略過; any other Esc (vim's insert-mode exit, a shell prompt) is left alone —
+     * `handle()` decides, and `smartssh/core/escapeSkip.mjs` is the test that pins the decision.
+     */
+    onSmartSSHKeydown (event: KeyboardEvent): void {
+        if (!event || event.key !== 'Escape' || !this.smartsshProposal) {
+            return
+        }
+        if (!this.smartsshEscapeSkip) {
+            this.smartsshEscapeSkip = createEscapeSkip({
+                getModel: () => this.smartsshProposal,
+                // The same two paths the buttons call — never a second dispatch of its own.
+                reject: () => this.rejectSmartSSH(),
+                dismiss: () => this.dismissSmartSSH(),
+                onEvent: (entry: any) => {
+                    if (entry?.type === 'escape') {
+                        this.logger.debug(`SmartSSH: Esc -> ${entry.action}`)
+                    }
+                },
+            })
+        }
+        if (this.smartsshEscapeSkip.handle(event)) {
+            event.preventDefault()
+            event.stopPropagation()
+        }
+    }
+
     /** One record per 批准/唔好 click, capped, for the acceptance checklist. Never carries a token. */
     private recordSmartSSHAction (entry: any): void {
         this.smartsshActionLog.push(entry)
@@ -1122,6 +1221,11 @@ export class BaseTerminalTabComponent<P extends BaseTerminalProfile> extends Bas
         this.smartsshContextPusher = null
         this.smartsshRelayWork?.stop()
         this.smartsshRelayWork = null
+        // The repair loop outlives clients it can no longer reach, so it goes first.
+        this.smartsshRelaySupervisor?.stop()
+        this.smartsshRelaySupervisor = null
+        this.smartsshHeartbeat?.stop()
+        this.smartsshHeartbeat = null
         this.smartsshFeedSinceSample = false
         this.smartsshRelayBridge?.stop()
         this.smartsshRelayBridge = null

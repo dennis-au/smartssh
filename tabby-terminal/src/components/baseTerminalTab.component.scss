@@ -59,6 +59,33 @@
         }
     }
 
+    // R2/I1: red while the supervisor is retrying, green once it is back. The chip is the only
+    // place the connection state is claimed, and it reads the same state the retry loop acts on.
+    > .smartssh-conn {
+        position: absolute;
+        top: 6px;
+        right: 112px;
+        z-index: 5;
+        padding: 1px 8px;
+        border-radius: 10px;
+        font-size: 11px;
+        line-height: 16px;
+        pointer-events: none;
+        border: 1px solid var(--theme-fg-more-2);
+        background: var(--theme-bg-more-2);
+        color: var(--theme-fg-more-2);
+
+        &.conn-offline {
+            border-color: var(--sms-danger);
+            color: var(--sms-danger);
+        }
+
+        &.conn-online {
+            border-color: var(--sms-success);
+            color: var(--sms-success);
+        }
+    }
+
     &.toolbar-revealed, &.toolbar-pinned {
         > terminal-toolbar {
             opacity: 1;

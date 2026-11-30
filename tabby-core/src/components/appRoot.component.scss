@@ -220,3 +220,10 @@ hotkey-hint {
     text-align: center;
     font-weight: bold;
 }
+
+// J3: the tab-strip buttons (New terminal, the toolbar) sat in the same row as the window buttons
+// and were the other ring-less stop in the audit.
+.btn-tab-bar:focus-visible {
+    outline: 2px solid var(--sms-accent);
+    outline-offset: -2px;
+}

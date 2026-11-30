@@ -17,6 +17,7 @@ import { SafeModeModalComponent } from './safeModeModal.component'
 import { TabBodyComponent } from './tabBody.component'
 import { SplitTabComponent } from './splitTab.component'
 import { AppService, Command, CommandLocation, FileTransfer, HostWindowService, PlatformService } from '../api'
+import { dblclickAction } from '../../../smartssh/core/titlebarDblclick.mjs'
 
 function makeTabAnimation (dimension: string, size: number) {
     return [
@@ -278,6 +279,38 @@ export class AppRootComponent {
 
     toggleMaximize (): void {
         this.hostWindow.toggleMaximize()
+    }
+
+    /** Where the current title-strip press started, so a drag can be told from a click. */
+    private titlebarPressAt: { x: number, y: number } | null = null
+
+    onTitleBarPointerDown (event: MouseEvent): void {
+        this.titlebarPressAt = { x: event?.clientX ?? 0, y: event?.clientY ?? 0 }
+    }
+
+    /**
+     * B5: the title strip's double click. The strip is a `-webkit-app-region: drag`, so on Windows
+     * the OS consumes the click and the main process answers it (app/lib/window.ts, WM_NCLBUTTONDBLCLK).
+     * This handler is the path for the strips that are *not* drag regions (the tab bar) and for
+     * platforms that deliver the event here; it goes through the same decision so a double click
+     * that ends a drag, or lands on a window button, never resizes the window.
+     */
+    onTitleBarDblclick (event: MouseEvent): void {
+        const target = event?.target as (HTMLElement | null)
+        const onControl = !!target?.closest?.('window-controls, button, a, input, select')
+        const start = this.titlebarPressAt
+        this.titlebarPressAt = null
+        const dragging = !!start && !!event &&
+            (Math.abs((event.clientX ?? 0) - start.x) > 4 || Math.abs((event.clientY ?? 0) - start.y) > 4)
+        const action = dblclickAction({
+            surface: 'titlebar',
+            dragging,
+            onControl,
+            maximized: this.hostWindow.isMaximized(),
+        })
+        if (action) {
+            this.toggleMaximize()
+        }
     }
 
     /**

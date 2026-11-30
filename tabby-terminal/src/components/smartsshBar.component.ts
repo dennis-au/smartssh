@@ -1,5 +1,6 @@
 import { Component, Input, Output, EventEmitter, OnChanges } from '@angular/core'
 import { barModel, elementPolicy } from '../../../smartssh/core/barModel.mjs'
+import { escapeHint } from '../../../smartssh/core/escapeSkip.mjs'
 
 /**
  * The SmartSSH approval bar.
@@ -59,6 +60,13 @@ import { barModel, elementPolicy } from '../../../smartssh/core/barModel.mjs'
             <button *ngIf="has('run_now')" class="btn approve" aria-label="即刻執行（Run now）" (click)="runNow.emit()">即刻跑</button>
             <button *ngIf="has('cancel')" class="btn skip" aria-label="取消倒數（Cancel）" (click)="cancel.emit()">停 <kbd>Esc</kbd></button>
             <button *ngIf="has('reject')" class="btn skip" aria-label="略過（Skip · 拒絕）" (click)="reject.emit()">略過 <kbd>Esc</kbd></button>
+            <!--
+              G7: the button always had a <kbd>Esc</kbd>, but with the cursor in the terminal Esc
+              went to the pty and the bar never heard it. Say the shortcut out loud, and only in the
+              state where pressing it really does 略過 (escapeHint() is the same decision the key
+              handler uses).
+            -->
+            <span class="esc-hint" *ngIf="escHint" role="note" [attr.data-esc-hint]="escHint">{{ escHint }}</span>
             <button *ngIf="has('ctrl_c')" class="btn warn" aria-label="送出 Ctrl+C（Interrupt）" (click)="ctrlC.emit()">Ctrl+C 斷</button>
             <button *ngIf="has('reset_token')" class="btn danger" aria-label="重設 token（Reset token）" (click)="resetToken.emit()">重設 token <kbd>T</kbd></button>
             <button *ngIf="has('retry')" class="btn skip" aria-label="重試（Retry）" (click)="retry.emit()">重試 <kbd>R</kbd></button>
@@ -106,6 +114,20 @@ export class SmartSSHBarComponent implements OnChanges {
     get terminalOutcome (): string { return this.model?.terminal ?? '' }
     /** Whether this model still offers 批准. False once the proposal has run (t_e08d1bf0). */
     get canApprove (): boolean { return this.controls.includes('approve') }
+
+    /**
+     * G7: 「Esc＝略過」, shown only where Esc really skips. The string comes from the same decision
+     * the terminal's keydown handler uses (core/escapeSkip.mjs), so the bar can never advertise a
+     * shortcut the key handler refuses.
+     */
+    get escHint (): string {
+        if (!this.model) return ''
+        try {
+            return escapeHint({ state: this.attrs['data-state'], controls: this.controls, proposalId: this.model.proposalId })
+        } catch {
+            return ''
+        }
+    }
 
     get riskLabel (): string {
         return { read: '讀取', write: '寫入', danger: '危險' }[this.model?.risk] ?? ''

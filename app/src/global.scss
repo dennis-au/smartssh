@@ -254,3 +254,24 @@ ngb-typeahead-window {
         forced-color-adjust: none;
     }
 }
+
+/**
+ * J3 (UAT v1.0.256): one focus ring for every focusable control.
+ *
+ * The audit found the window buttons with `outline: 2px rgb(59,130,246)` and 分頁選項 / 關閉分頁 /
+ * New terminal with `outlineWidth: 0` — a per-component ring is how that gap appeared, so the
+ * default is global and components only add to it. 2px solid var(--sms-accent) is the ring the UAT
+ * measured on the controls that worked (--sms-accent in the dark theme).
+ *
+ * `!important` is deliberate: several components reset `outline: none` for their own chrome
+ * (input[type=range] above does), and a keyboard user must still see where they are.
+ */
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+a[href]:focus-visible,
+[tabindex]:not([tabindex="-1"]):focus-visible {
+    outline: 2px solid var(--sms-accent) !important;
+    outline-offset: 2px;
+}

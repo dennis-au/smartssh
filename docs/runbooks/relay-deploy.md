@@ -292,3 +292,69 @@ app 嘅 relay 設定係**兩層**，而**存落 Settings 嘅值優先**：
 6. **`systemctl --user` 可以用但 private socket 會 stale。** 見到 `Failed to connect to user scope bus via local transport: Connection refused` 唔等於 unit 死咗：先 `busctl --user` 驗（通常通），再用第 3 節嘅 D-Bus 命令或重起 `user@1000.service`。
 7. **app 嘅 bar 有幾粒掣冇接線（產品 bug，1.0.251 實測）。** `tabby-terminal/src/components/baseTerminalTab.component.pug` 只綁 `(approve)` 同 `(reject)`；`(dismiss)`（收）、`(expand)`（全文）、`(ctrl_c)`、`(retry)`、`(ask_again)` 全部冇 handler。後果：**批准完之後 bar 停在 `exited` 狀態嘅「收」掣按極都唔消失**，而 `proposalService.propose()` 見到 `state !== null` 就回 `{queued:false, reason:'busy'}` → **同一個 tab 唔會再收第二個 proposal**，除非重開 app。做 demo / 連續測試要預咗「一個 app instance 只示範一次」，或者先修 pug 綁定。
 8. **`EnvironmentFile` 一定要存在。** 用咗 `EnvironmentFile=`（冇 `-` 前綴）就係 fail-closed：漏檔 = service 起唔到並報錯，好過靜靜起一個冇 auth 嘅 relay。
+
+---
+
+## 9. relay 重啟＝in-memory state 清空（I2 / UAT v1.0.256）
+
+> 呢一節係因為 v1.0.256 的 UAT I1/I2 而寫：relay 一重啟，`/v1/tabs` 就變 `{"tabs":[]}`，而當時
+> 嘅 app **唔會自己重註冊**，tab 由始至終冇再出現，用戶要整個 app 重開。v1.0.257 起 app 有
+> heartbeat + 自動重連（見下），但「重啟會清 state」呢個事實永遠成立。
+
+### 影響（重啟一刻發生咩事）
+
+| 對象 | 後果 |
+|---|---|
+| `tabs` | **全部清空**。所有已註冊 tab 消失，`GET /v1/tabs` 回 `{"tabs":[]}`；Hermes 側 `list_tabs` 見唔到任何 tab，直到 app 重新註冊。 |
+| `contexts` / `contextText` | 清空。未讀嘅 retained text 直接冇咗（本來就係 120 s 一次性，重啟等於立即過期，**唔會**有任何殘留可讀）。 |
+| `proposals` / pending proposal | 清空。重啟前 `proposed` 嘅提案**永久失效**：之後 `POST /v1/proposal/<id>/reject` 或 `command.dispatch` 一律 `410 proposal_dead`。安全方向上係 fail-closed（唔會誤執行），但 Hermes 要重新提案。 |
+| `executions`（idempotency） | 清空。同一個 `Idempotency-Key` 重放會被當成新請求——所以重啟之後**唔好**用舊 key 重試 dispatch，要重新提案。 |
+| app（v1.0.257+） | 4 s 心跳收到 `404 not_found`（或者 inbox 連線失敗）→ 進入 offline chip → 指數退避重連（1s/2s/4s/8s，上限 15s）→ 重連成功即**自動重新註冊 + 重推一次 context**。全過程唔需要用戶操作。 |
+| app（≤ v1.0.256） | 冇心跳、冇重試 → tab 永遠唔會返嚟，**必須**重開 app。 |
+
+### 正確步驟
+
+1. 記錄重啟前狀態（方便事後對數）：
+   ```bash
+   curl -s -H "Authorization: Bearer $(sed -n 's/^RELAY_TOKEN=//p' ~/.config/smartssh/relay.env)" \
+     http://127.0.0.1:8787/v1/tabs | python3 -m json.tool
+   ```
+2. 重啟 relay：
+   ```bash
+   systemctl --user restart smartssh-relay.service
+   systemctl --user is-active smartssh-relay.service   # 要 active
+   ```
+3. **唔使重開 app**：等 app 自動重連（v1.0.257+）。預期時序 = 下一個心跳（≤5 s）＋ 退避一級（首跳 1 s），
+   即正常情況下 **≤ 10 s** 內 tab 會重新出現。
+   - 如果 app 係 ≤ v1.0.256，或者 30 s 後仍然冇 tab：**重啟 desktop app**（關窗再開），佢會重新註冊。
+4. 重啟後 Hermes 手上的舊 `proposal_id` 一律當失效：重新提案，唔要重試舊 id。
+
+### 驗證指令
+
+```bash
+TOKEN=$(sed -n 's/^RELAY_TOKEN=//p' ~/.config/smartssh/relay.env)
+
+# (a) relay 活住、有 auth
+curl -s -o /dev/null -w 'no_token=%{http_code}\n' http://127.0.0.1:8787/v1/tabs      # 401
+curl -s -H "Authorization: Bearer $TOKEN" http://127.0.0.1:8787/v1/tabs | python3 -m json.tool
+#   重啟後即刻：{"tabs": []}；app 重連後：tab 返嚟，而且 last_seen 係新鮮（age <= 5 s）
+
+# (b) 心跳真係有走（v1.0.257+）：同一個 tab 隔 6 秒睇兩次，last_seen 要變、heartbeat_count 要加
+for i in 1 2; do
+  curl -s -H "Authorization: Bearer $TOKEN" http://127.0.0.1:8787/v1/tabs \
+    | python3 -c 'import json,sys; [print(t["tab_id"], "last_seen=",t["last_seen"], "beats=",t.get("heartbeat_count")) for t in json.load(sys.stdin)["tabs"]]'
+  sleep 6
+done
+
+# (c) context 真係重推咗（唔係只有註冊）
+curl -s -H "Authorization: Bearer $TOKEN" http://127.0.0.1:8787/v1/tabs/<TAB_ID>/context | python3 -m json.tool
+#   期望 200 + line_count/range；404 = 只有註冊、context 未推
+
+# (d) 舊 proposal 真係死咗（fail-closed，唔會誤執行）
+curl -s -o /dev/null -w '%{http_code}\n' -X POST -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' -d '{"reason":"after_restart"}' \
+  http://127.0.0.1:8787/v1/proposal/<OLD_ID>/reject       # 期望 410
+```
+
+2026-11-30 實測（VM 210，relay `systemctl --user restart` 停 8 秒）：詳見
+`ci-status/uat-fix-<sha8>.json` 的 `R1`/`R2` 兩項，以及上面 (a)–(d) 的實際輸出。
