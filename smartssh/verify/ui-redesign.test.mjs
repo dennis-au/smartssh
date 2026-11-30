@@ -199,7 +199,15 @@ export function assertSettingsGroups (pug) {
   assert.match(pug, /class\.chip-danger/, 'the connection verdict has no danger chip')
   assert.match(pug, /data-hermes-status/, 'the verdict code is no longer rendered')
   assert.match(pug, /type='password'/, 'the token field is not masked')
-  assert.match(pug, /已設定（留空＝保留）/, 'the token field lost its 「已設定（留空＝保留）」 hint')
+  // The token hint is DYNAMIC (card t_926df9c8): a static 「已設定（留空＝保留）」 beside a status that says
+  // 「尚未設定 relay token」 made the page contradict itself in v1.0.255. The template must read the
+  // sentence from the page model, and the model — not the template — owns the wording.
+  assert.match(pug, /\.description \{\{view\.token\.label\}\}/,
+    'the token hint is not read from the page model')
+  assert.ok(!/^[ \t]*\.description[ \t]+已設定/m.test(pug),
+    'the token hint is a static sentence again — it can no longer follow the stored-token state')
+  assert.match(read('smartssh/core/settingsView.mjs'), /已設定（留空＝保留）/,
+    'the model lost the saved-token wording')
 }
 
 /* ------------------------------------------------------------------ 5. title bar */

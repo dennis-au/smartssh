@@ -67,6 +67,9 @@ function erasableSource (source = readRepo(COMPONENT_TS)) {
   }
   absolutise('../../../smartssh/core/hermesConnection.mjs', 'smartssh/core/hermesConnection.mjs')
   absolutise('../../../smartssh/app/hermesSettings.mjs', 'smartssh/app/hermesSettings.mjs')
+  // The page model (card t_926df9c8). A specifier the eraser does not rewrite resolves against the
+  // temp dir and the import fails — the shipped component must still load here.
+  absolutise('../../../smartssh/core/settingsView.mjs', 'smartssh/core/settingsView.mjs')
 
   // If the erasure ever stops matching, the import below would fail on decorator syntax; make the
   // reason explicit instead of leaving a mysterious SyntaxError.

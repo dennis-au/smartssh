@@ -12,6 +12,7 @@ import {
     readHermesSettings,
     writeHermesSettings,
 } from '../../../smartssh/app/hermesSettings.mjs'
+import { settingsView } from '../../../smartssh/core/settingsView.mjs'
 
 /**
  * Settings → 「Hermes 連線」.
@@ -125,9 +126,22 @@ export class HermesConnectionSettingsTabComponent implements OnInit {
         }
     }
 
-    /** The chip word for the last verdict — a tone is not self-describing to a screen reader. */
-    get toneLabel (): string {
-        return this.status.tone === 'success' ? '成功' : this.status.tone === 'danger' ? '失敗' : '提示'
+    /**
+     * The whole page model, derived on read from the component's own fields — one token state, one set
+     * of sentences (`smartssh/core/settingsView.mjs`). A getter, not a cached field, so the label flips
+     * the moment `hasToken` or the typed input changes; the model itself is a pure function of a few
+     * primitives, so recomputing it per change-detection pass costs nothing.
+     */
+    get view (): ReturnType<typeof settingsView> {
+        return settingsView({
+            hasToken: this.hasToken,
+            tokenInput: this.tokenInput,
+            status: this.status,
+            configured: this.configured,
+            profile: this.profile,
+            profileState: this.profileState,
+            profiles: this.profiles,
+        })
     }
 
     save (): void {
