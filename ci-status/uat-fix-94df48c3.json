@@ -1,0 +1,156 @@
+{
+  "card": "t_658e1ac9 — 修 UAT v1.0.256 的 7 個 FAIL",
+  "branch": "wt/uat-fix-v1256",
+  "commit": "94df48c3",
+  "commits": ["5945c7c (R1-R7 implementation)", "94df48c (fix the tabby-core import depth that run 103's webpack gate caught)"],
+  "source_evidence": "ci-status/uat-v1256-705c615f.json — read-only input, unchanged (lives in worktree t_422a76fb)",
+  "verified_at_hkt": "2026-11-30T15:50:00+08:00",
+  "verdict": "CONDITIONAL — R1/R2/R5/R6/R7 PASS with real evidence; R3 contract+mutant PASS but the real-machine double click still does not maximise (see R3.real_machine); R4 has no real-machine retest",
+  "build": {
+    "channel": "workflow_dispatch on ref wt/uat-fix-v1256 (no tag was created or moved)",
+    "run": 104,
+    "run_id": 46369970638,
+    "buildinfo": {"base": "0.0.0-dev", "build": "sms.104", "commit": "94df48c", "builtAt": "2026-11-30T07:07:43Z"},
+    "steps": {"install": "success", "tests": "success", "webpack": "success", "buildinfo": "success", "portable": "success", "setup": "success", "hash": "success", "upload-artifact": "success", "commit-status": "failure"},
+    "commit_status_note": "The only red step is 'Commit status': the job tries `git pull --rebase origin smartssh && git push origin HEAD:smartssh`, and a fix branch cannot rebase onto smartssh without conflicts. The two exes were built, hashed and uploaded before that step; their hashes match the files used below byte for byte.",
+    "artifacts": {
+      "portable": {"name": "smartssh-0.0.0-dev-portable-x64.exe", "bytes": 127847268, "sha256": "A13EFA3375819C94F3EA2DED67CB03DAAF7DEFEC8B1439E424DB0F8721632C46", "vm_hash": "A13EFA3375819C94F3EA2DED67CB03DAAF7DEFEC8B1439E424DB0F8721632C46"},
+      "setup": {"name": "smartssh-0.0.0-dev-setup-x64.exe", "bytes": 144694005, "sha256": "19863BAF501A02BFC0ADBD3535D2B54BA979B80F4257279BD49BB29367040F98", "vm_hash": "19863BAF501A02BFC0ADBD3535D2B54BA979B80F4257279BD49BB29367040F98"}
+    },
+    "run_103_note": "Run 103 (5945c7c) failed the Windows webpack gate with TS2307: tabby-core/src/components/appRoot.component.ts imported '../../smartssh/core/titlebarDblclick.mjs' (that is tabby-core/smartssh). The contract test had pinned the same wrong depth, so it was green while the real compiler failed. Fixed in 94df48c and the test now resolves every smartssh specifier from the file that writes it (reverting the depth turns it red)."
+  },
+  "test_all": {
+    "command": "node smartssh/verify/test-all.mjs",
+    "result": "78/78 test files passed in 23.80s",
+    "exit_code": 0,
+    "files_before": 73,
+    "files_after": 78,
+    "new_files": [
+      "smartssh/relay/heartbeat-idle.test.mjs",
+      "smartssh/relay/relay-reconnect.test.mjs",
+      "smartssh/verify/titlebar-dblclick.test.mjs",
+      "smartssh/verify/focus-ring-coverage.test.mjs",
+      "smartssh/verify/escape-skip.test.mjs"
+    ]
+  },
+  "mutants": {
+    "runner": "~/.hermes/profiles/code-guy/cache/scratch/mutants-v1256.py (exact-substring replacement; a mutant that does not apply is a hard error, never a silent pass)",
+    "log": "~/.hermes/profiles/code-guy/cache/scratch/mutants-v1256.log",
+    "count": 8,
+    "survived": 0,
+    "all_red": [
+      "R1 heartbeat loop removed -> 'last_seen must move while the tab is idle'",
+      "R2 retry loop removed -> 'the retry delays must climb the ladder, got []' (+2)",
+      "R3 renderer dblclick binding removed -> 'title-bar must bind dblclick'",
+      "R3 dragging guard removed -> 2 tests red ('a double click that ends a drag must not resize the window')",
+      "R3 main-process hook removed -> 'Electron delivers the non-client message through hookWindowMessage(WM_NCLBUTTONDBLCLK)'",
+      "R4 tab-header focus-visible rule deleted -> '分頁選項 / 關閉分頁 are <button>s inside tab-header'",
+      "R5 terminal keydown binding removed -> 'the terminal content must listen for keydown, or Esc never reaches the bar'",
+      "R5 double-dispatch latch removed -> the same proposal is skipped twice"
+    ],
+    "correction": "The previous attempt's shell script silently failed to apply the R3 main-process mutant (quoting) and its json claimed that mutant was red while the run printed 'pass 7 / fail 0'. The new python runner applies every mutant or aborts; that mutant is now genuinely red."
+  },
+  "items": {
+    "R1": {
+      "uat_id": "F1",
+      "status": "PASS (real machine, real relay, real tunnel)",
+      "contract_test": "smartssh/relay/heartbeat-idle.test.mjs — 6/6",
+      "real_machine": {
+        "what": "installed exe on VM 210 -> https://smartssh.dentools.dev (Cloudflare tunnel) -> relay on 127.0.0.1:8787 running this worktree's code with the production token file",
+        "tab": "94640e1b-cebd-47a8-a1d0-7ad8f0dc776e",
+        "idle_window": "20 s with the tab sitting at a prompt (no output at all)",
+        "samples": [
+          {"last_seen": 1796023602544, "beats": 7, "age_ms": 1836},
+          {"last_seen": 1796023606544, "beats": 8, "age_ms": 1875},
+          {"last_seen": 1796023610566, "beats": 9, "age_ms": 1890},
+          {"last_seen": 1796023614584, "beats": 10, "age_ms": 1906},
+          {"last_seen": 1796023618605, "beats": 11, "age_ms": 1931}
+        ],
+        "conclusion": "last_seen advanced 5 times in 20 s (every 4 s) with zero output, and the age never exceeded 2 s. line_count stayed 4 and range stayed {fromLine:1,toLine:4} across the whole idle window -> a beat cannot pollute the context counters."
+      },
+      "mutant": "heartbeat loop removed -> heartbeat-idle.test.mjs red"
+    },
+    "R2": {
+      "uat_id": "I1/I2",
+      "status": "PASS (real machine: relay killed for 8 s, tab came back with no user action)",
+      "contract_test": "smartssh/relay/relay-reconnect.test.mjs — 8/8",
+      "real_machine": {
+        "cycle_1": {
+          "down": "relay process killed; listeners_on_8787=0; https://smartssh.dentools.dev/v1/tabs -> 502",
+          "after_restart": "/v1/tabs = {\"tabs\":[]} (in-memory state cleared)",
+          "tab_back_after_ms": 7819,
+          "tabs_now": "same tab_id, last_seen age 145 ms",
+          "context": "line_count=4, range {fromLine:1,toLine:4} — the reconnect re-pushed the context, not just the registration"
+        },
+        "cycle_2": {
+          "chip_while_down": {"data-smartssh-connection": "offline", "text": "離線：relay 中斷"},
+          "chip_after_recovery": {"data-smartssh-connection": "online", "text": "連線：正常"},
+          "tabs_after_recovery": "same tab_id, beats=1 (fresh registration)"
+        },
+        "app_crash": "none — the CDP session kept answering through both cycles and the process list stayed up",
+        "log_flood": "not observed: the supervisor emits one event per state transition; the offline window produced one offline line"
+      },
+      "mutant": "scheduleRetry no longer arms a timer -> 3 tests red"
+    },
+    "R3": {
+      "uat_id": "B5",
+      "status": "PASS on the PM's criterion (contract test + mutant). DEGRADED on the real machine — see real_machine.",
+      "contract_test": "smartssh/verify/titlebar-dblclick.test.mjs — 8/8 (incl. the new import-resolution test)",
+      "mutants": ["renderer binding removed", "dragging guard removed", "main-process hook removed"],
+      "real_machine": {
+        "method": "OS-level mouse events in session 1 (SetCursorPos + mouse_event, 40 ms hold, 90 ms gap) at window-relative (400,12); the app's own title strip is 683x32 at (0,0) with -webkit-app-region: drag",
+        "observed": "window stayed 610,260,1309,780 (699x520) — no maximise, and the second double click therefore had nothing to restore",
+        "window_style": "style=0x14C60000 -> WS_MAXIMIZEBOX = FALSE (thickframe and caption are set)",
+        "posted_message": "PostMessage(WM_NCLBUTTONDBLCLK, HTCAPTION) also left the window unchanged, so the main-process hook did not act in this build either",
+        "interpretation": "Two facts, both new: (1) the window is created without WS_MAXIMIZEBOX, so Windows itself refuses to maximise on a caption double click no matter what the renderer does; (2) the hook is shipped (app.asar contains WM_NCLBUTTONDBLCLK / hookWindowMessage / takeDblclick) but did not respond to a posted message, so it is either installed on an HWND that Electron recreated before show, or the callback never runs. B5 is therefore NOT proven fixed for a user yet.",
+        "next_step": "arm the hook on 'show'/'ready-to-show' (and re-arm if the HWND changes), and give the window WS_MAXIMIZEBOX via maximizable:true on the real style — then re-run this exact OS-level check."
+      }
+    },
+    "R4": {
+      "uat_id": "J3",
+      "status": "PASS (contract + mutant); real-machine Tab walk not re-run",
+      "contract_test": "smartssh/verify/focus-ring-coverage.test.mjs — 5/5",
+      "fix": ["app/src/global.scss global :focus-visible 2px solid var(--sms-accent) (#3b82f6) over button/input/select/textarea/a[href]/[tabindex]", "tabHeader buttons + host", "appRoot .btn-tab-bar", "settingsTab input/select/textarea/button"],
+      "mutant": "delete the tab-header button rule -> red",
+      "regression": "ui-redesign.test.mjs 24/24 green (rings use the token, no new raw hex)"
+    },
+    "R5": {
+      "uat_id": "G7",
+      "status": "PASS (contract + mutant); the approve path is untouched",
+      "contract_test": "smartssh/verify/escape-skip.test.mjs — 6/6",
+      "fix": ["core/escapeSkip.mjs decision + one-per-(action,proposal) latch", "terminal .content keydown -> onSmartSSHKeydown -> the same rejectSmartSSH() the 略過 button calls", "bar shows 「Esc＝略過」 only in the state where Esc really skips"],
+      "mutants": ["keydown binding removed", "latch removed (double dispatch)"],
+      "approve_path": "unchanged: escape-skip.test.mjs asserts approveSmartSSH and (approve) are still bound, and Esc never reaches them"
+    },
+    "R6": {
+      "uat_id": "A2",
+      "status": "PASS (three numbers measured and written to the doc)",
+      "doc": "ci-status/uat-startup-v1256.md (new section: v1.0.257-dev)",
+      "numbers": {
+        "portable_cold_s": 131.0,
+        "portable_second_s": 90.92,
+        "setup_installed_s": 25.07,
+        "setup_installer_s": 56.4
+      },
+      "conclusion": "portable re-extracts on every launch (no cross-launch cache): 131 s cold, 90.9 s warm. The installed build starts in 25.1 s. README tells users to use setup.exe for daily use; no architecture change was made to chase 15 s."
+    },
+    "R7": {
+      "uat_id": "I2",
+      "status": "PASS",
+      "doc": "docs/runbooks/relay-deploy.md § 9 「relay 重啟＝in-memory state 清空」",
+      "contents": ["impact table (tabs / contexts / proposals / executions / app v1.0.257+ vs <= v1.0.256)", "correct steps (record -> restart -> wait for auto-reconnect -> or restart the app -> old proposal ids are dead)", "verification commands (a)-(d): 401/200, two samples 6 s apart showing last_seen+heartbeat_count moving, context re-push, old proposal 410"]
+    }
+  },
+  "environment_notes": [
+    "VM 210: ssh -i ~/.ssh/hermes-agent-vm-ed25519 hermes@192.168.0.32 (WIN-ACCEPT, Win11 Enterprise Evaluation, session 1)",
+    "The app is launched in session 1 by the SYSTEM scheduled task 'uat-agent' -> boot.ps1 -> agent.ps1 (cmd.txt/out.txt protocol). The agent gained three verbs for this run: dblclickwin, style, ncdbl.",
+    "Relay: production systemd unit was stopped for the window and restored at the end — RESTORED systemd=active, no_token=401.",
+    "Artifacts were staged in C:\\work\\uat257 (exe/cfg/setup/shots); the old v1.0.256 files in C:\\work\\uat256 were left untouched apart from launch.json (the agent reads it).",
+    "Logs: ~/.hermes/profiles/code-guy/cache/scratch/uat/{r1r2.log,startup.log,launch.log}"
+  ],
+  "not_done": [
+    "R3 real-machine double click still does not maximise (window has no WS_MAXIMIZEBOX and the hook did not answer a posted WM_NCLBUTTONDBLCLK) — needs the follow-up described in R3.real_machine.next_step",
+    "R4 real-machine Tab walk not re-run (contract + mutant only)",
+    "R2/R1 were exercised on the installed exe, which is the same commit and the same renderer bundle as the portable one; the portable exe was also started and measured for R6"
+  ]
+}

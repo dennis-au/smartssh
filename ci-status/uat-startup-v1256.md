@@ -50,3 +50,24 @@ RUN2 cdp_ready=True seconds=0.03      <- 上一隻未死，量到嘅係殘留 li
 Get-ChildItem $env:TEMP -Directory | ? { $_.Name -match 'smart|1\.0\.2' } | Remove-Item -Recurse -Force
 powershell -NoProfile -ExecutionPolicy Bypass -File C:\work\uat256\startup-measure3.ps1
 ```
+
+---
+
+# 補測：v1.0.257-dev（UAT-fix build，commit 94df48c，run 104 / sms.104）
+
+上一節的 setup.exe 數字缺口在本輪補齊。三個情境都用同一個定義（t0 = `Start-Process` 回傳、
+t_end = `:9222/json/version` 第一次 200，即可以打字的一刻），同一部 VM 210 `WIN-ACCEPT`
+（Win11 Enterprise Evaluation，session 1，1920x1080）。
+
+| 情境 | 實測 | 量測方式 |
+|---|---|---|
+| **portable 首次啟動（冷）** | **131.0 s** | `smartssh-0.0.0-dev-portable-x64.exe`（127,847,268 B，sha256 `A13EFA33…632C46`），VM 上第一次解壓 |
+| **portable 第二次啟動（同一部機，解壓快取仍在）** | **90.92 s** | 同一隻 exe，`t0=1796023727302 → cdp=1796023818218`。仍然要 91 s → **確認沒有「第二次就快」**，7z SFX 每次重新解壓；差異（131 vs 91）來自首次的防毒/冷磁碟，不是快取 |
+| **setup.exe 安裝後啟動** | **25.07 s** | `smartssh-0.0.0-dev-setup-x64.exe`（144,694,005 B，sha256 `19863BAF…40F98`）`/S` 靜默安裝（安裝本身 56.4 s）→ 裝到 `%LOCALAPPDATA%\Programs\Smart SSH\Smart SSH.exe`（228.5 MB 已解壓），再量一次冷啟 |
+
+結論不變、但現在有 setup 版的實數：
+
+- **portable 50–130 s、安裝版 ~25 s** → 日常用 setup 版是對的（README 已寫）。
+- 唔會為咗湊 15 秒改架構（PM 明示）。
+- 量測腳本：`~/.hermes/profiles/code-guy/cache/scratch/uat/measure-startup.sh`（host 側）、
+  `install.ps1`（VM 側）；原始輸出在 `~/.hermes/profiles/code-guy/cache/scratch/uat/startup.log`。
