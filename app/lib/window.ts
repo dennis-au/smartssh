@@ -9,6 +9,7 @@ import macOSRelease from 'macos-release'
 import { compare as compareVersions } from 'compare-versions'
 import { appendFileSync } from 'node:fs'
 import { measurementPlan, measurementWindow, sweepWindowCases, measureAtStop, readContentSize } from '../../smartssh/app/measureWindow.mjs'
+import { WM_NCLBUTTONDBLCLK, takeDblclick } from '../../smartssh/core/titlebarDblclick.mjs'
 import { isMeasureEnabled } from '../../smartssh/app/metricsPath.mjs'
 import { sweepLogPath, formatEvent, formatStop } from '../../smartssh/app/measureSweepLog.mjs'
 
@@ -144,6 +145,10 @@ export class Window {
             bwOptions.height = measuring.height
             bwOptions.useContentSize = true
             bwOptions.maximizable = false
+            // Say it out loud: in measurement mode maximise really is disabled, so a title-bar double
+            // click cannot resize the window. A B5 check run with SMARTSSH_MEASURE=1 sees the window
+            // stay at 699x520 because of this flag, not because the title bar is broken.
+            console.warn(`SmartSSH measurement: maximise disabled so the ${measuring.width}x${measuring.height} case geometry stays fixed`)
         }
         if (measuring?.note) {
             console.warn('SmartSSH measurement: ' + measuring.note)
@@ -170,6 +175,30 @@ export class Window {
         }
 
         this.webContents = this.window.webContents
+
+        // B5: a `-webkit-app-region: drag` strip IS the OS caption, so the renderer never receives a
+        // dblclick there and a frameless window's default caption handler has nothing to maximise.
+        // Answer the caption double click where Windows actually delivers it. Two guards: the window
+        // must be able to maximise at all (SMARTSSH_MEASURE creates it with maximizable:false), and a
+        // duplicate delivery of the same message must not toggle twice and cancel itself out.
+        if (process.platform === 'win32' && bwOptions.frame === false && bwOptions.maximizable !== false) {
+            let lastCaptionDblclickAt = -Infinity
+            try {
+                this.window.hookWindowMessage(WM_NCLBUTTONDBLCLK, () => {
+                    const gate = takeDblclick({ now: Date.now(), lastAt: lastCaptionDblclickAt })
+                    if (!gate.take) return
+                    lastCaptionDblclickAt = gate.lastAt
+                    if (this.window!.isMaximized()) {
+                        this.window!.unmaximize()
+                    } else {
+                        this.window!.maximize()
+                    }
+                })
+            } catch (error) {
+                // A failed hook must leave the rest of the window working (and be visible in the log).
+                console.warn('SmartSSH title bar: WM_NCLBUTTONDBLCLK hook unavailable', error)
+            }
+        }
 
         this.window.webContents.once('did-finish-load', () => {
             this.applyMica()

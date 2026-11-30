@@ -1,6 +1,7 @@
 title-bar(
   *ngIf='ready && !hostWindow.isFullscreen && config.store.appearance.dock == "off" && isTitleBarNeeded()',
-  (dblclick)='toggleMaximize()',
+  (mousedown)='onTitleBarPointerDown($event)',
+  (dblclick)='onTitleBarDblclick($event)',
   [hideControls]='hostApp.platform == Platform.macOS || hostWindow.isFullscreen',
   [class.inset]='hostApp.platform == Platform.macOS && !hostWindow.isFullscreen'
 )

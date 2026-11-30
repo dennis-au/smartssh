@@ -80,6 +80,9 @@ function relayErrorFromResponse (status, body) {
     missing_idempotency_key: 'bad_request',
     bad_request: 'bad_request',
     not_found: 'not_found',
+    // A tab whose session the relay disagrees with is, from the app's side, a tab the relay does
+    // not have: registering again is the repair, exactly as for `not_found` (contract v60).
+    session_mismatch: 'not_found',
     truncation_refused: 'truncation_refused',
     internal_error: 'internal_error',
   }
@@ -267,6 +270,22 @@ export function createRelayClient ({ baseUrl, token, fetchImpl, now, timeoutMs }
     return body
   }
 
+  /**
+   * POST /v1/tabs/:tab_id/heartbeat -> {tab_id, last_seen, heartbeat_count} (contract v60).
+   * A beat is liveness only: the relay moves `last_seen` and nothing else, so `line_count` and
+   * `range` cannot be changed from here. `404 not_found` means the relay forgot this tab (a
+   * restart) and the caller has to register again.
+   */
+  async function heartbeat ({ tabId, sessionId, lineCount, at } = {}) {
+    if (!nonempty(tabId)) throw new RelayError('bad_request', { relayCode: 'tab_id_missing' })
+    const body = { tab_id: tabId }
+    if (nonempty(sessionId)) body.session_id = sessionId
+    if (Number.isSafeInteger(lineCount) && lineCount >= 0) body.line_count = lineCount
+    if (Number.isSafeInteger(at)) body.at = at
+    const { body: responseBody } = await send('POST', `/v1/tabs/${encodeURIComponent(tabId)}/heartbeat`, { body })
+    return responseBody
+  }
+
   /** GET /v1/inbox/:tab_id -> {tab_id, prompt: {token, trusted, samples}|null, items: [...]} */
   async function inbox (tabId) {
     if (!nonempty(tabId)) throw new RelayError('bad_request', { relayCode: 'tab_id_missing' })
@@ -312,6 +331,7 @@ export function createRelayClient ({ baseUrl, token, fetchImpl, now, timeoutMs }
   return {
     pushContext,
     registerTab,
+    heartbeat,
     inbox,
     requestContext,
     getProposal,

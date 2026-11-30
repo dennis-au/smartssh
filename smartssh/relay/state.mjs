@@ -123,6 +123,34 @@ export function createStore ({ now = Date.now, textRetention = process.env.RELAY
       return result(200, { tab_id })
     },
 
+    /**
+     * A liveness tick (contract v60, UAT F1).
+     *
+     * This route exists because `last_seen` used to move only when the tab pushed output: an idle
+     * tab at a prompt and a dead app looked the same to Hermes. A beat is evidence of life and
+     * nothing else — it moves `last_seen` and a beat counter, and it may NOT touch `contexts` or
+     * `contextText`, so `line_count` cannot drift and a `range` cannot be reset by a heartbeat.
+     *
+     * An unknown tab answers `404 not_found`: after a relay restart the store is empty, and that
+     * 404 is exactly the app's cue to register again (the I1 repair).
+     */
+    heartbeatTab ({ tab_id, session_id, line_count, at } = {}) {
+      if (!nonempty(tab_id)) return badRequest()
+      if (session_id !== undefined && typeof session_id !== 'string') return badRequest()
+      if (line_count !== undefined && (!Number.isSafeInteger(line_count) || line_count < 0)) return badRequest()
+      if (at !== undefined && typeof at !== 'string' && !Number.isSafeInteger(at)) return badRequest()
+      const tab = tabs.get(tab_id)
+      if (!tab) return error(404, 'not_found')
+      if (session_id !== undefined && session_id !== tab.session_id) return error(409, 'session_mismatch')
+      const beatAt = now()
+      tab.last_seen = beatAt
+      tab.heartbeat_count = (tab.heartbeat_count ?? 0) + 1
+      // Deliberately NOT stored: a heartbeat's `line_count` is informational. The counters in
+      // `contexts` are the push contract's and only a push may move them.
+      return result(200, { tab_id, last_seen: beatAt, heartbeat_count: tab.heartbeat_count })
+    },
+
+
     listTabs () {
       const entries = [...tabs.values()].sort((a, b) => b.last_seen - a.last_seen).map(tab => {
         const entry = promptLedger.get(tab.tab_id)

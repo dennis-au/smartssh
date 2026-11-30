@@ -62,6 +62,7 @@ export function createRelay ({ store = createStore() } = {}) {
         return
       }
       const tab = /^\/v1\/tabs\/([^/]+)\/context$/.exec(path)
+      const heartbeat = /^\/v1\/tabs\/([^/]+)\/heartbeat$/.exec(path)
       const inbox = /^\/v1\/inbox\/([^/]+)$/.exec(path)
       const proposal = /^\/v1\/proposal\/([^/]+)$/.exec(path)
       const reject = /^\/v1\/proposal\/([^/]+)\/reject$/.exec(path)
@@ -87,13 +88,17 @@ export function createRelay ({ store = createStore() } = {}) {
         if (path === '/v1/tabs') handle = store.registerTab
         else if (path === '/v1/context.push') handle = store.pushContext
         else if (path === '/v1/context.request') handle = store.createContextRequest
+        else if (heartbeat) handle = body => store.heartbeatTab({ ...body, tab_id: heartbeat[1] })
         else if (path === '/v1/proposal') handle = store.createProposal
         else if (reject) handle = body => store.reject(reject[1], body)
         else if (path === '/v1/command.dispatch') handle = body => store.dispatch(body, req.headers['idempotency-key'])
         else if (path === '/__fault' && faults) handle = faults.arm
         if (handle) {
           const body = await readBody(req)
-          return send(res, body ? handle(body) : badRequest())
+          if (body) return send(res, handle(body))
+          // A heartbeat has no required body field: an empty body is still a valid beat.
+          if (heartbeat) return send(res, store.heartbeatTab({ tab_id: heartbeat[1] }))
+          return send(res, badRequest())
         }
       }
       req.resume()

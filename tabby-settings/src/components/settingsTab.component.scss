@@ -69,3 +69,13 @@ textarea {
     font-size: 12px;
     min-height: 120px;
 }
+
+// J3: every Settings control the operator tabs through — inputs, selects, switches and the
+// buttons that apply a change — gets the same 2px accent ring as the rest of the app.
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+button:focus-visible {
+    outline: 2px solid var(--sms-accent);
+    outline-offset: 2px;
+}

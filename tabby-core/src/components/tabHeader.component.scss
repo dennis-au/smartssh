@@ -189,3 +189,12 @@ $tabs-height: 28px; // design spec: tab bar is 28px
         right: 0;
     }
 }
+
+// J3: the tab's own buttons (分頁選項 / 關閉分頁) are the controls the UAT found with no ring at
+// all. The strip is chrome, so the ring has to be drawn here rather than inherited from a form.
+:host:focus-visible,
+button:focus-visible {
+    outline: 2px solid var(--sms-accent);
+    outline-offset: 2px;
+    border-radius: var(--sms-radius-control, 4px);
+}

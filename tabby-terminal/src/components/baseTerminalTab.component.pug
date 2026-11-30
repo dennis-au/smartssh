@@ -1,5 +1,5 @@
 .terminal-toolbar-spacer
-.content(#content, role='textbox', aria-label='終端機 Terminal', [style.opacity]='frontendIsReady ? 1 : 0')
+.content(#content, role='textbox', aria-label='終端機 Terminal', [style.opacity]='frontendIsReady ? 1 : 0', (keydown)='onSmartSSHKeydown($event)')
 search-panel(
     *ngIf='showSearchPanel && frontend',
     [class.d-none]='!hasFocus',
@@ -16,6 +16,16 @@ smartssh-bar(*ngIf='smartsshProposal', [model]='smartsshProposal', (approve)='ap
     [class.armed]='smartsshArmed',
     title='SmartSSH 信任狀態'
 ) {{ smartsshTrustLabel }}
+
+//- R2/I1: the relay connection chip. Red while the supervisor is retrying, green the moment it is
+//- back — the tab re-registers itself, so the operator never has to restart the app to see it.
+.smartssh-conn(
+    *ngIf='smartsshRelayBridge',
+    [attr.data-smartssh-connection]='smartsshConnection',
+    [class.conn-offline]='smartsshConnection === "offline"',
+    [class.conn-online]='smartsshConnection === "online"',
+    title='SmartSSH relay 連線狀態'
+) {{ smartsshConnectionLabel }}
 
 button.btn.btn-sm.btn-link.toolbar-pin-button(
     *ngIf='enableToolbar && !pinToolbar',
