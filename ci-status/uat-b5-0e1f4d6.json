@@ -1,0 +1,103 @@
+{
+  "uat_id": "B5",
+  "card": "t_9dfdf86f",
+  "verdict": "PASS",
+  "build": {
+    "run": 46379853054,
+    "commit": "0e1f4d6",
+    "portable_sha256": "BE85539BA1B6E0617BF9E8DAFC2C802CD17F36FABB99758457B53902FD71AFE2",
+    "portable_bytes": 127837360,
+    "tag_moved": false
+  },
+  "root_cause": {
+    "finding_1": "The R3 real-machine check ran with SMARTSSH_MEASURE=1 inherited from an earlier launch (the session-1 agent kept the env of every launch.json it had ever loaded). Measurement mode creates the window with maximizable:false on purpose, which also strips WS_MAXIMIZEBOX, so neither Windows nor Chromium had anything to maximise to. The window was 699x520 = the 683x512 measurement case + borders, and data/measure-sweep.log carries the sweeps from the same session.",
+    "finding_2": "A real OS double click on a -webkit-app-region:drag strip is answered by Chromium itself: on VM 210 a bare Electron 43.8.13 window with the same options maximised and no WM_NCLBUTTONDBLCLK was ever delivered to the app. The shipped hook toggled the window from inside the message and Chromium then toggled it back (maximise + unmaximize 14 ms apart), so a posted WM_NCLBUTTONDBLCLK left the window exactly where it was.",
+    "fix": "smartssh/core/titlebarCaption.mjs owns the decision: shouldArmCaptionHook (win32, frameless, maximisable, never a measurement window), captionFallbackAction (act only when the maximised state did not change) and createCaptionArmer (one hook per window). app/lib/window.ts arms at construction and again on ready-to-show/show, so an HWND rebuilt before the first show cannot leave the hook on a dead window."
+  },
+  "probe": {
+    "what": "bare Electron 43.8.13 window on VM 210 with the same options as app/lib/window.ts",
+    "maximisable_window": "GWL_STYLE=0x14C70000 (WS_MAXIMIZEBOX set) -> a real OS double click on a 32px -webkit-app-region:drag strip maximised it (1936x1048, IsZoomed=true) and no WM_NCLBUTTONDBLCLK was delivered to the app",
+    "measurement_window": "maximizable:false -> GWL_STYLE=0x14C60000, WS_MAXIMIZEBOX absent; a double click changes nothing (this is the style the R3 evidence recorded)",
+    "posted_message_on_the_shipped_build": "hook fired, called maximize(), Chromium then toggled it back 14 ms later -> the window did not move: the two actors cancelled out"
+  },
+  "harness_fix": "The session-1 agent now clears the env keys the previous launch.json set before applying a new one, so a stale SMARTSSH_MEASURE can no longer turn an acceptance window into a maximizable:false one; C0/C11 assert the daemon env is empty before and after the run.",
+  "measurement_note": "The measurement sweep is requested from the terminal tab start-up path: a Welcome-only window never asks for it, so C10 opens one tab before polling the sweep log.",
+  "contract_test": "smartssh/verify/titlebar-dblclick.test.mjs — 12/12 (8 before, 4 new)",
+  "test_all": "78/78 test files, exit 0",
+  "mutants": {
+    "count": 6,
+    "survived": 0,
+    "results": [
+      "RED          M1 hook toggles inside the message again (the v1.0.256 defect)  [exit=1 expect='the callback must defer to the fallback decision' FOUND]",
+      "RED          M2 no re-arm on show  [exit=1 expect='must be re-armed' FOUND]",
+      "RED          M3 a measurement window is armed anyway  [exit=1 expect='maximizable:false; nothing may be armed there' FOUND]",
+      "RED          M4 arming twice installs two handlers  [exit=1 expect='a second arm must not install a second handler' FOUND]",
+      "RED          M5 the fallback ignores what the native path did  [exit=1 expect='something else already maximised it' FOUND]",
+      "RED          M6 the renderer dblclick binding is dropped  [exit=1 expect='title-bar must bind dblclick' FOUND]"
+    ]
+  },
+  "real_machine": {
+    "vm": "VM 210 (Windows 11 26100.1742), interactive session 1",
+    "method": "OS-level mouse events (SetCursorPos + mouse_event, 40 ms hold / 90 ms gap) on the app's own title strip at window-relative (400,12); window state read back with GetWindowLong (GWL_STYLE), IsZoomed and GetWindowRect. No DOM, no synthetic renderer events.",
+    "checks": {
+      "C0_env_clean": {
+        "verdict": "PASS",
+        "detail": "env"
+      },
+      "C1_maximizable_window": {
+        "verdict": "PASS",
+        "detail": "style=0x14C70000 maximizebox=True thickframe=True caption=True sysmenu=False minbox=True zoomed=False rect=552,216,1368,824 size=816x608"
+      },
+      "C2_dblclick_maximises": {
+        "verdict": "PASS",
+        "detail": "style=0x15C70000 maximizebox=True thickframe=True caption=True sysmenu=False minbox=True zoomed=True rect=-8,-8,1928,1040 size=1936x1048"
+      },
+      "C2_full_width": {
+        "verdict": "PASS",
+        "detail": "style=0x15C70000 maximizebox=True thickframe=True caption=True sysmenu=False minbox=True zoomed=True rect=-8,-8,1928,1040 size=1936x1048"
+      },
+      "C3_dblclick_restores": {
+        "verdict": "PASS",
+        "detail": "style=0x14C70000 maximizebox=True thickframe=True caption=True sysmenu=False minbox=True zoomed=False rect=552,216,1368,824 size=816x608"
+      },
+      "C3_size_restored": {
+        "verdict": "PASS",
+        "detail": "style=0x14C70000 maximizebox=True thickframe=True caption=True sysmenu=False minbox=True zoomed=False rect=552,216,1368,824 size=816x608"
+      },
+      "C4_drag_no_zoom": {
+        "verdict": "PASS",
+        "detail": "style=0x14C70000 maximizebox=True thickframe=True caption=True sysmenu=False minbox=True zoomed=False rect=622,268,1438,876 size=816x608"
+      },
+      "C5_drag_dblclick_no_zoom": {
+        "verdict": "PASS",
+        "detail": "style=0x14C70000 maximizebox=True thickframe=True caption=True sysmenu=False minbox=True zoomed=False rect=697,301,1513,909 size=816x608"
+      },
+      "C6_posted_message_maximises": {
+        "verdict": "PASS",
+        "detail": "style=0x15C70000 maximizebox=True thickframe=True caption=True sysmenu=False minbox=True zoomed=True rect=-8,-8,1928,1040 size=1936x1048"
+      },
+      "C7_posted_message_restores": {
+        "verdict": "PASS",
+        "detail": "style=0x14C70000 maximizebox=True thickframe=True caption=True sysmenu=False minbox=True zoomed=False rect=697,301,1513,909 size=816x608"
+      },
+      "C8_measure_window_not_maximisable": {
+        "verdict": "PASS",
+        "detail": "style=0x14C60000 maximizebox=False thickframe=True caption=True sysmenu=False minbox=True zoomed=False rect=610,260,1309,780 size=699x520"
+      },
+      "C9_measure_dblclick_no_change": {
+        "verdict": "PASS",
+        "detail": "style=0x14C60000 maximizebox=False thickframe=True caption=True sysmenu=False minbox=True zoomed=False rect=610,260,1309,780 size=699x520"
+      },
+      "C10_measure_sweep_3of3": {
+        "verdict": "PASS",
+        "detail": "kind=sweep-ready ts=2026-11-30T09:21:57.688Z"
+      },
+      "C11_env_clean_after": {
+        "verdict": "PASS",
+        "detail": "env"
+      }
+    },
+    "summary": "14 PASS / 0 FAIL"
+  },
+  "environment_restored": "VM app closed, session-1 agent back on the installed app with a clean env (no SMARTSSH_* left)"
+}

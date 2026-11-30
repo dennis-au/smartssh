@@ -10,6 +10,7 @@ import { compare as compareVersions } from 'compare-versions'
 import { appendFileSync } from 'node:fs'
 import { measurementPlan, measurementWindow, sweepWindowCases, measureAtStop, readContentSize } from '../../smartssh/app/measureWindow.mjs'
 import { WM_NCLBUTTONDBLCLK, takeDblclick } from '../../smartssh/core/titlebarDblclick.mjs'
+import { CAPTION_FALLBACK_DELAY_MS, captionFallbackAction, createCaptionArmer, shouldArmCaptionHook } from '../../smartssh/core/titlebarCaption.mjs'
 import { isMeasureEnabled } from '../../smartssh/app/metricsPath.mjs'
 import { sweepLogPath, formatEvent, formatStop } from '../../smartssh/app/measureSweepLog.mjs'
 
@@ -95,6 +96,49 @@ export class Window {
     /** Stop reads waiting for the renderer's `smartssh-measure-reading` answer, by request id. */
     private measureReadReplies = new Map<string, (reply: any) => void>()
     private measureReadSeq = 0
+    /** One caption-double-click hook per window: a second handler would toggle twice. */
+    private captionArmer = createCaptionArmer()
+    private lastCaptionDblclickAt = -Infinity
+    /** The options the window was created with — the armer re-reads them on every show. */
+    private windowOptions: BrowserWindowConstructorOptions = {}
+    /**
+     * Install the caption-double-click fallback, at most once per window.
+     *
+     * Called at construction and again from `ready-to-show`/`show`: Electron can recreate the HWND
+     * before the first show, and a hook installed on the previous window would never fire. The armer
+     * keeps the second call from installing a second handler (two handlers would toggle twice).
+     */
+    armCaptionHook = (): void => {
+        if (!this.window || this.window.isDestroyed()) {
+            return
+        }
+        const options = this.windowOptions
+        if (!shouldArmCaptionHook({ platform: process.platform, frame: options.frame, maximizable: options.maximizable })) {
+            return
+        }
+        try {
+            const { installed } = this.captionArmer.arm(() => {
+                this.window!.hookWindowMessage(WM_NCLBUTTONDBLCLK, () => {
+                    const gate = takeDblclick({ now: Date.now(), lastAt: this.lastCaptionDblclickAt })
+                    if (!gate.take) {
+                        return
+                    }
+                    this.lastCaptionDblclickAt = gate.lastAt
+                    const beforeMaximized = this.window!.isMaximized()
+                    // Let the message finish first: Chromium answers a drag-region double click on its
+                    // own, and acting here as well is what cancelled the native toggle in v1.0.256.
+                    setTimeout(() => this.applyCaptionFallback(beforeMaximized), CAPTION_FALLBACK_DELAY_MS)
+                })
+            })
+            if (installed) {
+                console.info('[smartssh] title bar: caption double click fallback armed')
+            }
+        } catch (error) {
+            // Not fatal: the renderer still binds dblclick on the strips that are not drag regions,
+            // and the next `show` retries the install.
+            console.warn('SmartSSH title bar: WM_NCLBUTTONDBLCLK hook unavailable', error)
+        }
+    }
 
     get visible$ (): Observable<boolean> { return this.visible }
     get closed$ (): Observable<void> { return this.closed }
@@ -176,29 +220,18 @@ export class Window {
 
         this.webContents = this.window.webContents
 
-        // B5: a `-webkit-app-region: drag` strip IS the OS caption, so the renderer never receives a
-        // dblclick there and a frameless window's default caption handler has nothing to maximise.
-        // Answer the caption double click where Windows actually delivers it. Two guards: the window
-        // must be able to maximise at all (SMARTSSH_MEASURE creates it with maximizable:false), and a
-        // duplicate delivery of the same message must not toggle twice and cancel itself out.
-        if (process.platform === 'win32' && bwOptions.frame === false && bwOptions.maximizable !== false) {
-            let lastCaptionDblclickAt = -Infinity
-            try {
-                this.window.hookWindowMessage(WM_NCLBUTTONDBLCLK, () => {
-                    const gate = takeDblclick({ now: Date.now(), lastAt: lastCaptionDblclickAt })
-                    if (!gate.take) return
-                    lastCaptionDblclickAt = gate.lastAt
-                    if (this.window!.isMaximized()) {
-                        this.window!.unmaximize()
-                    } else {
-                        this.window!.maximize()
-                    }
-                })
-            } catch (error) {
-                // A failed hook must leave the rest of the window working (and be visible in the log).
-                console.warn('SmartSSH title bar: WM_NCLBUTTONDBLCLK hook unavailable', error)
-            }
-        }
+        // B5 (t_9dfdf86f): a `-webkit-app-region: drag` strip is answered by Chromium itself — a real
+        // double click there maximises the window and never delivers WM_NCLBUTTONDBLCLK — but only
+        // while the window is maximisable. This hook is therefore a *fallback* for a caption double
+        // click nothing else answered: it records the state the message arrived in and only acts if
+        // that state did not change. Toggling from inside the callback (what v1.0.256 shipped)
+        // maximised and then let Chromium restore, so the two cancelled out and the window never moved.
+        this.windowOptions = bwOptions
+        this.armCaptionHook()
+        // An HWND can be rebuilt between construction and the first show; arming is idempotent, so
+        // re-arming on both events cannot install a second handler (which would toggle twice).
+        this.window.on('ready-to-show', this.armCaptionHook)
+        this.window.on('show', this.armCaptionHook)
 
         this.window.webContents.once('did-finish-load', () => {
             this.applyMica()
@@ -269,6 +302,23 @@ export class Window {
             }
             ipcMain.on('app:ready', listener)
         })
+    }
+
+    /** Act only when the caption double click changed nothing — see `captionFallbackAction`. */
+    private applyCaptionFallback (beforeMaximized: boolean): void {
+        if (!this.window || this.window.isDestroyed()) {
+            return
+        }
+        const action = captionFallbackAction({
+            beforeMaximized,
+            afterMaximized: this.window.isMaximized(),
+            maximizable: this.window.isMaximizable(),
+        })
+        if (action === 'maximize') {
+            this.window.maximize()
+        } else if (action === 'restore') {
+            this.window.unmaximize()
+        }
     }
 
     makeMain (): void {

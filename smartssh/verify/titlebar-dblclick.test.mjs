@@ -126,3 +126,78 @@ test('the main process answers WM_NCLBUTTONDBLCLK for a frameless, maximisable w
   assert.match(ts, /maximis\w*[^\n]*disabled|disabled[^\n]*maximis/i,
     'SMARTSSH_MEASURE creating a maximizable:false window must be logged, not silent')
 })
+
+// ---------------------------------------------------------------------------------------------
+// B5 follow-up (t_9dfdf86f): the first fix armed a WM_NCLBUTTONDBLCLK hook that maximised the
+// window from inside the message, and Chromium's own handler then toggled it back — the two
+// cancelled out, so a posted caption double click left the window exactly where it was. A real
+// OS double click on the drag strip is handled by Chromium without any WM_NCLBUTTONDBLCLK at all
+// (proved on VM 210 with a bare Electron 43 window), so the hook may only ever be a *fallback*
+// that acts after the native path has had its chance, and it must be armed again once the window
+// is shown (an HWND rebuilt before the first show would leave the hook on a dead window).
+import {
+  CAPTION_FALLBACK_DELAY_MS, captionFallbackAction, createCaptionArmer, shouldArmCaptionHook,
+} from '../core/titlebarCaption.mjs'
+
+test('the caption hook is armed only for a frameless, maximisable Windows window', () => {
+  assert.equal(shouldArmCaptionHook({ platform: 'win32', frame: false, maximizable: true }), true)
+  assert.equal(shouldArmCaptionHook({ platform: 'win32', frame: false, maximizable: undefined }), true,
+    'maximizable defaults to true, so an unspecified option must still arm')
+  assert.equal(shouldArmCaptionHook({ platform: 'win32', frame: false, maximizable: false }), false,
+    'SMARTSSH_MEASURE creates maximizable:false; nothing may be armed there')
+  assert.equal(shouldArmCaptionHook({ platform: 'win32', frame: true, maximizable: true }), false,
+    'a native frame already has Windows caption handling')
+  assert.equal(shouldArmCaptionHook({ platform: 'darwin', frame: false, maximizable: true }), false)
+  assert.equal(shouldArmCaptionHook({ platform: 'linux', frame: false, maximizable: true }), false)
+})
+
+test('the hook never toggles a window the OS or Chromium already toggled', () => {
+  // The self-cancelling case that shipped: the hook maximised, the native handler restored.
+  assert.equal(captionFallbackAction({ beforeMaximized: false, afterMaximized: true }), null,
+    'something else already maximised it — acting again would cancel that out')
+  assert.equal(captionFallbackAction({ beforeMaximized: true, afterMaximized: false }), null,
+    'something else already restored it')
+  // Nothing happened: the window cannot be maximised natively, so the fallback does the work.
+  assert.equal(captionFallbackAction({ beforeMaximized: false, afterMaximized: false }), 'maximize')
+  assert.equal(captionFallbackAction({ beforeMaximized: true, afterMaximized: true }), 'restore')
+  assert.equal(captionFallbackAction({ beforeMaximized: false, afterMaximized: false, maximizable: false }), null,
+    'a window that cannot maximise must not be toggled by the fallback either')
+  assert.ok(CAPTION_FALLBACK_DELAY_MS >= 50 && CAPTION_FALLBACK_DELAY_MS <= 500,
+    'the fallback has to run after the message is dispatched, but inside a human double click')
+})
+
+test('arming twice installs one hook, and a failed install can be retried', () => {
+  const armer = createCaptionArmer()
+  let installs = 0
+  assert.deepEqual(armer.arm(() => installs++), { armed: true, installed: true })
+  assert.deepEqual(armer.arm(() => installs++), { armed: true, installed: false },
+    'a second arm must not install a second handler: two handlers would toggle twice')
+  assert.equal(installs, 1)
+  assert.equal(armer.armed, true)
+
+  const flaky = createCaptionArmer()
+  assert.throws(() => flaky.arm(() => { throw new Error('no hwnd yet') }))
+  assert.equal(flaky.armed, false, 'a hook that never installed is not armed')
+  let retried = 0
+  assert.deepEqual(flaky.arm(() => retried++), { armed: true, installed: true })
+  assert.equal(retried, 1)
+})
+
+test('window.ts arms the hook again on show/ready-to-show and defers the decision', () => {
+  const ts = read('app/lib/window.ts')
+  assert.match(ts, /from '\.\.\/\.\.\/smartssh\/core\/titlebarCaption\.mjs'/,
+    'the arming rules must come from the tested module')
+  assert.match(ts, /armCaptionHook\s*=\s*\(\)/, 'the arm step must be a named function so it can be re-run')
+  assert.match(ts, /\.on\('show',\s*(this\.)?armCaptionHook\)/, 'an HWND rebuilt before the first show must be re-armed')
+  assert.match(ts, /\.on\('ready-to-show',\s*(this\.)?armCaptionHook\)/)
+  assert.match(ts, /shouldArmCaptionHook\(/, 'the arm decision must go through the module, not an inline if')
+
+  // The callback must not toggle synchronously: that is exactly what cancelled the native action.
+  const at = ts.indexOf('hookWindowMessage(WM_NCLBUTTONDBLCLK')
+  assert.ok(at > 0, 'the hook has to be installed through hookWindowMessage(WM_NCLBUTTONDBLCLK)')
+  const callback = ts.slice(at, at + 700)
+  assert.match(callback, /applyCaptionFallback/, 'the callback must defer to the fallback decision')
+  assert.doesNotMatch(callback, /\.(maximize|unmaximize)\(\)/,
+    'no toggle inside the message callback: the OS/Chromium may be doing the same thing')
+  assert.match(ts, /captionFallbackAction\(/, 'the deferred decision must be the tested pure function')
+})

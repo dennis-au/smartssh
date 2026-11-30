@@ -1,15 +1,19 @@
 // contract: v60
 // titlebarDblclick.mjs — when a double click on the title strip toggles maximise/restore.
 //
-// UAT v1.0.256 B5: a real OS-level double click on the title bar left the window at 699x520. Two
-// causes, and both are handled here:
+// UAT v1.0.256 B5: a real OS-level double click on the title bar left the window at 699x520. Three
+// causes, and all three are handled here:
 //
-//  1. The strip is `-webkit-app-region: drag`. On Windows that region is the OS caption: the
-//     renderer never sees a `dblclick` there, and a frameless window in measurement mode is created
-//     with `maximizable: false` (SMARTSSH_MEASURE forces a fixed geometry), so the OS has nothing
-//     to maximise *to*. The window.ts hook answers WM_NCLBUTTONDBLCLK in the main process instead.
+//  1. The strip is `-webkit-app-region: drag`, so the renderer never sees a `dblclick` there — a
+//     frameless window in measurement mode is created with `maximizable: false` (SMARTSSH_MEASURE
+//     pins a fixed geometry), which also strips WS_MAXIMIZEBOX, so neither Windows nor Chromium has
+//     anything to maximise *to*. `titlebarCaption.mjs` owns that decision and the main-process
+//     fallback; the measurement mode check is what made the B5 evidence read "broken".
 //  2. A double click that ends a drag must never resize the window, so the decision is a pure
 //     function with an explicit `dragging` input rather than an `if` buried in a handler.
+//  3. Two actors on one gesture cancel each other: on VM 210 Chromium answers a drag-region double
+//     click itself (no WM_NCLBUTTONDBLCLK is delivered), so a main-process toggle has to wait and
+//     only act when nothing changed — see `captionFallbackAction`.
 //
 // The renderer keeps its own binding for the strips that are *not* drag regions (the tab bar on
 // Windows lives inside the same row); both go through this one decision.
