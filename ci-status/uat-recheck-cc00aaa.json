@@ -1,0 +1,237 @@
+{
+  "uat_id": "recheck-cc00aaa",
+  "card": "W38 — PM instruction 2026-11-30: merge UAT-fix + B5 branches, build on main, real-machine recheck R3/R4 + regression E/G. No tag, no publish.",
+  "verdict": "PASS — R3 (contract + real OS double click), R4 (contract + real Tab walk, 1 cosmetic finding), E (line_count follows output), G (approve -> real execution) all pass on the merged main-branch build (run 107).",
+  "teaching": "A freshly appeared window does not always accept the injected double click within the first seconds; the same coordinates worked ~30 s later and on a second launch. Recorded as an observation, not scored.",
+  "merge": {
+    "base": "origin/smartssh c99bc03",
+    "merges": [
+      {
+        "branch": "wt/uat-fix-v1256",
+        "merge_commit": "c10f2d0",
+        "conflicts": false
+      },
+      {
+        "branch": "wt/b5-caption",
+        "merge_commit": "c7609b4",
+        "conflicts": false
+      }
+    ],
+    "test_all": [
+      {
+        "stage": "baseline c99bc03",
+        "files": "73/73",
+        "exit": 0
+      },
+      {
+        "stage": "after merge wt/uat-fix-v1256",
+        "files": "78/78",
+        "exit": 0
+      },
+      {
+        "stage": "after merge wt/b5-caption",
+        "files": "78/78",
+        "exit": 0
+      }
+    ],
+    "pushed": {
+      "commit": "c7609b4",
+      "read_back_local": "c7609b49712fe4d8f74bc25ceaef09f0cf2267b6",
+      "read_back_remote": "c7609b49712fe4d8f74bc25ceaef09f0cf2267b6",
+      "head_subject": "merge wt/b5-caption: B5 caption double click — one actor only, re-arm after show (t_9dfdf86f)",
+      "skip_ci_in_subject": false
+    },
+    "ci_commit_on_top": {
+      "commit": "cc00aaaa64d8b149d72381ad44956716f0366406",
+      "subject": "ci: run 106 [skip ci]"
+    }
+  },
+  "ci": {
+    "run_on_push": {
+      "run": 106,
+      "conclusion": "success",
+      "note": "branch-push run: tests + webpack green, packaging steps skipped by the workflow (only tag/workflow_dispatch packages), and the 'Commit status' step — the step that failed on the fix branches — is SUCCESS on main"
+    },
+    "build_run": {
+      "run": 107,
+      "run_id": 46428065746,
+      "event": "workflow_dispatch",
+      "ref": "smartssh",
+      "commit": "cc00aaaa",
+      "conclusion": "success",
+      "steps": "install/tests/webpack/buildinfo/portable/nsis/hash/status/commit-status/upload all success; draft release skipped (no tag)"
+    }
+  },
+  "build": {
+    "portable": {
+      "name": "smartssh-0.0.0-dev-portable-x64.exe",
+      "sha256": "F7B430F1FE35B46F7EECCCE4BDC645B6923D6121A2FFB5EECCC0CB6A5DEAC2F3",
+      "bytes": 127858122,
+      "sha256_local_host": "f7b430f1fe35b46f7eeccce4bdc645b6923d6121a2ffb5eeccc0cb6a5deac2f3",
+      "sha256_vm210_getfilehash": "F7B430F1FE35B46F7EECCCE4BDC645B6923D6121A2FFB5EECCC0CB6A5DEAC2F3",
+      "manifest_match": true
+    },
+    "setup": {
+      "name": "smartssh-0.0.0-dev-setup-x64.exe",
+      "sha256": "AD803ABAF97827C08BEA846C4AE266C0FC0076731F8DA04DE89825ED2434B102",
+      "bytes": 144696843
+    },
+    "buildinfo": {
+      "base": "0.0.0-dev",
+      "build": "sms.107",
+      "commit": "cc00aaa",
+      "builtAt": "2026-11-30T13:35:11Z"
+    },
+    "packaging_ok": true,
+    "tag_created_or_moved": false
+  },
+  "environment": {
+    "vm": "VM 210 win-accept 192.168.0.32, Win11 24H2 1920x1080, session 1, app launched by the SYSTEM->session-1 agent",
+    "relay": "systemd --user smartssh-relay.service, 127.0.0.1:8787, behind https://smartssh.dentools.dev (Cloudflare tunnel); 401 without a token before and after the run",
+    "app_config": "C:\\work\\recheck257\\cfg (production relay URL + token copied from the UAT config dir)",
+    "app_stage": "C:\\work\\recheck257\\exe (portable exe + resources\\extras\\smartssh-buildinfo.json)"
+  },
+  "items": {
+    "R3_dblclick_maximise": {
+      "status": "PASS (real machine, real OS mouse events)",
+      "contract": "smartssh/verify/titlebar-dblclick.test.mjs (78/78 suite green after the merge)",
+      "observations": [
+        "style before: style=0x14C70000 maximizebox=True zoomed=False size=816x608",
+        "first attempt 21:51:24 HKT, ~15 s after the window appeared: double click at window-relative (400,12) did NOT change the style (zoomed=False). Not scored.",
+        "retry 21:52:2x with the same coordinates: style=0x15C70000 zoomed=True rect=-8,-8,1928,1040 size=1936x1048",
+        "second double click at (120,16): restored, zoomed=False size=816x608",
+        "posted WM_NCLBUTTONDBLCLK: zoomed=True (maximised exactly once)",
+        "second launch 22:04-22:05: double click at (400,12) maximised again (1936x1048), confirming it is not a one-off"
+      ],
+      "screenshot": "ci-status/uat-recheck-cc00aaa-01-maximised.png"
+    },
+    "R4_tab_walk_focus_ring": {
+      "status": "PASS with one cosmetic finding",
+      "contract": "smartssh/verify/focus-ring-coverage.test.mjs (green in the 78/78 suite)",
+      "method": "focus the first chrome button (New terminal) then real SendKeys Tab presses in session 1; after every press read document.activeElement + computed outline/box-shadow",
+      "finding_tab_trap": "starting from the terminal, every Tab lands on textarea.xterm-helper-textarea and never leaves it — xterm.js consumes Tab for the shell, so keyboard traversal must start from the chrome. Recorded, not scored against the ring rule.",
+      "walk": [
+        {
+          "step": "start",
+          "element": "button New terminal",
+          "ring": "3px rgb(170,170,170) (browser default on focus())"
+        },
+        {
+          "step": 1,
+          "element": "button Profiles & connections",
+          "ring": "2px #3b82f6"
+        },
+        {
+          "step": 2,
+          "element": "button Settings",
+          "ring": "2px #3b82f6"
+        },
+        {
+          "step": 3,
+          "element": "select (Language)",
+          "ring": "2px #3b82f6"
+        },
+        {
+          "step": 4,
+          "element": "input.btn-check",
+          "ring": "2px #3b82f6"
+        },
+        {
+          "step": 5,
+          "element": "input.form-check-input",
+          "ring": "2px #3b82f6"
+        },
+        {
+          "step": 6,
+          "element": "input.form-check-input",
+          "ring": "2px #3b82f6"
+        },
+        {
+          "step": 7,
+          "element": "button Close and never show again",
+          "ring": "2px #3b82f6"
+        },
+        {
+          "step": 8,
+          "element": "div.xterm-viewport",
+          "ring": "1px auto rgb(229,151,0) — browser default, NOT the app token"
+        },
+        {
+          "step": 9,
+          "element": "textarea.xterm-helper-textarea",
+          "ring": "2px #3b82f6"
+        },
+        {
+          "step": 10,
+          "element": "textarea.xterm-helper-textarea",
+          "ring": "2px #3b82f6"
+        }
+      ],
+      "summary": "8 of 9 distinct focus targets carry the 2px #3b82f6 ring; the only exception is xterm's scroll container (div.xterm-viewport), which shows Chrome's default 1px outline. Follow-up candidate, not a blocker.",
+      "screenshot": "ci-status/uat-recheck-cc00aaa-04-focus-ring.png"
+    },
+    "E_line_count_follows_output": {
+      "status": "PASS (real machine, real relay, tunnel)",
+      "tab_id": "354af507-9ae3-432b-a6ea-1387648d70a1",
+      "before": {
+        "line_count": 9,
+        "range": "1-9"
+      },
+      "after_first_echo": {
+        "line_count": 9,
+        "note": "typed echo RECHECK-E1, sampled after the next echo"
+      },
+      "after_second_echo": {
+        "line_count": 12,
+        "range": "1-12"
+      },
+      "note": "context counters follow the terminal output; heartbeat_count is populated on /v1/tabs (10 tabs registered during the session)."
+    },
+    "G_approve_really_executes": {
+      "status": "PASS (real machine, bar click -> real execution on the guest)",
+      "arming": "the app surfaces a proposal only when it is armed; the chip started as 信任：關 (data-smartssh-armed=false) and became 建議 · 已武裝 after the prompt token was learned (3 typed commands). Before arming, a proposal was delivered to the app but never rendered.",
+      "proposal_id": "5500f992-aacb-4bec-a2b2-1cbad45758da",
+      "command": "echo G-EXECUTED > C:\\work\\recheck257\\g-ok3.txt",
+      "bar_states": [
+        "proposed (buttons: 批准 Enter / 略過 Esc / 全文 F)",
+        "executing (stateAfterClick)",
+        "exited — 已執行 · 22:18:29"
+      ],
+      "relay_status_after": "executing",
+      "target_effect": {
+        "file": "C:\\work\\recheck257\\g-ok3.txt",
+        "content": "G-EXECUTED",
+        "verified_from_host": true
+      },
+      "earlier_cycle_same_result": {
+        "proposal_id": "abe764de-f7c8-4131-9c78-bce7b9e0bf69",
+        "file": "C:\\work\\recheck257\\g-ok.txt",
+        "content": "G-EXECUTED"
+      },
+      "screenshots": [
+        "ci-status/uat-recheck-cc00aaa-02-bar.png",
+        "ci-status/uat-recheck-cc00aaa-03-executed.png"
+      ]
+    },
+    "H_allowlist_still_enforced": {
+      "status": "PASS (observed while setting up G)",
+      "observation": "with the production allow-list (192.168.0.196:22:root), a proposal aimed at a local tab was rejected by the app with reason 'target_not_allowed: local:22 not in SMARTSSH_ALLOWED_TARGETS' and no bar appeared — the deny-by-default guard is live in this build."
+    }
+  },
+  "test_only_config": {
+    "change": "SMARTSSH_ALLOWED_TARGETS widened to 'local:22,192.168.0.196:22:root' for the G cycle only, because no SSH tab profile exists in this config dir",
+    "restored": "192.168.0.196:22:root",
+    "verified_after_restore": "launch.json env shows 192.168.0.196:22:root; agent env empty; app closed; relay systemd active with 401 without a token"
+  },
+  "probe_hygiene": {
+    "note": "agent env is cleared between launches by the launch verb; 'env' was empty before and after every launch (the R3 measurement-mode leak that t_9dfdf86f found cannot recur)."
+  },
+  "not_done": [
+    "R1 idle heartbeat and R2 relay-restart reconnect were not re-run on this build: they were verified on run 104 (same code, now merged) and their contract tests are in the 78/78 suite; a full re-run needs the relay stopped/started again and was out of scope for this recheck.",
+    "R5 (Esc skip) real-machine path not re-exercised; only G's approve path was driven.",
+    "windows-checklist.ps1 six-step gate and live UI metrics were not run for this build.",
+    "mica/background material still unverified (portable stub swallows main-process stdout).",
+    "portable start-up time not re-measured (131 s cold / 90.9 s warm on run 104's build)."
+  ],
+  "verdict_reason": "All four requested checks pass on the merged main-branch build with real-machine evidence; the only open item is the xterm scroll container's default focus outline (cosmetic) and the checks listed under not_done."
+}
