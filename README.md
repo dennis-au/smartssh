@@ -130,6 +130,17 @@ This README is also available in: <a  href="./README.es-ES.md">:es: Spanish</a> 
 
 Tabby will run as a portable app on Windows, if you create a `data` folder in the same location where `Tabby.exe` lives.
 
+## SmartSSH portable: startup takes 50–100 seconds
+
+The SmartSSH portable build is a ~127 MB 7z self-extracting exe. **It unpacks the whole app on every
+launch** (there is no cross-launch unpack cache), so time-to-typing is **50–100 seconds** — measured
+45.6 s and 59.3 s on a cold start on Windows 11, and 40–94.8 s across six UAT launches
+(`ci-status/uat-startup-v1256.md`).
+
+**For daily use install the `setup.exe` build instead** — the installed app starts in a few seconds.
+Keep the portable exe for machines where you cannot install anything; give it a minute before you
+assume it has hung. This is a packaging property of the 7z SFX, not a bug in the app.
+
 <a name="plugins"></a>
 
 # Plugins

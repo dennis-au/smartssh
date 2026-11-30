@@ -17,7 +17,7 @@ import { SafeModeModalComponent } from './safeModeModal.component'
 import { TabBodyComponent } from './tabBody.component'
 import { SplitTabComponent } from './splitTab.component'
 import { AppService, Command, CommandLocation, FileTransfer, HostWindowService, PlatformService } from '../api'
-import { dblclickAction } from '../../smartssh/core/titlebarDblclick.mjs'
+import { dblclickAction } from '../../../smartssh/core/titlebarDblclick.mjs'
 
 function makeTabAnimation (dimension: string, size: number) {
     return [

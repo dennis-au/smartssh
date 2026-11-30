@@ -13,7 +13,7 @@
 // Mutation: drop the main-process hook, or the pug binding, or the `dragging` guard, and this file
 // goes red — each of those was checked by hand and the output is in the task handoff.
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
@@ -80,11 +80,39 @@ test('the title element is a drag region and binds a dblclick that routes throug
 
 test('the renderer handler uses the same decision and refuses to act mid-drag', () => {
   const ts = read('tabby-core/src/components/appRoot.component.ts')
-  assert.match(ts, /import \{[^}]*dblclickAction[^}]*\} from '\.\.\/\.\.\/smartssh\/core\/titlebarDblclick\.mjs'|from '\.\.\/\.\.\/smartssh\/core\/titlebarDblclick\.mjs'/,
+  assert.match(ts, /import \{[^}]*dblclickAction[^}]*\} from '[^']*smartssh\/core\/titlebarDblclick\.mjs'/,
     'the component must import the one decision function')
   assert.match(ts, /onTitleBarDblclick\s*\(/, 'the guarded handler must exist')
   assert.match(ts, /dragging/, 'the handler must know whether a drag is in progress')
   assert.match(ts, /dblclickAction\(/, 'the handler must call the decision instead of maximising blindly')
+})
+
+// A specifier that reads correctly and resolves to nothing is the failure this test exists to stop:
+// the first cut of the B5 fix wrote `../../smartssh/...` from tabby-core/src/components (which is
+// tabby-core/smartssh), and this file passed while the Windows webpack gate failed with TS2307.
+// Resolve every smartssh import from the file that writes it.
+function smartsshImportSpecifiers (rel) {
+  return [...read(rel).matchAll(/from\s+'([^']*\/smartssh\/[^']+)'/g)].map(m => m[1])
+}
+
+function unresolvedSmartsshImports (rel) {
+  const dir = dirname(join(REPO, rel))
+  return smartsshImportSpecifiers(rel).filter(spec => !existsSync(resolve(dir, spec)))
+}
+
+test('every smartssh import written by a renderer file resolves on disk', () => {
+  const files = [
+    'tabby-core/src/components/appRoot.component.ts',
+    'tabby-terminal/src/api/baseTerminalTab.component.ts',
+    'tabby-terminal/src/components/smartsshBar.component.ts',
+    'app/lib/window.ts',
+  ]
+  for (const rel of files) {
+    const specs = smartsshImportSpecifiers(rel)
+    assert.ok(specs.length > 0, `${rel} should import the smartssh modules it uses`)
+    assert.deepEqual(unresolvedSmartsshImports(rel), [],
+      `${rel}: these import specifiers do not resolve to a file (relative depth is wrong)`)
+  }
 })
 
 test('the main process answers WM_NCLBUTTONDBLCLK for a frameless, maximisable window', () => {
