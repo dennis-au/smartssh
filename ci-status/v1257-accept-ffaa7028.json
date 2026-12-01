@@ -1,0 +1,134 @@
+{
+  "card": "t_6ffa63e4 — v1.0.257 six-step real-machine acceptance against the shipped exe (PASS before publish)",
+  "run_hkt": "2026-12-01 16:55:54 – 17:23 HKT",
+  "exe_sha256": "FFAA702882C79EF38BDD2C80617F13B41DD6AFB17ED661709E52DFE874489894",
+  "size": 127854815,
+  "artefact": {
+    "release": "v1.0.257 (id 464102892, draft true)",
+    "asset": "smartssh-1.0.257-portable-x64.exe",
+    "github_digest": "sha256:ffaa702882c79ef38bdd2c80617f13b41dd6afb17ed661709e52dfe874489894",
+    "host_download_sha256": "ffaa702882c79ef38bdd2c80617f13b41dd6afb17ed661709e52dfe874489894",
+    "vm210_getfilehash": "FFAA702882C79EF38BDD2C80617F13B41DD6AFB17ED661709E52DFE874489894",
+    "vm210_size": 127854815,
+    "hash_gate": "PASS — GitHub digest == host download == VM 210 Get-FileHash, byte-identical; deployment proceeded only after this gate",
+    "payload_buildinfo": {
+      "base": "1.0.257",
+      "build": "sms.108",
+      "commit": "c7609b4",
+      "builtAt": "2026-12-01T00:07:19Z",
+      "file_sha256": "FBB006B7E98BA99B74745CBCF0B2657315EE96A76943FBF26B73CD6F03EECD2E",
+      "carved_from": "7z signature at offset 420162 of the portable exe, py7zr extract of resources/extras/smartssh-buildinfo.json (no BOM)"
+    }
+  },
+  "environment": {
+    "vm": "VM 210 win-accept, Win11 24H2 10.0.26100, 1920x1080, session 1, launched by the SYSTEM->session-1 agent",
+    "relay": "systemd --user smartssh-relay.service, loopback 127.0.0.1:8787, public https://smartssh.dentools.dev (Cloudflare tunnel), 401 without a token",
+    "app_config": "SMARTSSH_CONFIG_DIR=C:\\work\\v257\\cfg, TABBY_CONFIG_DIRECTORY=C:\\work\\v257\\tabby (single SSH profile test01), SMARTSSH_ALLOWED_TARGETS=192.168.0.196:22:root (production allow-list, not widened)",
+    "ssh_target": "test01 = 192.168.0.196 (root) with the one-off lab key already authorised in /root/.ssh/authorized_keys; no host private key was copied into the guest",
+    "vcredist": "Microsoft Visual C++ 2015-2022 x64 v14.44.35211 already installed in the image (registry Installed=1) — no splash hang",
+    "driver": "session-1 agent + CDP 127.0.0.1:9222 through an ssh -L tunnel; real CDP mouse events for the 批准 button"
+  },
+  "steps": [
+    {
+      "step": 1,
+      "name": "startup to input-ready",
+      "result": "PASS",
+      "evidence": "cold start 138.4 s (guest launch-ts 1796115354618 = 16:55:54.618 -> CDP answering 16:58:13); warm restart of the same exe 98.7 s (17:07:05.310 -> 17:08:44). Input proven, not assumed: typed 'echo V1257_STEP1_READY && hostname && whoami' into the auto-opened terminal -> V1257_STEP1_READY / WIN-ACCEPT / nt authority\\system.",
+      "screenshot": "ci-status/v1257-accept-ffaa7028-01-launch.png"
+    },
+    {
+      "step": 2,
+      "name": "relay connect (Settings, green chip, 10 profiles)",
+      "result": "PASS",
+      "evidence": "Settings -> Hermes 連線: relay URL and the 48-char token typed into the write-only 憑證 field (<REDACTED>), 儲存 then 測試連線 -> chip text '成功' class 'chip chip-success'; message '已儲存：profile product-tester → https://smartssh.dentools.dev（token 只存放在 0600 檔案）'; 重新載入清單 -> 'relay https://smartssh.dentools.dev 回報 10 個 profile' with exactly 10 non-empty options. A first 測試連線 before 儲存 answered chip '提示' / '未啟用' — the save is a required precondition, reported as such.",
+      "screenshot": "ci-status/v1257-accept-ffaa7028-02-settings-green.png"
+    },
+    {
+      "step": 3,
+      "name": "open tab + SSH to test01",
+      "result": "PASS",
+      "evidence": "Profiles & connections -> test01 (192.168.0.196:22, root) opened a real SSH tab (relay row host=192.168.0.196); banner '[root@test01 ~]#'; 'echo V1257_$(hostname)_$(whoami)' printed V1257_test01_root.",
+      "screenshot": "ci-status/v1257-accept-ffaa7028-03-ssh-test01.png"
+    },
+    {
+      "step": 4,
+      "name": "context push + R1 idle last_seen",
+      "result": "PASS",
+      "evidence": "Three commands back to back: GET /v1/tabs/<id>/context line_count 4 -> 6 -> 8 -> 10 (range 1..N follows the output); prompt non-null, reached {trusted:true, samples:3}. 20 s idle with zero output: last_seen advanced every 3951/4021/4058/3954/4006 ms (steady state, max observed age 3708 ms). Deviation: the first window immediately after a relay restart measured 5407/5363/5340/5424 ms between pushes — 0.34–0.42 s over the card's '≤5 s' wording, still far below any staleness threshold.",
+      "screenshot": "ci-status/v1257-accept-ffaa7028-04-context-idle.png"
+    },
+    {
+      "step": 5,
+      "name": "relay reconnect (R2)",
+      "result": "PASS",
+      "evidence": "systemctl --user stop smartssh-relay.service for 8 s (inactive, 0 listeners on 8787) -> UI chip red '離線：relay 中斷'; start -> tab re-registered on its own in 8.37 s (repeat run 8.54 s, both < 10 s), context re-pushed with line_count 18, UI chip back to green '連線：正常'. After restore: no token 401, with token GET /v1/profiles 200, service active.",
+      "screenshot": "ci-status/v1257-accept-ffaa7028-05a-relay-offline.png + ci-status/v1257-accept-ffaa7028-05b-relay-online.png"
+    },
+    {
+      "step": 6,
+      "name": "Hermes proposal -> approve -> real execution",
+      "result": "PASS",
+      "evidence": "POST /v1/proposal (risk read) -> bar mounted ~1 s later (section.smartssh-bar, data-state=proposed, buttons 批准 Enter / 略過 Esc / 全文 F). One real mouse press at the 批准 centre, after re-reading the rect and asserting elementFromPoint resolves to that same button (guard=true): 3.4 s after creation at 17:17:25 -> data-state=exited, chip '已執行 · 17:17:25'. Terminal printed 'V1257_EXEC_17:17:07' and 'Tue Dec  1 09:17:07 AM UTC 2026'; /tmp/v1257_proof.txt exists on test01 (mtime 2026-12-01 17:17:07 +0800; test01 clock ~18 s behind the host clock, cross-checked). Replaying the same press: approveCandidates=0, bar stays 已執行, relay GET /v1/proposal/<id> stays status=executing — one proposal, one dispatch.",
+      "screenshot": "ci-status/v1257-accept-ffaa7028-06a-bar-proposed.png + ci-status/v1257-accept-ffaa7028-06b-executed.png"
+    }
+  ],
+  "extras_not_scored": {
+    "metrics": {
+      "result": "FAIL",
+      "file": "ci-status/windows-metrics-ffaa7028.json",
+      "detail": "SMARTSSH_MEASURE=1 wrote the document and it self-binds (build.sha256 = FFAA7028…489894, version '1.0.257 · sms.108 · c7609b4'), but 0/3 cases are measured:true — the window was maximised to 1920x1032 for the six-step run, so every case carries measurementNote 'runtime window 1920x1032 is not case <case>'. The app rewrites metrics.json on every tick, so the published copy is the last tick, not a sweep document.",
+      "why_it_matters": "the card asks for 3 cases measured:true; that needs a dedicated launch whose window is left at the sweep's case sizes, which was not run here because VM 210 was down to 0.42 GB free."
+    },
+    "uia_api": {
+      "result": "PASS",
+      "detail": "GET /v1/tabs returned tab 3eea7b6f-14a3-4b4b-8325-2ea40d32efea (host 192.168.0.196); GET /v1/tabs/<id>/context answered 200 with line_count/range."
+    }
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "medium",
+      "title": "Saving the Hermes connection in Settings does not enable it for the running window — the app only connects after a restart",
+      "observed": "16:59–17:06: relay URL + token typed, 儲存 pressed, chip 成功, config files written (hermes-connection.json + hermes-relay-token, 48 B) — yet no tab registered at the relay for >40 s and the header kept '連線中…'. The local tab registered ~3 s after relaunching the same exe with the saved config.",
+      "impact": "a user who configures the relay mid-session believes it is live (green 成功 chip) while nothing reaches the relay until the next start; the six-step run itself needed a restart between step 2 and step 3 for this reason.",
+      "repro": "fresh config dir without a token -> launch -> Settings -> type URL+token -> 儲存 -> 測試連線 (green) -> watch GET /v1/tabs: no new tab; close and relaunch the exe -> tab registers within seconds.",
+      "owner": "implementer (SmartSSH app / hermes connection service)"
+    },
+    {
+      "id": "F2",
+      "severity": "low",
+      "title": "R1 idle push cadence sits just outside the card's ≤5 s bound in the first window after a relay restart",
+      "observed": "steady state 3.95–4.06 s between pushes (max age 3.71 s); immediately after a relay restart 5.34–5.42 s (max age 5.35 s).",
+      "impact": "no staleness in practice (relay staleness threshold is 10 s), but the literal acceptance wording is not met for ~40 s after a restart.",
+      "owner": "PM decision — either accept the 5.4 s post-restart cadence or ask for the supervisor interval to be tightened"
+    },
+    {
+      "id": "F3",
+      "severity": "low",
+      "title": "A finished proposal bar stays mounted and its first button is the command text, not an action",
+      "observed": "after 已執行 the bar keeps 收 Esc; while proposed the leftmost button element is the command text itself. An early attempt clicked that element instead of 批准 and the proposal expired unused (已逾時 · 17:15:02). Harness error, but the affordance is ambiguous for a hurried operator.",
+      "owner": "design / implementer"
+    },
+    {
+      "id": "F4",
+      "severity": "low",
+      "title": "Proposal expiry in the app is ~30 s while the relay TTL is 120 s",
+      "observed": "proposal created 17:14:32 -> bar 已逾時 · 17:15:02 (30 s); second proposal created 17:17:07 -> already expired before 17:17:22; relay GET /v1/proposal still carried expires_at = create + 120 s.",
+      "impact": "a human reading the bar has ~30 s, not the two minutes the relay advertises; worth reconciling or surfacing the real countdown.",
+      "owner": "implementer"
+    }
+  ],
+  "environment_notes": [
+    "test01 clock is ~18 s behind the host (V1257_EXEC_17:17:07 vs host click 17:17:25); the proof file's mtime is consistent with that skew.",
+    "VM 210 C: was down to 0.42 GB free after two portable launches (each leaves a ~480 MB %TEMP% extraction tree). No deletion was performed (card rule 3); the next run needs the operator to clear C:\\Windows\\Temp.",
+    "The pve-side QMP screendump path was not needed: the session-1 agent's CopyFromScreen produced the 1920x1080 desktop PNGs used here (the first shot of the run caught the desktop before the window painted; the retry with 'activate' did)."
+  ],
+  "restore": {
+    "app": "closed — no Smart SSH / electron process left in session 1",
+    "relay": "smartssh-relay.service active (user unit), 401 without a token, 200 GET /v1/profiles with a token",
+    "listeners": "no residual listener on the CDP port 9222 on the guest, ssh -L tunnel killed on the host",
+    "touched": "read-only on production data: no tag, no publish, no config change, token never printed (<REDACTED>)"
+  },
+  "verdict": "PASS",
+  "verdict_reason": "All six steps passed on the shipped exe itself (sha256 FFAA7028…489894, 127,854,815 B, verified by Get-FileHash on the guest before deployment): startup 138.4 s cold / 98.7 s warm with a real echoed command, Settings green chip with exactly 10 relay profiles, SSH tab to test01 with the expected prompt and echo, context line_count climbing 4→10 with a non-null trusted prompt and idle last_seen advancing ~4 s apart, relay restart re-registering the tab in 8.37 s and 8.54 s with the chip going red 離線 → green 連線：正常, and a Hermes proposal approved by one real mouse press that really executed on test01 with 已執行 · 17:17:25 and an inert second press. Reported, not scored: metrics 3/3 measured:true was NOT achieved (window maximised for the six-step run), and four findings are listed for the PM — the notable one is F1: a saved connection only becomes live after an app restart."
+}
