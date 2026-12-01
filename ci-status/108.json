@@ -1,0 +1,184 @@
+{
+    "run":  108,
+    "commit":  "c7609b49712fe4d8f74bc25ceaef09f0cf2267b6",
+    "status":  "success",
+    "steps":  {
+                  "install":  "success",
+                  "tests":  "success",
+                  "webpack":  "success",
+                  "buildinfo":  "success",
+                  "portable":  "success",
+                  "setup":  "success",
+                  "hash":  "success"
+              },
+    "sha256":  "smartssh-1.0.257-portable-x64.exe  FFAA702882C79EF38BDD2C80617F13B41DD6AFB17ED661709E52DFE874489894 | smartssh-1.0.257-setup-x64.exe  64C77C9C71F77B3EEBB96C2851A6042C6C503F7C8D700C4058ED5F2047DC4F15",
+    "exe":  "smartssh-1.0.257-portable-x64.exe 121.9MB",
+    "packaging":  {
+                      "stage":  "packaged",
+                      "ok":  true,
+                      "checks":  [
+                                     {
+                                         "name":  "electron-builder unpacked dir",
+                                         "ok":  true,
+                                         "detail":  "dist/win-unpacked"
+                                     },
+                                     {
+                                         "name":  "resources/builtin-plugins/ exists",
+                                         "ok":  true,
+                                         "detail":  "dist/win-unpacked/resources/builtin-plugins"
+                                     },
+                                     {
+                                         "name":  "resources/app.asar exists",
+                                         "ok":  true,
+                                         "detail":  "bytes=30957926"
+                                     },
+                                     {
+                                         "name":  "plugin count",
+                                         "ok":  true,
+                                         "detail":  "12 dirs (expected \u003e= 12): tabby-auto-sudo-password,tabby-community-color-schemes,tabby-core,tabby-electron,tabby-linkifier,tabby-local,tabby-plugin-manager,tabby-serial,tabby-settings,tabby-ssh,tabby-telnet,tabby-terminal"
+                                     },
+                                     {
+                                         "name":  "tabby-core/package.json",
+                                         "ok":  true,
+                                         "detail":  "dist/win-unpacked/resources/builtin-plugins/tabby-core/package.json"
+                                     },
+                                     {
+                                         "name":  "tabby-core/package.json parses",
+                                         "ok":  true,
+                                         "detail":  "name=tabby-core version=1.0.231-nightly.0"
+                                     },
+                                     {
+                                         "name":  "tabby-core/keywords",
+                                         "ok":  true,
+                                         "detail":  "[\"tabby-builtin-plugin\"]"
+                                     },
+                                     {
+                                         "name":  "tabby-core/main exists",
+                                         "ok":  true,
+                                         "detail":  "dist/win-unpacked/resources/builtin-plugins/tabby-core/dist/index.js"
+                                     },
+                                     {
+                                         "name":  "tabby-settings/package.json",
+                                         "ok":  true,
+                                         "detail":  "dist/win-unpacked/resources/builtin-plugins/tabby-settings/package.json"
+                                     },
+                                     {
+                                         "name":  "tabby-settings/package.json parses",
+                                         "ok":  true,
+                                         "detail":  "name=tabby-settings version=1.0.231-nightly.0"
+                                     },
+                                     {
+                                         "name":  "tabby-settings/keywords",
+                                         "ok":  true,
+                                         "detail":  "[\"tabby-builtin-plugin\"]"
+                                     },
+                                     {
+                                         "name":  "tabby-settings/main exists",
+                                         "ok":  true,
+                                         "detail":  "dist/win-unpacked/resources/builtin-plugins/tabby-settings/dist/index.js"
+                                     },
+                                     {
+                                         "name":  "tabby-terminal/package.json",
+                                         "ok":  true,
+                                         "detail":  "dist/win-unpacked/resources/builtin-plugins/tabby-terminal/package.json"
+                                     },
+                                     {
+                                         "name":  "tabby-terminal/package.json parses",
+                                         "ok":  true,
+                                         "detail":  "name=tabby-terminal version=1.0.231-nightly.0"
+                                     },
+                                     {
+                                         "name":  "tabby-terminal/keywords",
+                                         "ok":  true,
+                                         "detail":  "[\"tabby-builtin-plugin\"]"
+                                     },
+                                     {
+                                         "name":  "tabby-terminal/main exists",
+                                         "ok":  true,
+                                         "detail":  "dist/win-unpacked/resources/builtin-plugins/tabby-terminal/dist/index.js"
+                                     },
+                                     {
+                                         "name":  "tabby-terminal/dist/index.js exists",
+                                         "ok":  true,
+                                         "detail":  "dist/win-unpacked/resources/builtin-plugins/tabby-terminal/dist/index.js"
+                                     },
+                                     {
+                                         "name":  "symbol xterm",
+                                         "ok":  true,
+                                         "detail":  "count=453"
+                                     },
+                                     {
+                                         "name":  "symbol smartssh-bar",
+                                         "ok":  true,
+                                         "detail":  "count=14"
+                                     },
+                                     {
+                                         "name":  "symbol SMARTSSH_MEASURE",
+                                         "ok":  true,
+                                         "detail":  "count=15"
+                                     },
+                                     {
+                                         "name":  "tabby-terminal bundle has 0 user-facing \"Tabby\" strings",
+                                         "ok":  true,
+                                         "detail":  "count=0"
+                                     },
+                                     {
+                                         "name":  "portable exe produced",
+                                         "ok":  true,
+                                         "detail":  "smartssh-1.0.257-portable-x64.exe"
+                                     },
+                                     {
+                                         "name":  "exe payload carries builtin-plugins",
+                                         "ok":  true,
+                                         "detail":  "1523 entries under resources/builtin-plugins/ via 7z, 1887 payload entries total"
+                                     },
+                                     {
+                                         "name":  "exe payload carries the three plugin package.json files",
+                                         "ok":  true,
+                                         "detail":  "resources/builtin-plugins/tabby-core/package.json,resources/builtin-plugins/tabby-settings/package.json,resources/builtin-plugins/tabby-terminal/package.json"
+                                     }
+                                 ],
+                      "symbols":  {
+                                      "file":  "dist/win-unpacked/resources/builtin-plugins/tabby-terminal/dist/index.js",
+                                      "bytes":  3651723,
+                                      "xterm":  453,
+                                      "smartssh-bar":  14,
+                                      "SMARTSSH_MEASURE":  15,
+                                      "createProposalService":  2,
+                                      "barModel":  15,
+                                      "metrics.json":  11,
+                                      "branding":  {
+                                                       "tabby-core":  930,
+                                                       "tabby-settings":  0,
+                                                       "tabby-terminal":  0
+                                                   }
+                                  },
+                      "exe":  {
+                                  "file":  "smartssh-1.0.257-portable-x64.exe",
+                                  "bytes":  127854815,
+                                  "payload":  {
+                                                  "tool":  "7z",
+                                                  "payloadOffset":  420162,
+                                                  "entries":  1887,
+                                                  "builtinPluginsEntries":  1523,
+                                                  "pluginPackages":  [
+                                                                         "resources/builtin-plugins/tabby-core/package.json",
+                                                                         "resources/builtin-plugins/tabby-settings/package.json",
+                                                                         "resources/builtin-plugins/tabby-terminal/package.json"
+                                                                     ]
+                                              }
+                              }
+                  },
+    "artifacts":  {
+                      "portable":  {
+                                       "name":  "smartssh-1.0.257-portable-x64.exe",
+                                       "sha256":  "FFAA702882C79EF38BDD2C80617F13B41DD6AFB17ED661709E52DFE874489894",
+                                       "bytes":  127854815
+                                   },
+                      "setup":  {
+                                    "name":  "smartssh-1.0.257-setup-x64.exe",
+                                    "sha256":  "64C77C9C71F77B3EEBB96C2851A6042C6C503F7C8D700C4058ED5F2047DC4F15",
+                                    "bytes":  144696696
+                                }
+                  }
+}
