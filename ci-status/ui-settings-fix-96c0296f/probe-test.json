@@ -1,0 +1,265 @@
+{
+ "port": 9334,
+ "step": "test",
+ "connected": true,
+ "launchedAt": 1796332269837,
+ "settingsWasOpenBefore": true,
+ "toolbar": "clicked",
+ "opened": true,
+ "before": {
+  "viewport": {
+   "w": 1920,
+   "h": 1032
+  },
+  "settingsTabOpen": true,
+  "activeNav": "Hermes 連線",
+  "nav": [
+   "Application",
+   "Appearance",
+   "Profiles & connections",
+   "Terminal",
+   "Hermes 連線",
+   "Color scheme",
+   "Config sync",
+   "Hotkeys",
+   "Plugins",
+   "Shell",
+   "SSH",
+   "Vault",
+   "Window",
+   "Config file"
+  ],
+  "headings": [
+   "Hermes 連線",
+   "Relay 位址",
+   "Profile",
+   "憑證"
+  ],
+  "groupTitles": [
+   {
+    "text": "Relay 位址",
+    "rect": {
+     "x": 516,
+     "y": 177,
+     "w": 600,
+     "h": 16,
+     "onScreen": true
+    }
+   },
+   {
+    "text": "Profile",
+    "rect": {
+     "x": 516,
+     "y": 330,
+     "w": 600,
+     "h": 16,
+     "onScreen": true
+    }
+   },
+   {
+    "text": "憑證",
+    "rect": {
+     "x": 516,
+     "y": 482,
+     "w": 600,
+     "h": 16,
+     "onScreen": true
+    }
+   }
+  ],
+  "relay": {
+   "input": {
+    "value": "http://127.0.0.1:8791",
+    "type": "text",
+    "rect": {
+     "x": 918,
+     "y": 233,
+     "w": 198,
+     "h": 35,
+     "onScreen": true
+    }
+   },
+   "text": {
+    "attr": "http://127.0.0.1:8791",
+    "content": "http://127.0.0.1:8791",
+    "cls": "relay-url-text",
+    "rect": {
+     "x": 585,
+     "y": 286,
+     "w": 154,
+     "h": 19,
+     "onScreen": true
+    },
+    "color": "rgb(230, 233, 238)"
+   }
+  },
+  "token": {
+   "type": "password",
+   "aria": "Relay token（只寫，不會回讀）",
+   "hasValue": false,
+   "placeholder": "已設定（留空＝保留）",
+   "rect": {
+    "x": 918,
+    "y": 538,
+    "w": 198,
+    "h": 35,
+    "onScreen": true
+   }
+  },
+  "testButton": {
+   "text": "測試連線",
+   "disabled": false,
+   "rect": {
+    "x": 569,
+    "y": 650,
+    "w": 82,
+    "h": 35,
+    "onScreen": true
+   }
+  },
+  "chip": null,
+  "statusMessage": null,
+  "profileOption": {
+   "value": "ui",
+   "options": [
+    "",
+    "ui"
+   ]
+  }
+ },
+ "verdictClick": "clicked",
+ "after": {
+  "viewport": {
+   "w": 1920,
+   "h": 1032
+  },
+  "settingsTabOpen": true,
+  "activeNav": "Hermes 連線",
+  "nav": [
+   "Application",
+   "Appearance",
+   "Profiles & connections",
+   "Terminal",
+   "Hermes 連線",
+   "Color scheme",
+   "Config sync",
+   "Hotkeys",
+   "Plugins",
+   "Shell",
+   "SSH",
+   "Vault",
+   "Window",
+   "Config file"
+  ],
+  "headings": [
+   "Hermes 連線",
+   "Relay 位址",
+   "Profile",
+   "憑證"
+  ],
+  "groupTitles": [
+   {
+    "text": "Relay 位址",
+    "rect": {
+     "x": 516,
+     "y": 177,
+     "w": 600,
+     "h": 16,
+     "onScreen": true
+    }
+   },
+   {
+    "text": "Profile",
+    "rect": {
+     "x": 516,
+     "y": 330,
+     "w": 600,
+     "h": 16,
+     "onScreen": true
+    }
+   },
+   {
+    "text": "憑證",
+    "rect": {
+     "x": 516,
+     "y": 482,
+     "w": 600,
+     "h": 16,
+     "onScreen": true
+    }
+   }
+  ],
+  "relay": {
+   "input": {
+    "value": "http://127.0.0.1:8791",
+    "type": "text",
+    "rect": {
+     "x": 918,
+     "y": 233,
+     "w": 198,
+     "h": 35,
+     "onScreen": true
+    }
+   },
+   "text": {
+    "attr": "http://127.0.0.1:8791",
+    "content": "http://127.0.0.1:8791",
+    "cls": "relay-url-text",
+    "rect": {
+     "x": 585,
+     "y": 286,
+     "w": 154,
+     "h": 19,
+     "onScreen": true
+    },
+    "color": "rgb(230, 233, 238)"
+   }
+  },
+  "token": {
+   "type": "password",
+   "aria": "Relay token（只寫，不會回讀）",
+   "hasValue": false,
+   "placeholder": "已設定（留空＝保留）",
+   "rect": {
+    "x": 918,
+    "y": 538,
+    "w": 198,
+    "h": 35,
+    "onScreen": true
+   }
+  },
+  "testButton": {
+   "text": "測試連線",
+   "disabled": false,
+   "rect": {
+    "x": 569,
+    "y": 650,
+    "w": 82,
+    "h": 35,
+    "onScreen": true
+   }
+  },
+  "chip": {
+   "text": "成功",
+   "cls": "chip chip-success",
+   "code": "ok",
+   "backgroundColor": "rgb(34, 197, 94)",
+   "color": "rgb(15, 17, 21)",
+   "rect": {
+    "x": 516,
+    "y": 716,
+    "w": 44,
+    "h": 22,
+    "onScreen": true
+   }
+  },
+  "statusMessage": "已連上 relay http://127.0.0.1:8791（1 個 tab 註冊中）。",
+  "profileOption": {
+   "value": "ui",
+   "options": [
+    "",
+    "ui"
+   ]
+  }
+ }
+}

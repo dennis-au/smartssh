@@ -1,0 +1,192 @@
+{
+ "kind": "ui-settings-hermes-fix",
+ "sha8": "96c0296f",
+ "commit": "96c0296f",
+ "branch": "wt/settings-hermes",
+ "testedArtifact": {
+  "build": "sms.125",
+  "commit": "96c0296f",
+  "ci_run": 47199757966,
+  "ci_run_conclusion": "success",
+  "portable_exe": "smartssh-0.0.0-dev-portable-x64.exe",
+  "sizeBytes": 127868443,
+  "sha256": "E787A2F7DFE2F048F308F4D4F7B1F3A745DAB18F68EEA94B4BA86BC69793E4E4",
+  "identity": "artifact-sha256.txt (run 47199757966) == host sha256sum == VM 210 certutil on C:/work/uimoba/run/Smart SSH.exe",
+  "vm_path": "C:\\work\\uimoba\\run\\Smart SSH.exe"
+ },
+ "host": {
+  "vm": "pve qm 210 win-accept 192.168.0.33",
+  "session": "console session 1 / stduser",
+  "flags": "--disable-gpu --remote-debugging-port=9334 --user-data-dir=C:\\work\\uimoba\\ud"
+ },
+ "regression": {
+  "seen_on": "run 124 / 246148d / exe 5A5B290B...042FF02A",
+  "symptom": "Settings opened on the Application pane; screenshot headings were Smart SSH-alpha / Application settings / Accessibility and the relay URL existed only as an <input> value",
+  "baseline_probe_on_run124": {
+   "settings_opened_via_toolbar": true,
+   "active_pane": "Application",
+   "groups_after_nav_click": [
+    "Relay 位址",
+    "Profile",
+    "憑證"
+   ],
+   "relay_input": "http://127.0.0.1:8791",
+   "relay_text_node": null,
+   "chip_success_backgroundColor": "rgba(0, 0, 0, 0)"
+  },
+  "root_cause": "mount point (default pane = Application) + relay URL printed only inside the input + chip filled only by border"
+ },
+ "fix": {
+  "files": [
+   "tabby-settings/src/api.ts",
+   "tabby-settings/src/components/settingsTab.component.ts",
+   "tabby-terminal/src/settings.ts",
+   "tabby-terminal/src/components/hermesConnectionSettingsTab.component.pug",
+   "tabby-terminal/src/components/hermesConnectionSettingsTab.component.scss",
+   "smartssh/verify/settings-hermes-groups.test.mjs"
+  ],
+  "behaviour": [
+   "SettingsTabProvider.defaultActive; the Hermes provider claims it and an unqualified 設定 opens on it (explicit settings-tab.* panes still win)",
+   "Relay 位址 prints the endpoint as a text node (code.relay-url-text[data-relay-url]) beside the input, off the same relayUrl",
+   "verdict chip has named chip-idle / chip-success / chip-error states; success is filled with --sms-success (#22c55e), error with --sms-danger (#ef4444)"
+  ],
+  "not_changed": [
+   "smartssh/core/hermesConnection.mjs",
+   "relay protocol",
+   "settingsView semantics"
+  ]
+ },
+ "realMachine": {
+  "openedVia": "toolbar ⚙ only (no nav click)",
+  "settingsWasOpenBefore": false,
+  "activeNavAfterOpen": "Hermes 連線",
+  "headings": [
+   "Hermes 連線",
+   "Relay 位址",
+   "Profile",
+   "憑證"
+  ],
+  "groups": [
+   {
+    "text": "Relay 位址",
+    "rect": {
+     "x": 516,
+     "y": 176,
+     "w": 244,
+     "h": 16,
+     "onScreen": true
+    }
+   },
+   {
+    "text": "Profile",
+    "rect": {
+     "x": 516,
+     "y": 346,
+     "w": 244,
+     "h": 16,
+     "onScreen": true
+    }
+   },
+   {
+    "text": "憑證",
+    "rect": {
+     "x": 516,
+     "y": 516,
+     "w": 244,
+     "h": 16,
+     "onScreen": true
+    }
+   }
+  ],
+  "relayUrlText": {
+   "content": "http://127.0.0.1:8791",
+   "attr": "http://127.0.0.1:8791",
+   "class": "relay-url-text",
+   "computedColor": "rgb(230, 233, 238)",
+   "rect": {
+    "x": 585,
+    "y": 302,
+    "w": 154,
+    "h": 19,
+    "onScreen": true
+   }
+  },
+  "relayInputValue": "http://127.0.0.1:8791",
+  "tokenInput": {
+   "type": "password",
+   "aria": "Relay token（只寫，不會回讀）",
+   "hasValue": false
+  },
+  "testConnection": {
+   "button": "測試連線",
+   "disabled": false,
+   "clicked": "clicked"
+  },
+  "verdict": {
+   "chipText": "成功",
+   "chipClasses": "chip chip-success",
+   "dataHermesStatus": "ok",
+   "computedBackgroundColor": "rgb(34, 197, 94)",
+   "computedColor": "rgb(15, 17, 21)",
+   "message": "已連上 relay http://127.0.0.1:8791（1 個 tab 註冊中）。",
+   "viewport": {
+    "w": 1920,
+    "h": 1032
+   }
+  }
+ },
+ "contractTest": {
+  "file": "smartssh/verify/settings-hermes-groups.test.mjs",
+  "checks": 8,
+  "mutants": [
+   "delete the 「Relay 位址」 group -> red",
+   "delete the verdict chip -> red",
+   "drop the relay text node (input value only) -> red",
+   "success chip loses its background (border only) -> red",
+   "provider stops claiming the default pane -> red"
+  ],
+  "test_all": {
+   "files": 81,
+   "passed": 81,
+   "failed": 0,
+   "exit": 0,
+   "where": "pi-code /work/settings-hermes (node 22) and CI step 6"
+  },
+  "baseline_files_before": 80
+ },
+ "shots": [
+  {
+   "file": "ci-status/ui-settings-fix-96c0296f/01-settings-hermes.png",
+   "sha256": "4c99a253761a745d1e6827a2ed0414ce2d6c67ce9f2e6aa8e2d474a64d095207",
+   "bytes": 147886,
+   "dimensions": "1920x1080",
+   "capture": "QMP screendump (qm monitor 210) -> ppm -> png"
+  },
+  {
+   "file": "ci-status/ui-settings-fix-96c0296f/02-settings-test-success.png",
+   "sha256": "cd73dd9b8120b9bec8d89dc076fd778537abd7d04315d85e90cf2eb4a0d8ace4",
+   "bytes": 154002,
+   "dimensions": "1920x1080",
+   "capture": "QMP screendump (qm monitor 210) -> ppm -> png"
+  }
+ ],
+ "checks": {
+  "settings_opens_on_hermes_pane": true,
+  "three_group_titles_on_screen": true,
+  "relay_url_printed_as_text": true,
+  "relay_url_not_status_bar_only": true,
+  "token_input_type_password": true,
+  "chip_three_states_in_template": true,
+  "chip_success_background_rgb_34_197_94": true,
+  "test_all_81_files_exit_0": true
+ },
+ "verdict": "PASS",
+ "discipline": {
+  "tag_untouched": true,
+  "publish": false,
+  "main_branch_untouched": true,
+  "branch_pushed": "wt/settings-hermes",
+  "token_printed": false,
+  "screenshots_show_token": false
+ }
+}
