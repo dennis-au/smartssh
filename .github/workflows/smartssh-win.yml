@@ -3,7 +3,8 @@ on:
   # Three ways in:
   #  - workflow_dispatch: an operator-chosen manual run.
   #  - push of a version tag (v*): the full run — install, tests, webpack, buildinfo, the portable
-  #    exe, and a DRAFT release a human decides to publish.
+  #    exe, the assisted installer, the expanded portable zip, and a DRAFT release a human decides
+  #    to publish.
   #  - push to the `smartssh` branch: the cheap half only (install / tests / webpack / buildinfo).
   #    Three separate "Linux green, Windows red" breaks were each discovered by spending a whole tag
   #    (~20-30 min per build), so the branch push exists to fail *before* a tag is burned. It can
@@ -130,18 +131,106 @@ jobs:
           # The name carries the SmartSSH identity the nsis block promises.
           if ($setup[0].Name -notmatch '^smartssh-.+-setup-.+\.exe$') { throw "unexpected setup exe name: $($setup[0].Name)" }
           Write-Host "$($setup[0].Name) $([math]::Round($setup[0].Length/1MB,1))MB"
+      - name: Portable ZIP
+        id: portable_zip
+        # The operating company bans setup.exe, so the only install-free option so far was the 7z SFX
+        # portable exe — and that re-extracts ~127 MB into %TEMP% on every launch (90-140 s on the
+        # acceptance VM). This target ships the *same* packaged tree already expanded, so the operator
+        # extracts once and double-clicks the exe: no stub, no per-launch extraction.
+        # Same gate as the two exes — a tag or a manual run, never a branch push.
+        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ver = $env:SMARTSSH_VERSION
+          if (-not $ver) { throw 'SMARTSSH_VERSION is empty - refusing to name the zip without a version' }
+          # The tree that was packaged (and already self-checked) by the portable step. Exactly one,
+          # or the zip could silently wrap an empty/other directory.
+          $src = @(Get-ChildItem dist -Directory | Where-Object {
+            $_.Name -match 'unpacked' -and (Test-Path (Join-Path $_.FullName 'resources'))
+          })
+          if ($src.Count -ne 1) { throw "expected exactly one dist/*unpacked* with resources/, found $($src.Count)" }
+          $stageRoot = Join-Path $PWD 'dist/portable-zip'
+          $stage = Join-Path $stageRoot "SmartSSH-$ver"
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          # robocopy (rc < 8 is success; Copy-Item on ~10k files is slower and throws on long paths).
+          robocopy $src[0].FullName $stage /MIR /NFL /NDL /NJH /NJS /NP /R:1 /W:1 | Out-Null
+          if ($LASTEXITCODE -ge 8) { throw "robocopy failed with $LASTEXITCODE" }
+          # robocopy returns 1 for "files copied", and powershell.exe exits with $LASTEXITCODE when a
+          # native command set it - run 115 built and verified a good 184 MB zip and then failed the step
+          # with exit code 1. Reset it so the exit code describes this script, not robocopy.
+          $global:LASTEXITCODE = 0
+          # The portability signal: with no PORTABLE_EXECUTABLE_DIR, app/lib/portable.ts treats
+          # <exe dir>/data as the portable root (smartssh/app/portablePath.mjs), so every setting,
+          # log and metrics file stays beside the exe instead of %APPDATA%.
+          $dataDir = Join-Path $stage 'data'
+          New-Item -ItemType Directory -Force -Path $dataDir | Out-Null
+          $readme = "SmartSSH keeps its settings, logs and metrics in this folder.`r`nDelete the whole SmartSSH folder to uninstall: nothing is written to the registry or to %APPDATA%.`r`n"
+          [IO.File]::WriteAllText((Join-Path $dataDir 'README.txt'), $readme, (New-Object Text.UTF8Encoding($false)))
+          # Exactly one top-level executable, and it is the app (electron-builder names it after
+          # productName, so the shipped file is "Smart SSH.exe").
+          $exes = @(Get-ChildItem $stage -File -Filter *.exe)
+          if ($exes.Count -ne 1) { throw "expected exactly one .exe at the zip root, found $($exes.Count)" }
+          if ($exes[0].Name -notmatch '^Smart\s*SSH\.exe$') { throw "unexpected top-level executable: $($exes[0].Name)" }
+          foreach ($req in 'resources/app.asar','resources/app.asar.unpacked','resources/builtin-plugins/tabby-terminal/dist/index.js','data/README.txt') {
+            if (-not (Test-Path (Join-Path $stage $req))) { throw "staged portable tree is missing $req" }
+          }
+          $zip = Join-Path $PWD "dist/smartssh-$ver-portable-zip-x64.zip"
+          if (Test-Path $zip) { [IO.File]::Delete($zip) }
+          Add-Type -AssemblyName System.IO.Compression
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          # NOT ZipFile.CreateFromDirectory: on .NET Framework (this is Windows PowerShell 5.1) it
+          # writes entry names with BACKSLASHES, which is not what the zip spec says and turns the
+          # whole tree into one flat file for anything but Explorer. Run 110 did exactly that (1562
+          # entries named "SmartSSH-0.0.0-dev\chrome_100_percent.pak"). Build the entries explicitly
+          # with forward slashes instead, and keep empty directories as their own entries.
+          $prefix = "SmartSSH-$ver"
+          $fs = [IO.File]::Open($zip, [IO.FileMode]::Create)
+          try {
+            $archive = New-Object IO.Compression.ZipArchive($fs, [IO.Compression.ZipArchiveMode]::Create)
+            try {
+              foreach ($dir in @(Get-ChildItem $stage -Directory -Recurse -Force)) {
+                $rel = $prefix + '/' + $dir.FullName.Substring($stage.Length + 1).Replace('\', '/')
+                $null = $archive.CreateEntry($rel + '/')
+              }
+              foreach ($file in @(Get-ChildItem $stage -File -Recurse -Force)) {
+                $rel = $prefix + '/' + $file.FullName.Substring($stage.Length + 1).Replace('\', '/')
+                $null = [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, $file.FullName, $rel, [IO.Compression.CompressionLevel]::Optimal)
+              }
+            } finally { $archive.Dispose() }
+          } finally { $fs.Dispose() }
+          # Re-open the archive and prove the contents: a green exit code says nothing about a zip.
+          $top = "SmartSSH-$ver/"
+          $z = [IO.Compression.ZipFile]::OpenRead($zip)
+          try {
+            $names = @($z.Entries | ForEach-Object { $_.FullName })
+          } finally { $z.Dispose() }
+          $backslashed = @($names | Where-Object { $_.Contains('\') })
+          if ($backslashed.Count -gt 0) { throw "$($backslashed.Count) entries use backslashes instead of '/' (first: $($backslashed[0]))" }
+          $stray = @($names | Where-Object { -not $_.StartsWith($top) })
+          if ($stray.Count -gt 0) { throw "$($stray.Count) entries sit outside ${top} (first: $($stray[0]))" }
+          foreach ($req in @($exes[0].Name) + @('resources/app.asar','resources/builtin-plugins/tabby-terminal/dist/index.js','data/README.txt')) {
+            if (-not ($names -contains ($top + $req))) { throw "zip is missing $top$req" }
+          }
+          # Directories have their own entries (trailing '/'); a non-empty one still has to be there,
+          # or an unzipper that only materialises parent directories can drop an empty tree.
+          foreach ($reqDir in @('resources/app.asar.unpacked/')) {
+            if (@($names | Where-Object { $_.StartsWith($top + $reqDir) }).Count -eq 0) { throw "zip is missing the directory $top$reqDir" }
+          }
+          if ($names.Count -lt 100) { throw "zip has only $($names.Count) entries - the tree did not pack" }
+          Write-Host "portable zip: $(Split-Path $zip -Leaf) $($names.Count) entries $([math]::Round((Get-Item $zip).Length/1MB,1))MB dir=$top exe=$($exes[0].Name)"
       - name: Hash + version
         id: hash
         # Same condition as the step that produced `dist/`: tag or manual run, never a branch push.
         if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
         shell: powershell
         run: |
-          # Two artifacts ship per build: the portable exe and the assisted installer. Both are
-          # required — a build with only one of them is a failed packaging run, not a shorter one —
-          # so each glob throws rather than writing an empty line into the published status.
+          # Three artifacts ship per build: the portable exe, the assisted installer and the expanded
+          # portable zip. All are required — a build with only some of them is a failed packaging
+          # run, not a shorter one — so each glob throws rather than writing an empty line.
           $lines = @()
           $artifacts = [ordered]@{}
-          foreach ($spec in @(@('portable', '*portable*.exe'), @('setup', '*setup*.exe'))) {
+          foreach ($spec in @(@('portable', '*portable*.exe'), @('setup', '*setup*.exe'), @('portable_zip', '*portable-zip*.zip'))) {
             $kind = $spec[0]
             $files = @(Get-ChildItem dist -Filter $spec[1] -ErrorAction SilentlyContinue)
             if ($files.Count -ne 1) { throw "expected exactly one dist/$($spec[1]), found $($files.Count)" }
@@ -168,6 +257,7 @@ jobs:
           S_BUILDINFO: ${{ steps.buildinfo.outcome }}
           S_PORTABLE: ${{ steps.portable.outcome }}
           S_SETUP: ${{ steps.setup.outcome }}
+          S_PORTABLE_ZIP: ${{ steps.portable_zip.outcome }}
           S_HASH: ${{ steps.hash.outcome }}
         run: |
           $hash = ''
@@ -205,9 +295,9 @@ jobs:
           if (Test-Path packaging-report.json) {
             try { $packaging = (Get-Content packaging-report.json -Raw).Trim() | ConvertFrom-Json } catch { $packaging = $null }
           }
-          # The two published artifacts as {portable:{name,sha256}, setup:{name,sha256}}. The hash
-          # step wrote this file and throws when either exe is missing, so both being absent can only
-          # mean that step never ran (branch push) — `steps.hash` tells a reader which it was.
+          # The three published artifacts as {portable:{name,sha256}, setup:{...}, portable_zip:{...}}.
+          # The hash step wrote this file and throws when any of them is missing, so all being absent
+          # can only mean that step never ran (branch push) — `steps.hash` tells a reader which it was.
           $artifacts = $null
           if (Test-Path artifact-sha256.json) {
             try { $artifacts = (Get-Content artifact-sha256.json -Raw).Trim() | ConvertFrom-Json } catch { $artifacts = $null }
@@ -223,6 +313,7 @@ jobs:
               buildinfo = $env:S_BUILDINFO
               portable  = $env:S_PORTABLE
               setup     = $env:S_SETUP
+              portable_zip = $env:S_PORTABLE_ZIP
               hash      = $env:S_HASH
             }
             sha256   = $hash
@@ -234,23 +325,49 @@ jobs:
           New-Item -ItemType Directory -Force -Path ci-status | Out-Null
           [IO.File]::WriteAllText((Join-Path $PWD "ci-status/$($env:RUN_NUMBER).json"), ($out | ConvertTo-Json -Depth 6), (New-Object Text.UTF8Encoding($false)))
           Get-Content "ci-status/$($env:RUN_NUMBER).json"
+      # This step is the *write-back channel* for ci-status/<run>.json, not a build step. Its only
+      # job is to make a token-free reader able to see the outcome on the `smartssh` branch. A failure
+      # here must NEVER turn a green build red, and it must never fight a feature branch: a run on
+      # any ref other than `refs/heads/smartssh` or a `v*` tag writes nothing at all (the Publish
+      # status step above already wrote the same JSON, and the exes ride in the artifact bundle).
+      # On the main branch / a tag a rebase conflict is tolerated — this commit carries only
+      # `ci-status/`, so `-X ours` is the correct resolution — and a push that still fails is a
+      # warning, not a build failure. Never force-push the main branch.
       - name: Commit status
         if: always()
         shell: bash
         run: |
+          set -u
+          ref="${GITHUB_REF:-}"
+          if [ "$ref" != "refs/heads/smartssh" ] && [ "${ref#refs/tags/v}" = "$ref" ]; then
+            echo "ci-status skip: ref '$ref' is not refs/heads/smartssh and not a v*/tag ref — not committing or pushing (evidence is in 'Publish status' and the uploaded artifact)"
+            exit 0
+          fi
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
           git add ci-status
           if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
           git commit -m "ci: run ${{ github.run_number }} [skip ci]"
           for attempt in 1 2 3; do
-            if git pull --rebase --autostash origin smartssh && git push origin HEAD:smartssh; then
-              echo "status pushed on attempt $attempt"; exit 0
+            if git pull --rebase --autostash origin smartssh; then
+              if git push origin HEAD:smartssh; then
+                echo "status pushed on attempt $attempt"; exit 0
+              fi
+              echo "push attempt $attempt rejected (non-fast-forward), retrying"
+            else
+              # Rebase hit a conflict (the other side committed its own ci-status/<run>.json). Only
+              # ci-status/ is in this commit, so keeping our side of every conflicting file is safe.
+              echo "::warning::status rebase conflict on attempt $attempt — retrying via 'git merge -X ours origin/smartssh' (ci-status only)"
+              git rebase --abort || true
+              if git merge --no-edit -X ours origin/smartssh && git push origin HEAD:smartssh; then
+                echo "status pushed on attempt $attempt (merge fallback)"; exit 0
+              fi
+              git merge --abort || true
             fi
-            echo "push attempt $attempt rejected (non-fast-forward), retrying"
             sleep 5
           done
-          echo "status push failed after 3 attempts"; exit 1
+          echo "::warning::status push failed after 3 attempts — the build result is unaffected; this run's evidence is in 'Publish status' and the artifact bundle"
+          exit 0
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -258,6 +375,7 @@ jobs:
           path: |
             dist/*portable*.exe
             dist/*setup*.exe
+            dist/*portable-zip*.zip
             artifact-sha256.txt
             artifact-sha256.json
             extras/smartssh-buildinfo.json
@@ -277,6 +395,8 @@ jobs:
           if (-not $portable) { throw "no *portable*.exe in dist; refusing to open a release without the portable build" }
           $setup = Get-ChildItem dist -Filter *setup*.exe | Select-Object -First 1
           if (-not $setup) { throw "no *setup*.exe in dist; refusing to open a release without the installer" }
+          $zip = Get-ChildItem dist -Filter *portable-zip*.zip | Select-Object -First 1
+          if (-not $zip) { throw "no *portable-zip*.zip in dist; refusing to open a release without the install-free zip" }
           $sha = "$env:GITHUB_SHA".Substring(0, 7)
-          gh release create "$env:GITHUB_REF_NAME" --draft --title "$env:GITHUB_REF_NAME" --notes "portable exe + assisted NSIS installer, built from $sha ($env:GITHUB_SHA)" $portable.FullName $setup.FullName artifact-sha256.txt
+          gh release create "$env:GITHUB_REF_NAME" --draft --title "$env:GITHUB_REF_NAME" --notes "portable exe + assisted NSIS installer + expanded portable zip, built from $sha ($env:GITHUB_SHA)" $portable.FullName $setup.FullName $zip.FullName artifact-sha256.txt
           gh release view "$env:GITHUB_REF_NAME" --json isDraft,url

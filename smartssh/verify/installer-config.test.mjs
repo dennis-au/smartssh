@@ -271,12 +271,51 @@ function validateWorkflow (doc) {
         }
     }
 
+    // --- the install-free portable zip ---------------------------------------------------------
+    // The card this came from: setup.exe is banned and the 7z SFX portable exe re-extracts ~127 MB
+    // on every launch (90-140 s measured). The zip is the same packaged tree already expanded, so it
+    // must be produced, named exactly, gated like the exes, carry the portability signal and be
+    // published — and its contents must be checked, not just its exit code.
+    const zipStep = steps.find((s) => s?.id === 'portable_zip')
+    if (!zipStep) {
+        add("no step with id 'portable_zip' — the install-free zip disappeared from the job")
+    } else {
+        const zipRun = runOf(zipStep)
+        if (String(zipStep.if ?? '').trim() === '') {
+            add('the portable zip step has no `if:` — a branch push would build and ship it')
+        } else if (portableStep && String(zipStep.if) !== String(portableStep.if)) {
+            add(`the portable zip step is gated differently from the portable step (${JSON.stringify(String(zipStep.if))} vs ${JSON.stringify(String(portableStep.if ?? ''))}) — the install-free asset must ship with the exes or not at all`)
+        }
+        if (!/smartssh-\$ver-portable-zip-x64\.zip/.test(zipRun)) {
+            add('the portable zip is not named smartssh-<version>-portable-zip-x64.zip')
+        }
+        if (!/\$top = "SmartSSH-\$ver\/"/.test(zipRun)) {
+            add('the zip does not wrap the tree in one top-level SmartSSH-<version>/ folder')
+        }
+        if (!/Join-Path \$stage 'data'/.test(zipRun)) {
+            add("the portable zip does not create <top>/data — an extracted tree without it writes userData to %APPDATA% instead of staying portable")
+        }
+        if (!/CreateEntryFromFile/.test(zipRun) || !/OpenRead/.test(zipRun) || !/\bthrow\b/.test(zipRun)) {
+            add('the portable zip step does not write the entries explicitly and re-open the archive — a green exit code says nothing about a zip')
+        }
+        if (!/\.Replace\('\\', '\/'\)/.test(zipRun)) {
+            add("the zip entry names are not normalised to '/' separators — PowerShell 5.1's .NET Framework build joins them with backslashes (run 110: 1562 entries named SmartSSH-<ver>\\chrome_100_percent.pak)")
+        }
+        if (!/\$_\.Contains\('\\'\)/.test(zipRun)) {
+            add('the zip step does not assert that no entry name contains a backslash — that is the run-110 defect, and it still unzips to one flat directory in anything but Explorer')
+        }
+        if (!/resources\/app\.asar\.unpacked/.test(zipRun) || !/builtin-plugins\/tabby-terminal\/dist\/index\.js/.test(zipRun)) {
+            add('the portable zip step does not require app.asar.unpacked and the terminal plugin bundle — the run-19 defect (a featureless app) would ship again')
+        }
+    }
+
     const hash = steps.find((s) => s?.id === 'hash')
     if (!hash) {
         add("no step with id 'hash' — nothing produces the artifact hashes")
     } else {
         if (!/\*portable\*\.exe/.test(runOf(hash))) add('the hash step does not hash dist/*portable*.exe')
         if (!/\*setup\*\.exe/.test(runOf(hash))) add('the hash step does not hash dist/*setup*.exe — artifacts.setup would be empty')
+        if (!/\*portable-zip\*\.zip/.test(runOf(hash))) add('the hash step does not hash dist/*portable-zip*.zip — artifacts.portable_zip would be empty')
         if (!/\bthrow\b/.test(runOf(hash))) add('the hash step does not fail when an expected exe is missing — an empty artifact would be published as success')
         if (!/artifact-sha256\.json/.test(runOf(hash))) add('the hash step does not write artifact-sha256.json — the status step has nothing machine-readable to publish')
     }
@@ -296,6 +335,9 @@ function validateWorkflow (doc) {
         if (!/S_SETUP/.test(body) || !/setup\s*=/.test(body) && !/setup\s+=/.test(body)) {
             add('the status step does not publish the setup step outcome')
         }
+        if (!/S_PORTABLE_ZIP/.test(body) || !/portable_zip\s*=/.test(body)) {
+            add('the status step does not publish the portable_zip step outcome')
+        }
     }
 
     const upload = steps.find((s) => /upload-artifact/.test(String(s?.uses ?? '')))
@@ -305,6 +347,7 @@ function validateWorkflow (doc) {
         const paths = String(upload?.with?.path ?? '')
         if (!/dist\/\*portable\*\.exe/.test(paths)) add('the artifact upload no longer carries dist/*portable*.exe')
         if (!/dist\/\*setup\*\.exe/.test(paths)) add('the artifact upload does not carry dist/*setup*.exe — the installer would not be downloadable')
+        if (!/dist\/\*portable-zip\*\.zip/.test(paths)) add('the artifact upload does not carry dist/*portable-zip*.zip — the install-free asset would exist only on the runner')
     }
 
     const release = steps.find((s) => s?.name === 'Draft release')
@@ -315,6 +358,9 @@ function validateWorkflow (doc) {
         if (!/\*setup\*\.exe/.test(body)) add('the draft release never looks for dist/*setup*.exe — the installer would not be retrievable without a token')
         if (!/\$setup\.FullName/.test(body)) add('the draft release does not attach the setup exe — only the portable build would be published')
         if (!/\$portable\.FullName/.test(body)) add('the draft release does not attach the portable exe')
+        if (!/\*portable-zip\*\.zip/.test(body) || !/\$zip\.FullName/.test(body)) {
+            add('the draft release does not attach the portable zip — the one asset usable under the no-setup policy would be missing')
+        }
     }
 
     return problems
@@ -505,6 +551,20 @@ const WORKFLOW_MUTATIONS = [
     ['status step stops publishing artifacts', (d) => { const s = workflowSteps(d).find((x) => /^Publish status/i.test(String(x?.name ?? ''))); s.run = s.run.replace(/\$out\['artifacts'\] = \$artifacts/g, '') }, /artifacts/],
     ['artifact upload drops the installer', (d) => { const s = workflowSteps(d).find((x) => /upload-artifact/.test(String(x?.uses ?? ''))); s.with.path = 'dist/*portable*.exe' }, /setup\*\.exe/],
     ['draft release drops the installer', (d) => { const s = workflowSteps(d).find((x) => x?.name === 'Draft release'); s.run = s.run.replace(/ \$setup\.FullName/g, '') }, /setup/],
+    ['portable zip step removed', (d) => { d.jobs.portable.steps = workflowSteps(d).filter((s) => s?.id !== 'portable_zip') }, /portable_zip/],
+    ['portable zip step runs on every ref', (d) => { stepById(d, 'portable_zip').if = 'always()' }, /gated differently/],
+    ['portable zip loses its -x64 name', (d) => { const s = stepById(d, 'portable_zip'); s.run = s.run.replace('-portable-zip-x64.zip', '-portable-zip.zip') }, /portable-zip-x64/],
+    ['portable zip stops wrapping one top-level folder', (d) => { const s = stepById(d, 'portable_zip'); s.run = s.run.replace('$top = "SmartSSH-$ver/"', '$top = ""') }, /top-level/],
+    ['portable zip stops shipping the data folder', (d) => { const s = stepById(d, 'portable_zip'); s.run = s.run.split("Join-Path $stage 'data'").join("Join-Path $stage 'cache'") }, /data/],
+    ['portable zip stops re-opening the archive', (d) => { const s = stepById(d, 'portable_zip'); s.run = s.run.split('OpenRead').join('SkipRead') }, /re-open/],
+    ['portable zip goes back to CreateFromDirectory', (d) => { const s = stepById(d, 'portable_zip'); s.run = s.run.split('CreateEntryFromFile').join('CreateFromDirectory') }, /explicitly/],
+    ['portable zip stops normalising entry separators', (d) => { const s = stepById(d, 'portable_zip'); s.run = s.run.split(".Replace('\\', '/')").join('') }, /separators/],
+    ['portable zip stops rejecting backslashed entries', (d) => { const s = stepById(d, 'portable_zip'); s.run = s.run.replace(/\$backslashed = [^\n]*\n[^\n]*\n/g, '') }, /backslash/],
+    ['portable zip stops requiring app.asar.unpacked', (d) => { const s = stepById(d, 'portable_zip'); s.run = s.run.split('resources/app.asar.unpacked').join('resources/nope') }, /app\.asar\.unpacked/],
+    ['hash step stops hashing the zip', (d) => { const s = stepById(d, 'hash'); s.run = s.run.replace('*portable-zip*.zip', '*portable-zip*.SKIP') }, /portable-zip/],
+    ['status step stops publishing the zip outcome', (d) => { const s = workflowSteps(d).find((x) => /^Publish status/i.test(String(x?.name ?? ''))); s.run = s.run.replace('portable_zip = $env:S_PORTABLE_ZIP', '') }, /portable_zip/],
+    ['artifact upload drops the zip', (d) => { const s = workflowSteps(d).find((x) => /upload-artifact/.test(String(x?.uses ?? ''))); s.with.path = 'dist/*portable*.exe\ndist/*setup*.exe' }, /portable-zip/],
+    ['draft release drops the zip', (d) => { const s = workflowSteps(d).find((x) => x?.name === 'Draft release'); s.run = s.run.replace(' $zip.FullName', '') }, /portable zip/],
 ]
 
 for (const [name, mutate, expected] of WORKFLOW_MUTATIONS) {

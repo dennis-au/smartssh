@@ -6,7 +6,7 @@ import * as fs from 'node:fs'
 import * as os from 'node:os'
 import * as path from 'node:path'
 import {
-    resolveUserDataPath, normalizePortableDir, portableDataDir, probeWritableDir, PORTABLE_REASON,
+    resolveUserDataPath, normalizePortableDir, portableDataDir, probeWritableDir, resolvePortableRoot, PORTABLE_REASON,
 } from './portablePath.mjs'
 
 const r = []
@@ -159,6 +159,58 @@ t('portableDataDir is exactly the path the resolver returns when writable', () =
         const out = resolveUserDataPath({ portableDir, isWritable: true, platform, fallbackUserData: 'F' })
         assert.strictEqual(out.path, probe)
     }
+})
+
+// --- the portable root: env var wins, an unpacked `data` folder is the second signal -----------
+// The -portable-zip asset ships an *unpacked* tree with `<exe dir>\data` and sets no environment
+// variable, so this decision is what makes that asset portable at all. Both directions matter: a
+// dev/installed run must never be dragged into portable mode by anything but that folder.
+t('resolvePortableRoot: PORTABLE_EXECUTABLE_DIR wins, even when a data folder exists', () => {
+    const out = resolvePortableRoot({ portableDir: 'D:\\Extracted\\tmp123', exeDir: 'D:\\Apps\\SmartSSH', dataDirExists: true, platform: 'win32' })
+    assert.strictEqual(out.root, 'D:\\Extracted\\tmp123')
+    assert.strictEqual(out.source, 'env')
+    assert.ok(Object.isFrozen(out))
+})
+
+t('resolvePortableRoot: no env var + data folder next to the exe => the exe dir is the portable root', () => {
+    const out = resolvePortableRoot({ portableDir: undefined, exeDir: 'C:\\work\\smartssh-zip\\SmartSSH-1.0.258\\', dataDirExists: true, platform: 'win32' })
+    // Trailing separator trimmed by the same normaliser the rest of the module uses.
+    assert.strictEqual(out.root, 'C:\\work\\smartssh-zip\\SmartSSH-1.0.258')
+    assert.strictEqual(out.source, 'data-dir')
+})
+
+t('resolvePortableRoot: no env var and no data folder => not portable (dev/installed untouched)', () => {
+    const out = resolvePortableRoot({ portableDir: '', exeDir: 'C:\\Program Files\\Smart SSH', dataDirExists: false, platform: 'win32' })
+    assert.strictEqual(out.root, null)
+    assert.strictEqual(out.source, 'none')
+})
+
+t('resolvePortableRoot: only a literal `true` counts as a data folder', () => {
+    for (const dataDirExists of [undefined, null, 0, 1, 'true']) {
+        const out = resolvePortableRoot({ portableDir: null, exeDir: '/opt/smartssh', dataDirExists, platform: 'linux' })
+        assert.strictEqual(out.root, null, 'dataDirExists=' + JSON.stringify(dataDirExists))
+        assert.strictEqual(out.source, 'none')
+    }
+})
+
+t('resolvePortableRoot: a whitespace env var falls through to the data folder', () => {
+    const out = resolvePortableRoot({ portableDir: '   ', exeDir: '/opt/smartssh', dataDirExists: true, platform: 'linux' })
+    assert.strictEqual(out.root, '/opt/smartssh')
+    assert.strictEqual(out.source, 'data-dir')
+})
+
+t('resolvePortableRoot: UNC exe dir survives (a zip extracted onto a share stays portable)', () => {
+    const out = resolvePortableRoot({ portableDir: null, exeDir: '\\\\fileserver\\share\\SmartSSH-1.0.258\\', dataDirExists: true, platform: 'win32' })
+    assert.strictEqual(out.root, '\\\\fileserver\\share\\SmartSSH-1.0.258')
+})
+
+t('zip layout end to end: <exe dir> with data/ puts userData in <exe dir>\\data, never AppData', () => {
+    const exeDir = 'C:\\work\\smartssh-zip\\SmartSSH-1.0.258'
+    const root = resolvePortableRoot({ portableDir: undefined, exeDir, dataDirExists: true, platform: 'win32' }).root
+    const out = resolveUserDataPath({ portableDir: root, isWritable: true, platform: 'win32', fallbackUserData: WIN_FALLBACK })
+    assert.strictEqual(out.path, exeDir + '\\data')
+    assert.strictEqual(out.portable, true)
+    assert.ok(!out.path.toLowerCase().includes('appdata'), 'userData must never land in AppData for the zip asset')
 })
 
 t('result records are frozen (no accidental mutation by callers)', () => {
