@@ -1,0 +1,129 @@
+{
+  "proof": "SmartSSH v1.0.257 — SSH + Hermes HTTP relay end-to-end",
+  "captured_at_hkt": "2026-12-03T17:50:00+08:00",
+  "build": {
+    "exe": "smartssh-1.0.257-portable-x64.exe",
+    "sha256": "FFAA702882C79EF38BDD2C80617F13B41DD6AFB17ED661709E52DFE874489894",
+    "bytes": 127854815,
+    "sha_verified_on_guest": "Get-FileHash -Algorithm SHA256 = FFAA7028...74489894 (match: True)",
+    "vc_redist": "already present (C:\\Windows\\System32\\vcruntime140.dll), installer not re-run"
+  },
+  "environment": {
+    "guest": "VM 210 win-accept, 192.168.0.33 (DHCP moved from .32), Windows 11 24H2, session 1 as stduser",
+    "target": "test01 192.168.0.196 (root, publickey ed25519)",
+    "relay": "https://smartssh.dentools.dev -> 127.0.0.1:8787 (local relay not restarted)",
+    "relay_token_source": "~/.config/smartssh/profiles/project-manager.token, copied to the guest config dir, never printed",
+    "launch": "C:\\proof\\app\\smartssh-1.0.257-portable-x64.exe --remote-debugging-port=9333 --no-sandbox, SMARTSSH_ALLOWED_TARGETS=192.168.0.196:22:root"
+  },
+  "P1": {
+    "goal": "SSH from the app to test01 shows a prompt and a timestamped echo",
+    "request": {
+      "profile": {
+        "type": "ssh",
+        "name": "test01",
+        "host": "192.168.0.196",
+        "port": 22,
+        "user": "root",
+        "auth": "publicKey"
+      },
+      "allowlist": "SMARTSSH_ALLOWED_TARGETS=192.168.0.196:22:root",
+      "typed": "echo P1_OK_$(date -Is)_$(hostname)_v1257"
+    },
+    "observed_terminal": "P1_OK_2026-12-03T17:47:05+08:00_test01_v1257",
+    "prompt_seen": "[root@test01 ~]#",
+    "login_line": "Last login: Thu Dec  3 17:43:50 2026 from 192.168.0.33",
+    "screenshot": "proof-e2e-ffaa7028-p1-ssh.png",
+    "verdict": "PASS"
+  },
+  "P2": {
+    "goal": "Hermes reads real terminal text over HTTP relay only",
+    "request": {
+      "method": "POST",
+      "url": "https://smartssh.dentools.dev/v1/context.request",
+      "body": {
+        "tab_id": "a893767c-9887-40a8-b33b-40c0a35b4015",
+        "session_id": "a893767c-9887-40a8-b33b-40c0a35b4015",
+        "want_text": true
+      },
+      "response": {
+        "status": 200,
+        "body": "{\"request_id\":\"5674fbab-...\",\"expires_at\":1796291380239,\"want_text\":true}"
+      },
+      "app_side": "consent dialog 「Hermes 想讀取此 terminal 的內容」 shown; clicked 允許讀取一次",
+      "read_method": "GET",
+      "read_url": "https://smartssh.dentools.dev/v1/tabs/a893767c-9887-40a8-b33b-40c0a35b4015/context?include=text&session_id=a893767c-9887-40a8-b33b-40c0a35b4015"
+    },
+    "response_summary": {
+      "http": 200,
+      "line_count": 9,
+      "text_state": "delivered",
+      "truncated_lines": 0,
+      "redacted_segments": 0,
+      "burned_after_read": true
+    },
+    "observed_terminal": "Last login: Thu Dec  3 17:43:50 2026 from 192.168.0.33\n[root@test01 ~]# echo P1_OK_$(date -Is)_$(hostname)_v1257\nP1_OK_2026-12-03T17:47:05+08:00_test01_v1257\n[root@test01 ~]# \n[root@test01 ~]# \n[root@test01 ~]# echo P3_AGENT_$(date -Is)_v1257\nP3_AGENT_2026-12-03T17:48:52+08:00_v1257\n[root@test01 ~]# \n[root@test01 ~]# ",
+    "contains_p1_echo": true,
+    "contains_p3_echo": true,
+    "screenshot": "proof-e2e-ffaa7028-p2-read.png",
+    "verdict": "PASS"
+  },
+  "P3": {
+    "goal": "Hermes pushes a proposal; the app bar shows it; approval runs it in the terminal",
+    "request": {
+      "method": "POST",
+      "url": "https://smartssh.dentools.dev/v1/proposal",
+      "body": {
+        "tab_id": "a893767c-9887-40a8-b33b-40c0a35b4015",
+        "session_id": "a893767c-9887-40a8-b33b-40c0a35b4015",
+        "risk": "read",
+        "command": "echo P3_AGENT_$(date -Is)_v1257"
+      },
+      "response": {
+        "status": 200,
+        "body": "{\"proposal_id\":\"74e1c459-4946-4564-b8a4-7ccad637cdd3\",\"risk\":\"read\",\"expires_at\":1796291445501}"
+      }
+    },
+    "app_bar": "Hermes 提案 · 讀取 · echo P3_AGENT_$(date -Is)_v1257 · 批准 Enter · 建議 · 已武裝",
+    "approval": "clicked the bar's 批准 button over CDP (Input.dispatchMouseEvent) on the real UI",
+    "dispatch_request": {
+      "method": "POST",
+      "url": "https://smartssh.dentools.dev/v1/command.dispatch",
+      "authorization_scheme": "Bearer",
+      "body": {
+        "proposal_id": "74e1c459-4946-4564-b8a4-7ccad637cdd3",
+        "command_id": "96dce2ea-e92b-4884-b419-8d64ba74e750",
+        "tab_id": "a893767c-9887-40a8-b33b-40c0a35b4015",
+        "session_id": "a893767c-9887-40a8-b33b-40c0a35b4015",
+        "confirm": ""
+      }
+    },
+    "dispatch_response": {
+      "status": 200,
+      "body": {
+        "status": "executing",
+        "command_id": "96dce2ea-e92b-4884-b419-8d64ba74e750",
+        "proposal_id": "74e1c459-4946-4564-b8a4-7ccad637cdd3",
+        "started_at": 1796291351335
+      }
+    },
+    "context_push_after_execution": {
+      "url": "https://smartssh.dentools.dev/v1/context.push",
+      "status": 200,
+      "line_count": null,
+      "prompt": "# "
+    },
+    "observed_terminal": "P3_AGENT_2026-12-03T17:48:52+08:00_v1257",
+    "screenshots": [
+      "proof-e2e-ffaa7028-p3-dispatch.png",
+      "proof-e2e-ffaa7028-p3-executed.png"
+    ],
+    "verdict": "PASS"
+  },
+  "clock_note": "test01 clock is 19 s behind the Windows guest (measured: test01 17:49:31 vs host 17:49:50), so the echo timestamp 17:48:52 equals dispatch started_at 17:49:11 on the app clock. Not an auto-run.",
+  "observations": [
+    "A config-file SSH profile whose algorithms arrays are empty connects with `NoCommonAlgo { kind: Kex, ours: [] }`; the app needs the explicit default algorithm list in the profile. A profile opened from the UI list after the config carried the full list connected first time.",
+    "A restored tab reuses its saved profile copy, so it kept retrying with the empty kex list until the tab was closed and reopened from the profile list.",
+    "relay journal (journalctl --user -u smartssh-relay.service) records only startup lines; the relay keeps no per-request log."
+  ],
+  "verdict": "P1=PASS P2=PASS P3=PASS"
+}
