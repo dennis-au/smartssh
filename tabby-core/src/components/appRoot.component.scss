@@ -632,11 +632,16 @@ hotkey-hint {
     box-shadow: inset 0 0 0 1px var(--sms-border);
 }
 
-.session-item:hover {
+// The sidebar tree nests `.session-item` two levels deep, so the compiled base rule is
+// `.sidebar .sidebar-tree .session-item` (three classes) and it sets `background: transparent`.
+// A bare `.session-item.selected` (two classes) therefore LOSES the cascade and the selected row
+// renders with no #1c2430 fill — proven on VM 210: box-shadow applied, background rgba(0,0,0,0).
+// Anchor the state rules on the #sidebar id so they outrank the nested base regardless of order.
+#sidebar .session-item:hover {
     background: var(--sms-selected);
 }
 
-.session-item.selected {
+#sidebar .session-item.selected {
     background: var(--sms-selected);
     box-shadow: inset 3px 0 0 0 var(--sms-accent);
 }

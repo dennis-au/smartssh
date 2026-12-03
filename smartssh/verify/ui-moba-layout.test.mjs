@@ -236,6 +236,15 @@ export function assertSidebarBounds (mod) {
 export function assertAccentBar (appRootScss) {
   const block = cssBlock(appRootScss, '.session-item.selected')
   assert.ok(block, 'no `.session-item.selected` rule: the sidebar cannot mark its selected row')
+  // A bare `.session-item.selected` is two classes; the tree nests the row inside
+  // `.sidebar .sidebar-tree`, whose base rule (three classes) sets `background: transparent` and
+  // wins the cascade. VM 210 proved it: the 3px bar painted, the #1c2430 fill did not. The state
+  // rule therefore has to be anchored on the #sidebar id (or nest `&.selected`) to outrank it.
+  const at = appRootScss.indexOf(block)
+  const lineStart = appRootScss.lastIndexOf('\n', at) + 1
+  const selector = appRootScss.slice(lineStart, at + block.indexOf('{')).trim()
+  assert.match(selector, /#sidebar\b|&\.selected/,
+    `the selected-row rule must outrank the nested base rule, got "${selector}"`)
   assert.match(block, /box-shadow:\s*inset\s+3px\s+0\s+0(?:\s+0)?\s+var\(--sms-accent\)/,
     'the selected session row needs its 3px accent bar (box-shadow: inset 3px 0 0 0 var(--sms-accent))')
   assert.match(block, /background:\s*var\(--sms-selected\)/,
@@ -432,6 +441,13 @@ test('mutant: deleting the 3px accent rule turns the accent check red', () => {
   const mutant = appRootScss.replace(/^.*inset 3px 0 0 0 var\(--sms-accent\).*$/m, '')
   assert.notEqual(mutant, appRootScss, 'the mutant must actually remove the 3px inset rule')
   assert.throws(() => assertAccentBar(mutant), /3px accent bar/)
+})
+
+test('mutant: an unscoped selected rule loses to the nested base and turns the accent check red', () => {
+  assert.doesNotThrow(() => assertAccentBar(appRootScss))
+  const mutant = appRootScss.replace('#sidebar .session-item.selected', '.session-item.selected')
+  assert.notEqual(mutant, appRootScss, 'the mutant must actually drop the #sidebar scope')
+  assert.throws(() => assertAccentBar(mutant), /outrank the nested base rule/)
 })
 
 test('mutant: deleting the activity-dot element turns the dot check red', () => {
