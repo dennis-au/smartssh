@@ -186,10 +186,8 @@ jobs:
             $archive = New-Object IO.Compression.ZipArchive($fs, [IO.Compression.ZipArchiveMode]::Create)
             try {
               foreach ($dir in @(Get-ChildItem $stage -Directory -Recurse -Force)) {
-                if (@(Get-ChildItem $dir.FullName -Force).Count -eq 0) {
-                  $rel = $prefix + '/' + $dir.FullName.Substring($stage.Length + 1).Replace('\', '/')
-                  $null = $archive.CreateEntry($rel + '/')
-                }
+                $rel = $prefix + '/' + $dir.FullName.Substring($stage.Length + 1).Replace('\', '/')
+                $null = $archive.CreateEntry($rel + '/')
               }
               foreach ($file in @(Get-ChildItem $stage -File -Recurse -Force)) {
                 $rel = $prefix + '/' + $file.FullName.Substring($stage.Length + 1).Replace('\', '/')
@@ -207,8 +205,13 @@ jobs:
           if ($backslashed.Count -gt 0) { throw "$($backslashed.Count) entries use backslashes instead of '/' (first: $($backslashed[0]))" }
           $stray = @($names | Where-Object { -not $_.StartsWith($top) })
           if ($stray.Count -gt 0) { throw "$($stray.Count) entries sit outside ${top} (first: $($stray[0]))" }
-          foreach ($req in @($exes[0].Name) + @('resources/app.asar','resources/app.asar.unpacked','resources/builtin-plugins/tabby-terminal/dist/index.js','data/README.txt')) {
+          foreach ($req in @($exes[0].Name) + @('resources/app.asar','resources/builtin-plugins/tabby-terminal/dist/index.js','data/README.txt')) {
             if (-not ($names -contains ($top + $req))) { throw "zip is missing $top$req" }
+          }
+          # Directories have their own entries (trailing '/'); a non-empty one still has to be there,
+          # or an unzipper that only materialises parent directories can drop an empty tree.
+          foreach ($reqDir in @('resources/app.asar.unpacked/')) {
+            if (@($names | Where-Object { $_.StartsWith($top + $reqDir) }).Count -eq 0) { throw "zip is missing the directory $top$reqDir" }
           }
           if ($names.Count -lt 100) { throw "zip has only $($names.Count) entries - the tree did not pack" }
           Write-Host "portable zip: $(Split-Path $zip -Leaf) $($names.Count) entries $([math]::Round((Get-Item $zip).Length/1MB,1))MB dir=$top exe=$($exes[0].Name)"
