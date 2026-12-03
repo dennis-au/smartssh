@@ -295,8 +295,14 @@ function validateWorkflow (doc) {
         if (!/Join-Path \$stage 'data'/.test(zipRun)) {
             add("the portable zip does not create <top>/data — an extracted tree without it writes userData to %APPDATA% instead of staying portable")
         }
-        if (!/CreateFromDirectory/.test(zipRun) || !/OpenRead/.test(zipRun) || !/\bthrow\b/.test(zipRun)) {
-            add('the portable zip step does not re-open the archive and fail when a required entry is missing — a green exit code says nothing about a zip')
+        if (!/CreateEntryFromFile/.test(zipRun) || !/OpenRead/.test(zipRun) || !/\bthrow\b/.test(zipRun)) {
+            add('the portable zip step does not write the entries explicitly and re-open the archive — a green exit code says nothing about a zip')
+        }
+        if (!/\.Replace\('\\', '\/'\)/.test(zipRun)) {
+            add("the zip entry names are not normalised to '/' separators — PowerShell 5.1's .NET Framework build joins them with backslashes (run 110: 1562 entries named SmartSSH-<ver>\\chrome_100_percent.pak)")
+        }
+        if (!/\$_\.Contains\('\\'\)/.test(zipRun)) {
+            add('the zip step does not assert that no entry name contains a backslash — that is the run-110 defect, and it still unzips to one flat directory in anything but Explorer')
         }
         if (!/resources\/app\.asar\.unpacked/.test(zipRun) || !/builtin-plugins\/tabby-terminal\/dist\/index\.js/.test(zipRun)) {
             add('the portable zip step does not require app.asar.unpacked and the terminal plugin bundle — the run-19 defect (a featureless app) would ship again')
@@ -551,6 +557,9 @@ const WORKFLOW_MUTATIONS = [
     ['portable zip stops wrapping one top-level folder', (d) => { const s = stepById(d, 'portable_zip'); s.run = s.run.replace('$top = "SmartSSH-$ver/"', '$top = ""') }, /top-level/],
     ['portable zip stops shipping the data folder', (d) => { const s = stepById(d, 'portable_zip'); s.run = s.run.split("Join-Path $stage 'data'").join("Join-Path $stage 'cache'") }, /data/],
     ['portable zip stops re-opening the archive', (d) => { const s = stepById(d, 'portable_zip'); s.run = s.run.split('OpenRead').join('SkipRead') }, /re-open/],
+    ['portable zip goes back to CreateFromDirectory', (d) => { const s = stepById(d, 'portable_zip'); s.run = s.run.split('CreateEntryFromFile').join('CreateFromDirectory') }, /explicitly/],
+    ['portable zip stops normalising entry separators', (d) => { const s = stepById(d, 'portable_zip'); s.run = s.run.split(".Replace('\\', '/')").join('') }, /separators/],
+    ['portable zip stops rejecting backslashed entries', (d) => { const s = stepById(d, 'portable_zip'); s.run = s.run.replace(/\$backslashed = [^\n]*\n[^\n]*\n/g, '') }, /backslash/],
     ['portable zip stops requiring app.asar.unpacked', (d) => { const s = stepById(d, 'portable_zip'); s.run = s.run.split('resources/app.asar.unpacked').join('resources/nope') }, /app\.asar\.unpacked/],
     ['hash step stops hashing the zip', (d) => { const s = stepById(d, 'hash'); s.run = s.run.replace('*portable-zip*.zip', '*portable-zip*.SKIP') }, /portable-zip/],
     ['status step stops publishing the zip outcome', (d) => { const s = workflowSteps(d).find((x) => /^Publish status/i.test(String(x?.name ?? ''))); s.run = s.run.replace('portable_zip = $env:S_PORTABLE_ZIP', '') }, /portable_zip/],

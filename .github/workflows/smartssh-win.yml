@@ -175,13 +175,36 @@ jobs:
           if (Test-Path $zip) { [IO.File]::Delete($zip) }
           Add-Type -AssemblyName System.IO.Compression
           Add-Type -AssemblyName System.IO.Compression.FileSystem
-          [IO.Compression.ZipFile]::CreateFromDirectory($stage, $zip, [IO.Compression.CompressionLevel]::Optimal, $true)
+          # NOT ZipFile.CreateFromDirectory: on .NET Framework (this is Windows PowerShell 5.1) it
+          # writes entry names with BACKSLASHES, which is not what the zip spec says and turns the
+          # whole tree into one flat file for anything but Explorer. Run 110 did exactly that (1562
+          # entries named "SmartSSH-0.0.0-dev\chrome_100_percent.pak"). Build the entries explicitly
+          # with forward slashes instead, and keep empty directories as their own entries.
+          $prefix = "SmartSSH-$ver"
+          $fs = [IO.File]::Open($zip, [IO.FileMode]::Create)
+          try {
+            $archive = New-Object IO.Compression.ZipArchive($fs, [IO.Compression.ZipArchiveMode]::Create)
+            try {
+              foreach ($dir in @(Get-ChildItem $stage -Directory -Recurse -Force)) {
+                if (@(Get-ChildItem $dir.FullName -Force).Count -eq 0) {
+                  $rel = $prefix + '/' + $dir.FullName.Substring($stage.Length + 1).Replace('\', '/')
+                  $null = $archive.CreateEntry($rel + '/')
+                }
+              }
+              foreach ($file in @(Get-ChildItem $stage -File -Recurse -Force)) {
+                $rel = $prefix + '/' + $file.FullName.Substring($stage.Length + 1).Replace('\', '/')
+                $null = [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, $file.FullName, $rel, [IO.Compression.CompressionLevel]::Optimal)
+              }
+            } finally { $archive.Dispose() }
+          } finally { $fs.Dispose() }
           # Re-open the archive and prove the contents: a green exit code says nothing about a zip.
           $top = "SmartSSH-$ver/"
           $z = [IO.Compression.ZipFile]::OpenRead($zip)
           try {
             $names = @($z.Entries | ForEach-Object { $_.FullName })
           } finally { $z.Dispose() }
+          $backslashed = @($names | Where-Object { $_.Contains('\') })
+          if ($backslashed.Count -gt 0) { throw "$($backslashed.Count) entries use backslashes instead of '/' (first: $($backslashed[0]))" }
           $stray = @($names | Where-Object { -not $_.StartsWith($top) })
           if ($stray.Count -gt 0) { throw "$($stray.Count) entries sit outside ${top} (first: $($stray[0]))" }
           foreach ($req in @($exes[0].Name) + @('resources/app.asar','resources/app.asar.unpacked','resources/builtin-plugins/tabby-terminal/dist/index.js','data/README.txt')) {
