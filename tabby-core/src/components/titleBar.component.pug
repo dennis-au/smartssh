@@ -2,4 +2,12 @@
     svg(viewBox='0 0 16 16', width='14', height='14')
         path(d='M2.5 3A1.5 1.5 0 0 0 1 4.5v7A1.5 1.5 0 0 0 2.5 13h11A1.5 1.5 0 0 0 15 11.5v-7A1.5 1.5 0 0 0 13.5 3h-11Zm1.2 2.4 2.6 2.1-2.6 2.1V7.9l1.2-.9-1.2-.9V5.4Zm3.8 4.2h3.5v1H7.5v-1Z')
 .title((dblclick)='hostWindow.toggleMaximize()') Smart SSH
+.smartssh-title-chips
+    span.title-chip.relay(
+        [attr.data-relay]='relayState',
+        [class.offline]='relayOffline',
+        title='SmartSSH relay 連線狀態'
+    ) {{relayLabel}}
+    span.title-chip.armed([class.on]='armedOn', title='SmartSSH 信任狀態') {{armedLabel}}
+
 window-controls(*ngIf="!hideControls")

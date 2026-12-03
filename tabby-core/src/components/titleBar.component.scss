@@ -39,6 +39,45 @@ $titlebar-height: 32px;
         user-select: none;
     }
 
+    // The relay / armed chips sit at the right of the 32px strip, left of the window controls. They
+    // are status only, so they never take part in the drag region.
+    .smartssh-title-chips {
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-right: 8px;
+        -webkit-app-region: no-drag;
+
+        .title-chip {
+            padding: 0 8px;
+            border: 1px solid var(--sms-border);
+            border-radius: 9px;
+            font-size: 11px;
+            line-height: 16px;
+            color: var(--sms-fg-dim);
+            background: var(--sms-bg);
+            white-space: nowrap;
+            user-select: none;
+
+            &.relay[data-relay='online'] {
+                color: var(--sms-success);
+                border-color: var(--sms-success);
+            }
+
+            &.relay.offline,
+            &.relay[data-relay='offline'] {
+                color: var(--sms-danger);
+                border-color: var(--sms-danger);
+            }
+
+            &.armed.on {
+                color: var(--sms-accent);
+                border-color: var(--sms-accent);
+            }
+        }
+    }
+
     window-controls {
         background: transparent;
         -webkit-app-region: no-drag;

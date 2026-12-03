@@ -690,6 +690,16 @@ export class BaseTerminalTabComponent<P extends BaseTerminalProfile> extends Bas
             this.logger.warn('SmartSSH relay bridge failed to start', error)
             this.smartsshRelayBridge = null
         }
+        // The 24px status bar (card G, t_275502a5) shows the relay endpoint the operator configured.
+        // The URL is already known here; the token is never exposed and this is UI state only.
+        try {
+            const relayUrl = String(
+                (hermesConnectionOverrides as any)?.baseUrl ??
+                (globalThis as any)?.process?.env?.SMARTSSH_RELAY_URL ??
+                '',
+            )
+            ;(globalThis as any).__smartsshRelayUrl = relayUrl
+        } catch { /* a locked-down global must not stop the tab from opening */ }
         // The buttons. Built with the same service the bar subscribes to, so a click moves the one
         // state machine the relay bridge watches: approve -> executing -> command.dispatch.
         try {
