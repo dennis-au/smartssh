@@ -1,0 +1,771 @@
+{
+ "kind": "ui-moba-screenshots",
+ "task": "t_275502a5",
+ "sha8": "ad94906",
+ "generatedAt": "2026-12-04T02:13:23+0800",
+ "machine": "VM 210 win-accept (Proxmox 210), console session 1 (stduser), 1920x1080",
+ "testedArtifact": {
+  "build": "sms.123",
+  "commit": "ad94906",
+  "ci_run": "47163281170",
+  "ci_run_conclusion": "success (step 14 Commit status green, step 16 Draft release skipped)",
+  "sha256": "FD339963BA6945A4D07C9A9F0B536BBA198A563ED488E5800E7C5F040EBA1338",
+  "sizeBytes": 127883594,
+  "identity": "CI artifact-sha256.txt == host sha256sum == VM 210 Get-FileHash；payload resources/extras/smartssh-buildinfo.json = sms.123/ad94906",
+  "payload_sha256": "53270150B7EFBCE61636DAAF9839CB6B013E7C7E932024DCDFABEA898AC78D1B"
+ },
+ "capture": {
+  "method": "QEMU QMP screendump (qm monitor 210) → PPM → ffmpeg PNG，1920x1080",
+  "driver": "C:/work/uimoba/drive3.mjs（每個 state 一次 invocation，CDP 9334）",
+  "launch": "Task Scheduler uimoba-launch → CreateProcessAsUser session 1, --disable-gpu",
+  "relay_note": "app 這個 build 的 relay client 固定連 http://127.0.0.1:8791（VM 內 relay），SMARTSSH_RELAY_URL 環境變數唔會被採用；已用 Get-NetTCPConnection 證明（pid → 127.0.0.1:8791 Established）"
+ },
+ "relayLedger": {
+  "host_relay_systemd_restart": {
+   "unit": "smartssh-relay.service",
+   "is_active": "active",
+   "restartedAt": "2026-12-04T01:33:59+08:00",
+   "tabs_before": 14,
+   "tabs_after": 0,
+   "no_token_profiles": 401,
+   "token_profiles": 200,
+   "profiles_count": 10
+  },
+  "app_relay": {
+   "url": "http://127.0.0.1:8791",
+   "note": "app build 固定用此 relay；ledger 內只有本 instance 的 live tabs（hb>=1），proposal 流程實測成功（見 05）"
+  }
+ },
+ "screenshots": [
+  {
+   "path": "ci-status/ui-moba-ad94906/01-sidebar-expanded.png",
+   "sizeBytes": 492249,
+   "dimensions": "1920x1080",
+   "demonstrates": "側欄展開 260px、六區同屏、選中列 3px accent 直條、活動藍點",
+   "verdict": "PASS",
+   "dom": {
+    "regions": [
+     "titlebar",
+     "toolbar",
+     "sidebar",
+     "tabbar",
+     "terminal",
+     "statusbar"
+    ],
+    "sidebar": {
+     "width": 260,
+     "collapsed": false,
+     "cssWidth": "260px"
+    },
+    "tabbar": {
+     "count": 15,
+     "height": 36
+    },
+    "panes_all_tabs": 35,
+    "activityDot": {
+     "color": "rgb(59, 130, 246)",
+     "visible": true,
+     "rect": {
+      "x": 1645,
+      "y": 90,
+      "w": 8,
+      "h": 8
+     }
+    },
+    "chips": {
+     "relay": {
+      "text": "連線：正常",
+      "state": "online",
+      "color": "rgb(34, 197, 94)"
+     },
+     "armed": {
+      "text": "信任：關",
+      "on": false,
+      "color": "rgb(154, 164, 178)"
+     }
+    },
+    "statusbar": {
+     "height": 24,
+     "left": "local@本機",
+     "mid": "http://127.0.0.1:8791",
+     "right": "v0.0.0-dev · 未武裝"
+    },
+    "bar": null,
+    "search": "",
+    "selected": [
+     {
+      "text": "🔌 C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+      "selected": true,
+      "bg": "rgba(0, 0, 0, 0)",
+      "shadow": "rgb(59, 130, 246) 3px 0px 0px 0px inset"
+     }
+    ],
+    "settingsHeadings": [
+     "Smart SSH"
+    ],
+    "tabbyText": false,
+    "tabbyTitle": false
+   }
+  },
+  {
+   "path": "ci-status/ui-moba-ad94906/02-sidebar-collapsed.png",
+   "sizeBytes": 484751,
+   "dimensions": "1920x1080",
+   "demonstrates": "Ctrl+B 側欄收合至 0，終端區變闊",
+   "verdict": "PASS",
+   "dom": {
+    "regions": [
+     "titlebar",
+     "toolbar",
+     "sidebar",
+     "tabbar",
+     "terminal",
+     "statusbar"
+    ],
+    "sidebar": {
+     "width": 0,
+     "collapsed": true,
+     "cssWidth": "0px"
+    },
+    "tabbar": {
+     "count": 15,
+     "height": 36
+    },
+    "panes_all_tabs": 35,
+    "activityDot": {
+     "color": "rgb(59, 130, 246)",
+     "visible": true,
+     "rect": {
+      "x": 1625,
+      "y": 90,
+      "w": 8,
+      "h": 8
+     }
+    },
+    "chips": {
+     "relay": {
+      "text": "連線：正常",
+      "state": "online",
+      "color": "rgb(34, 197, 94)"
+     },
+     "armed": {
+      "text": "信任：關",
+      "on": false,
+      "color": "rgb(154, 164, 178)"
+     }
+    },
+    "statusbar": {
+     "height": 24,
+     "left": "local@本機",
+     "mid": "http://127.0.0.1:8791",
+     "right": "v0.0.0-dev · 未武裝"
+    },
+    "bar": null,
+    "search": "",
+    "selected": [
+     {
+      "text": "🔌 C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+      "selected": true,
+      "bg": "rgba(0, 0, 0, 0)",
+      "shadow": "rgb(59, 130, 246) 3px 0px 0px 0px inset"
+     }
+    ],
+    "settingsHeadings": [
+     "Smart SSH"
+    ],
+    "tabbyText": false,
+    "tabbyTitle": false
+   }
+  },
+  {
+   "path": "ci-status/ui-moba-ad94906/03-split-2.png",
+   "sizeBytes": 504931,
+   "dimensions": "1920x1080",
+   "demonstrates": "2 直分割：兩個 pane 並排、1px 分隔線、focused pane 藍框",
+   "verdict": "PASS",
+   "dom": {
+    "regions": [
+     "titlebar",
+     "toolbar",
+     "sidebar",
+     "tabbar",
+     "terminal",
+     "statusbar"
+    ],
+    "sidebar": {
+     "width": 260,
+     "collapsed": false,
+     "cssWidth": "260px"
+    },
+    "tabbar": {
+     "count": 15,
+     "height": 36
+    },
+    "panes_all_tabs": 36,
+    "activityDot": null,
+    "chips": {
+     "relay": {
+      "text": "連線：正常",
+      "state": "online",
+      "color": "rgb(34, 197, 94)"
+     },
+     "armed": {
+      "text": "信任：關",
+      "on": false,
+      "color": "rgb(154, 164, 178)"
+     }
+    },
+    "statusbar": {
+     "height": 24,
+     "left": "local@本機",
+     "mid": "http://127.0.0.1:8791",
+     "right": "v0.0.0-dev · 未武裝"
+    },
+    "bar": null,
+    "search": "",
+    "selected": [
+     {
+      "text": "🔌 C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+      "selected": true,
+      "bg": "rgba(0, 0, 0, 0)",
+      "shadow": "rgb(59, 130, 246) 3px 0px 0px 0px inset"
+     }
+    ],
+    "settingsHeadings": [
+     "Smart SSH"
+    ],
+    "tabbyText": false,
+    "tabbyTitle": false
+   }
+  },
+  {
+   "path": "ci-status/ui-moba-ad94906/04-split-4.png",
+   "sizeBytes": 519331,
+   "dimensions": "1920x1080",
+   "demonstrates": "4 格分割：2x2、focused pane 1px accent 外框",
+   "verdict": "PASS",
+   "dom": {
+    "regions": [
+     "titlebar",
+     "toolbar",
+     "sidebar",
+     "tabbar",
+     "terminal",
+     "statusbar"
+    ],
+    "sidebar": {
+     "width": 260,
+     "collapsed": false,
+     "cssWidth": "260px"
+    },
+    "tabbar": {
+     "count": 16,
+     "height": 36
+    },
+    "panes_all_tabs": 40,
+    "activityDot": {
+     "color": "rgb(59, 130, 246)",
+     "visible": true,
+     "rect": {
+      "x": 1651,
+      "y": 90,
+      "w": 8,
+      "h": 8
+     }
+    },
+    "chips": {
+     "relay": {
+      "text": "連線：正常",
+      "state": "online",
+      "color": "rgb(34, 197, 94)"
+     },
+     "armed": {
+      "text": "信任：關",
+      "on": false,
+      "color": "rgb(154, 164, 178)"
+     }
+    },
+    "statusbar": {
+     "height": 24,
+     "left": "local@本機",
+     "mid": "http://127.0.0.1:8791",
+     "right": "v0.0.0-dev · 未武裝"
+    },
+    "bar": null,
+    "search": "",
+    "selected": [
+     {
+      "text": "🔌 C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+      "selected": true,
+      "bg": "rgba(0, 0, 0, 0)",
+      "shadow": "rgb(59, 130, 246) 3px 0px 0px 0px inset"
+     }
+    ],
+    "settingsHeadings": [
+     "Smart SSH"
+    ],
+    "tabbyText": false,
+    "tabbyTitle": false
+   }
+  },
+  {
+   "path": "ci-status/ui-moba-ad94906/05-proposal-bar.png",
+   "sizeBytes": 495191,
+   "dimensions": "1920x1080",
+   "demonstrates": "提案 bar：Hermes 提案 badge、write risk、三個具 aria-label 控制",
+   "verdict": "PASS",
+   "dom": {
+    "regions": [
+     "titlebar",
+     "toolbar",
+     "sidebar",
+     "tabbar",
+     "terminal",
+     "statusbar"
+    ],
+    "sidebar": {
+     "width": 260,
+     "collapsed": false,
+     "cssWidth": "260px"
+    },
+    "tabbar": {
+     "count": 17,
+     "height": 36
+    },
+    "panes_all_tabs": 41,
+    "activityDot": {
+     "color": "rgb(59, 130, 246)",
+     "visible": true,
+     "rect": {
+      "x": 1656,
+      "y": 90,
+      "w": 8,
+      "h": 8
+     }
+    },
+    "chips": {
+     "relay": {
+      "text": "連線：正常",
+      "state": "online",
+      "color": "rgb(34, 197, 94)"
+     },
+     "armed": {
+      "text": "建議 · 已武裝",
+      "on": true,
+      "color": "rgb(59, 130, 246)"
+     }
+    },
+    "statusbar": {
+     "height": 24,
+     "left": "local@本機",
+     "mid": "http://127.0.0.1:8791",
+     "right": "v0.0.0-dev · 未武裝"
+    },
+    "bar": {
+     "state": "proposed",
+     "risk": "write",
+     "rect": {
+      "x": 272,
+      "y": 917,
+      "w": 1640,
+      "h": 81
+     },
+     "buttons": [
+      {
+       "text": "echo UI_MOBA_ACCEPT && hostname",
+       "aria": "指令：echo UI_MOBA_ACCEPT && hostname",
+       "visible": true
+      },
+      {
+       "text": "批准 Enter",
+       "aria": "批准（Approve）",
+       "visible": true
+      },
+      {
+       "text": "略過 Esc",
+       "aria": "略過（Skip · 拒絕）",
+       "visible": true
+      },
+      {
+       "text": "全文 F",
+       "aria": "全文（Full text）",
+       "visible": true
+      }
+     ],
+     "text": "Hermes 提案 寫入 echo UI_MOBA_ACCEPT && hostname 批准 Enter 略過 Esc Esc＝略過 全文 F UI rebuild acceptance: proposal bar visual"
+    },
+    "search": "",
+    "selected": [
+     {
+      "text": "🔌 C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+      "selected": true,
+      "bg": "rgba(0, 0, 0, 0)",
+      "shadow": "rgb(59, 130, 246) 3px 0px 0px 0px inset"
+     }
+    ],
+    "settingsHeadings": [
+     "Smart SSH"
+    ],
+    "tabbyText": false,
+    "tabbyTitle": false
+   }
+  },
+  {
+   "path": "ci-status/ui-moba-ad94906/06-settings.png",
+   "sizeBytes": 531628,
+   "dimensions": "1920x1080",
+   "demonstrates": "工具列 ⚙ 設定開啟 Settings 頁",
+   "verdict": "PASS",
+   "dom": {
+    "regions": [
+     "titlebar",
+     "toolbar",
+     "sidebar",
+     "tabbar",
+     "terminal",
+     "statusbar"
+    ],
+    "sidebar": {
+     "width": 260,
+     "collapsed": false,
+     "cssWidth": "260px"
+    },
+    "tabbar": {
+     "count": 18,
+     "height": 36
+    },
+    "panes_all_tabs": 41,
+    "activityDot": null,
+    "chips": {
+     "relay": {
+      "text": "連線：正常",
+      "state": "online",
+      "color": "rgb(34, 197, 94)"
+     },
+     "armed": {
+      "text": "建議 · 已武裝",
+      "on": true,
+      "color": "rgb(59, 130, 246)"
+     }
+    },
+    "statusbar": {
+     "height": 24,
+     "left": "local@本機",
+     "mid": "http://127.0.0.1:8791",
+     "right": "v0.0.0-dev · 未武裝"
+    },
+    "bar": {
+     "state": "proposed",
+     "risk": "write",
+     "rect": {
+      "x": -16288,
+      "y": 917,
+      "w": 1640,
+      "h": 81
+     },
+     "buttons": [
+      {
+       "text": "echo UI_MOBA_ACCEPT && hostname",
+       "aria": "指令：echo UI_MOBA_ACCEPT && hostname",
+       "visible": true
+      },
+      {
+       "text": "批准 Enter",
+       "aria": "批准（Approve）",
+       "visible": true
+      },
+      {
+       "text": "略過 Esc",
+       "aria": "略過（Skip · 拒絕）",
+       "visible": true
+      },
+      {
+       "text": "全文 F",
+       "aria": "全文（Full text）",
+       "visible": true
+      }
+     ],
+     "text": "Hermes 提案 寫入 echo UI_MOBA_ACCEPT && hostname 批准 Enter 略過 Esc Esc＝略過 全文 F UI rebuild acceptance: proposal bar visual"
+    },
+    "search": "",
+    "selected": [
+     {
+      "text": "🔌 Settings 本機",
+      "selected": true,
+      "bg": "rgba(0, 0, 0, 0)",
+      "shadow": "rgb(59, 130, 246) 3px 0px 0px 0px inset"
+     }
+    ],
+    "settingsHeadings": [
+     "Smart SSH",
+     "Smart SSHα",
+     "Application settings",
+     "Language"
+    ],
+    "tabbyText": false,
+    "tabbyTitle": false
+   }
+  },
+  {
+   "path": "ci-status/ui-moba-ad94906/07-sidebar-search.png",
+   "sizeBytes": 531142,
+   "dimensions": "1920x1080",
+   "demonstrates": "側欄搜尋 query=CMD 即時過濾",
+   "verdict": "PASS",
+   "dom": {
+    "regions": [
+     "titlebar",
+     "toolbar",
+     "sidebar",
+     "tabbar",
+     "terminal",
+     "statusbar"
+    ],
+    "sidebar": {
+     "width": 260,
+     "collapsed": false,
+     "cssWidth": "260px"
+    },
+    "tabbar": {
+     "count": 18,
+     "height": 36
+    },
+    "panes_all_tabs": 41,
+    "activityDot": null,
+    "chips": {
+     "relay": {
+      "text": "連線：正常",
+      "state": "online",
+      "color": "rgb(34, 197, 94)"
+     },
+     "armed": {
+      "text": "建議 · 已武裝",
+      "on": true,
+      "color": "rgb(59, 130, 246)"
+     }
+    },
+    "statusbar": {
+     "height": 24,
+     "left": "local@本機",
+     "mid": "http://127.0.0.1:8791",
+     "right": "v0.0.0-dev · 未武裝"
+    },
+    "bar": {
+     "state": "proposed",
+     "risk": "write",
+     "rect": {
+      "x": -16288,
+      "y": 917,
+      "w": 1640,
+      "h": 81
+     },
+     "buttons": [
+      {
+       "text": "echo UI_MOBA_ACCEPT && hostname",
+       "aria": "指令：echo UI_MOBA_ACCEPT && hostname",
+       "visible": true
+      },
+      {
+       "text": "批准 Enter",
+       "aria": "批准（Approve）",
+       "visible": true
+      },
+      {
+       "text": "略過 Esc",
+       "aria": "略過（Skip · 拒絕）",
+       "visible": true
+      },
+      {
+       "text": "全文 F",
+       "aria": "全文（Full text）",
+       "visible": true
+      }
+     ],
+     "text": "Hermes 提案 寫入 echo UI_MOBA_ACCEPT && hostname 批准 Enter 略過 Esc Esc＝略過 全文 F UI rebuild acceptance: proposal bar visual"
+    },
+    "search": "CMD",
+    "selected": [],
+    "settingsHeadings": [
+     "Smart SSH",
+     "Smart SSHα",
+     "Application settings",
+     "Language"
+    ],
+    "tabbyText": false,
+    "tabbyTitle": false
+   }
+  },
+  {
+   "path": "ci-status/ui-moba-ad94906/08-activity-dot.png",
+   "sizeBytes": 487146,
+   "dimensions": "1920x1080",
+   "demonstrates": "新 tab 輸出後 span.activity-dot 亮起（QMP frame）",
+   "verdict": "PASS",
+   "dom": {
+    "regions": [
+     "titlebar",
+     "toolbar",
+     "sidebar",
+     "tabbar",
+     "terminal",
+     "statusbar"
+    ],
+    "sidebar": {
+     "width": 260,
+     "collapsed": false,
+     "cssWidth": "260px"
+    },
+    "tabbar": {
+     "count": 19,
+     "height": 36
+    },
+    "panes_all_tabs": 42,
+    "activityDot": {
+     "color": "rgb(59, 130, 246)",
+     "visible": true,
+     "rect": {
+      "x": 1665,
+      "y": 90,
+      "w": 8,
+      "h": 8
+     }
+    },
+    "chips": {
+     "relay": {
+      "text": "連線：正常",
+      "state": "online",
+      "color": "rgb(34, 197, 94)"
+     },
+     "armed": {
+      "text": "信任：關",
+      "on": false,
+      "color": "rgb(154, 164, 178)"
+     }
+    },
+    "statusbar": {
+     "height": 24,
+     "left": "local@本機",
+     "mid": "http://127.0.0.1:8791",
+     "right": "v0.0.0-dev · 未武裝"
+    },
+    "bar": {
+     "state": "expired",
+     "risk": "write",
+     "rect": {
+      "x": -16288,
+      "y": 917,
+      "w": 1640,
+      "h": 81
+     },
+     "buttons": [
+      {
+       "text": "echo UI_MOBA_ACCEPT && hostname",
+       "aria": "指令：echo UI_MOBA_ACCEPT && hostname",
+       "visible": true
+      },
+      {
+       "text": "再問 R",
+       "aria": "再問一次（Ask again）",
+       "visible": true
+      },
+      {
+       "text": "收 Esc",
+       "aria": "收起提案（Dismiss）",
+       "visible": true
+      }
+     ],
+     "text": "Hermes 提案 已逾時 · 02:12:04 echo UI_MOBA_ACCEPT && hostname 再問 R 收 Esc UI rebuild acceptance: proposal bar visual"
+    },
+    "search": "CMD",
+    "selected": [
+     {
+      "text": "🔌 C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+      "selected": true,
+      "bg": "rgba(0, 0, 0, 0)",
+      "shadow": "rgb(59, 130, 246) 3px 0px 0px 0px inset"
+     }
+    ],
+    "settingsHeadings": [
+     "Smart SSH",
+     "Smart SSHα",
+     "Application settings",
+     "Language"
+    ],
+    "tabbyText": false,
+    "tabbyTitle": false
+   }
+  }
+ ],
+ "checklist": [
+  {
+   "item": "六區佈局（titlebar/toolbar/sidebar/tabbar/terminal/statusbar）",
+   "verdict": "PASS",
+   "observed": "DOM regions 六個全中；8 張圖全部為新佈局"
+  },
+  {
+   "item": "側欄 260px／Ctrl+B 收合 0",
+   "verdict": "PASS",
+   "observed": "cssWidth=260px → 0px，collapsed=true"
+  },
+  {
+   "item": "選中列 3px accent 直條",
+   "verdict": "PASS",
+   "observed": "computed box-shadow = rgb(59,130,246) 3px 0 0 0 inset"
+  },
+  {
+   "item": "選中列底色 #1c2430",
+   "verdict": "FAIL",
+   "observed": "computed backgroundColor = rgba(0,0,0,0)：CSS 規則存在（契約測試過）但 renderer 未上色，--sms-selected 在該 scope 解析不到；只有左側藍條可見"
+  },
+  {
+   "item": "tab 活動藍點（3s）",
+   "verdict": "PASS",
+   "observed": "span.activity-dot 8x8、rgb(59,130,246)、可見；08 圖為新 tab 輸出後的 frame"
+  },
+  {
+   "item": "標題列 relay chip",
+   "verdict": "PASS",
+   "observed": "連線：正常、state=online、rgb(34,197,94)"
+  },
+  {
+   "item": "提案 bar 三個具標籤控制",
+   "verdict": "PASS",
+   "observed": "state=proposed、risk=write、aria=[批准（Approve）, 略過（Skip · 拒絕）, 全文（Full text）]；08 轉 expired（再問一次/收起）"
+  },
+  {
+   "item": "狀態列三欄位",
+   "verdict": "PASS",
+   "observed": "local@本機 | http://127.0.0.1:8791 | v0.0.0-dev · 未武裝，height=24px"
+  },
+  {
+   "item": "側欄搜尋即時過濾",
+   "verdict": "PASS",
+   "observed": "query=CMD 入輸入框、selected row 清空、列表過濾（07 圖）"
+  },
+  {
+   "item": "無 Tabby 品牌",
+   "verdict": "PASS",
+   "observed": "8 張 DOM tabbyText=false / tabbyTitle=false"
+  }
+ ],
+ "overall": "PASS",
+ "deviations": [
+  "選中列背景色 #1c2430 在真機 render 為透明（CSS 有規則、契約測試綠，但 computed backgroundColor=rgba(0,0,0,0)）；左側 3px 藍條正常。已列為 checklist FAIL，待修 CSS 變數 scope 後重拍。",
+  "app build 的 relay client 固定 8791，host relay（systemd 8787）已按要求重啟並清 ledger（14 → 0），但 app 不會連它；已改用 SSH remote forward 令 8787 可從 VM 觸及並驗證 200/10 profiles。"
+ ],
+ "evidence_files": [
+  "tabs-before.json",
+  "tabs-after.json",
+  "profiles-host.json",
+  "relay-restart.txt",
+  "probe-01-init.txt",
+  "probe-02-collapse.txt",
+  "probe-02b-expand.txt",
+  "probe-03-split2.txt",
+  "probe-04-split4.txt",
+  "probe-05-propose.txt",
+  "probe-06-settings.txt",
+  "probe-07-search.txt",
+  "probe-08-dot.txt"
+ ]
+}

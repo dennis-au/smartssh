@@ -1,0 +1,200 @@
+18:10:50 clicked new connection
+18:10:57 clicked split menu
+18:10:58 clicked split 4 格
+18:11:03 typed echo UI_MOBA_SPLIT4_1796321462357
+{
+ "step": "split4",
+ "at": "2026-12-03T18:10:50.480Z",
+ "ready": true,
+ "newTab": {
+  "before": 15,
+  "after": 16,
+  "picked": "CMD (clink)cmd.exeENTER"
+ },
+ "split": true,
+ "probe": {
+  "viewport": {
+   "w": 1920,
+   "h": 1030
+  },
+  "title": "",
+  "regions": [
+   "titlebar",
+   "toolbar",
+   "sidebar",
+   "tabbar",
+   "terminal",
+   "statusbar"
+  ],
+  "sidebar": {
+   "width": 260,
+   "collapsed": false,
+   "cssWidth": "260px"
+  },
+  "search": "",
+  "sessions": [
+   {
+    "text": "🔌 | C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+    "selected": false,
+    "bg": null,
+    "shadow": null
+   },
+   {
+    "text": "🔌 | C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+    "selected": false,
+    "bg": null,
+    "shadow": null
+   },
+   {
+    "text": "🔌 | C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+    "selected": false,
+    "bg": null,
+    "shadow": null
+   },
+   {
+    "text": "🔌 | C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+    "selected": false,
+    "bg": null,
+    "shadow": null
+   },
+   {
+    "text": "🔌 | C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+    "selected": false,
+    "bg": null,
+    "shadow": null
+   },
+   {
+    "text": "🔌 | C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+    "selected": false,
+    "bg": null,
+    "shadow": null
+   },
+   {
+    "text": "🔌 | C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+    "selected": false,
+    "bg": null,
+    "shadow": null
+   },
+   {
+    "text": "🔌 | C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+    "selected": false,
+    "bg": null,
+    "shadow": null
+   },
+   {
+    "text": "🔌 | C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+    "selected": false,
+    "bg": null,
+    "shadow": null
+   },
+   {
+    "text": "🔌 | C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+    "selected": false,
+    "bg": null,
+    "shadow": null
+   },
+   {
+    "text": "🔌 | C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+    "selected": false,
+    "bg": null,
+    "shadow": null
+   },
+   {
+    "text": "🔌 | C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+    "selected": false,
+    "bg": null,
+    "shadow": null
+   },
+   {
+    "text": "🔌 | C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+    "selected": false,
+    "bg": null,
+    "shadow": null
+   },
+   {
+    "text": "🔌 | C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+    "selected": false,
+    "bg": null,
+    "shadow": null
+   },
+   {
+    "text": "🔌 C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+    "selected": false,
+    "bg": null,
+    "shadow": null
+   },
+   {
+    "text": "🔌 C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+    "selected": true,
+    "bg": "rgba(0, 0, 0, 0)",
+    "shadow": "rgb(59, 130, 246) 3px 0px 0px 0px inset"
+   }
+  ],
+  "emptyState": null,
+  "tabbar": {
+   "count": 16,
+   "height": 36
+  },
+  "activityDot": {
+   "color": "rgb(59, 130, 246)",
+   "visible": true,
+   "rect": {
+    "x": 1651,
+    "y": 90,
+    "w": 8,
+    "h": 8
+   }
+  },
+  "panes": 40,
+  "focusedPane": {
+   "outline": "rgb(59, 130, 246) solid 1px",
+   "cls": "ng-tns-c46-36 ng-star-inserted child multi-pane focused"
+  },
+  "tabConnChip": {
+   "state": "online",
+   "text": "連線：正常"
+  },
+  "statusbar": {
+   "height": 24,
+   "left": "local@本機",
+   "mid": "http://127.0.0.1:8791",
+   "right": "v0.0.0-dev · 未武裝"
+  },
+  "chips": {
+   "relay": {
+    "text": "連線：正常",
+    "state": "online",
+    "color": "rgb(34, 197, 94)"
+   },
+   "armed": {
+    "text": "信任：關",
+    "on": false,
+    "color": "rgb(154, 164, 178)"
+   }
+  },
+  "bar": null,
+  "settingsHeadings": [
+   "Smart SSH"
+  ],
+  "tabs": [
+   "1 | C:\\Windows\\SYSTEM32\\cmd.exe×",
+   "2 | C:\\Windows\\SYSTEM32\\cmd.exe×",
+   "3 | C:\\Windows\\SYSTEM32\\cmd.exe×",
+   "4 | C:\\Windows\\SYSTEM32\\cmd.exe×",
+   "5 | C:\\Windows\\SYSTEM32\\cmd.exe×",
+   "6 | C:\\Windows\\SYSTEM32\\cmd.exe×",
+   "7 | C:\\Windows\\SYSTEM32\\cmd.exe×",
+   "8 | C:\\Windows\\SYSTEM32\\cmd.exe×",
+   "9 | C:\\Windows\\SYSTEM32\\cmd.exe×",
+   "10 | C:\\Windows\\SYSTEM32\\cmd.exe×",
+   "11 | C:\\Windows\\SYSTEM32\\cmd.exe×",
+   "12 | C:\\Windows\\SYSTEM32\\cmd.exe×",
+   "13 | C:\\Windows\\SYSTEM32\\cmd.exe×",
+   "14 | C:\\Windows\\SYSTEM32\\cmd.exe×",
+   "15C:\\Windows\\SYSTEM32\\cmd.exe×",
+   "16C:\\Windows\\SYSTEM32\\cmd.exe×"
+  ],
+  "tabbyText": false,
+  "tabbyTitle": false
+ }
+}

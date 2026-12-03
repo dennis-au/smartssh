@@ -1,0 +1,252 @@
+18:11:11 clicked new connection
+18:11:19 typed echo ARM_1_1796321478076
+18:11:32 typed echo ARM_2_1796321491026
+{
+ "step": "propose",
+ "at": "2026-12-03T18:11:11.172Z",
+ "ready": true,
+ "newTab": {
+  "before": 16,
+  "after": 17,
+  "picked": "CMD (clink)cmd.exeENTER"
+ },
+ "armed": {
+  "tab_id": "708fa951-7b26-4f6f-a7b2-f2330b0aebe0",
+  "prompt": {
+   "trusted": true,
+   "samples": 2
+  }
+ },
+ "proposal": {
+  "status": 200,
+  "body": {
+   "proposal_id": "75243f8e-2efa-4aa7-a291-b115a73cd703",
+   "risk": "write",
+   "expires_at": 1796321614647
+  }
+ },
+ "probe": {
+  "viewport": {
+   "w": 1920,
+   "h": 1030
+  },
+  "title": "",
+  "regions": [
+   "titlebar",
+   "toolbar",
+   "sidebar",
+   "tabbar",
+   "terminal",
+   "statusbar"
+  ],
+  "sidebar": {
+   "width": 260,
+   "collapsed": false,
+   "cssWidth": "260px"
+  },
+  "search": "",
+  "sessions": [
+   {
+    "text": "🔌 | C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+    "selected": false,
+    "bg": null,
+    "shadow": null
+   },
+   {
+    "text": "🔌 | C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+    "selected": false,
+    "bg": null,
+    "shadow": null
+   },
+   {
+    "text": "🔌 | C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+    "selected": false,
+    "bg": null,
+    "shadow": null
+   },
+   {
+    "text": "🔌 | C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+    "selected": false,
+    "bg": null,
+    "shadow": null
+   },
+   {
+    "text": "🔌 | C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+    "selected": false,
+    "bg": null,
+    "shadow": null
+   },
+   {
+    "text": "🔌 | C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+    "selected": false,
+    "bg": null,
+    "shadow": null
+   },
+   {
+    "text": "🔌 | C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+    "selected": false,
+    "bg": null,
+    "shadow": null
+   },
+   {
+    "text": "🔌 | C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+    "selected": false,
+    "bg": null,
+    "shadow": null
+   },
+   {
+    "text": "🔌 | C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+    "selected": false,
+    "bg": null,
+    "shadow": null
+   },
+   {
+    "text": "🔌 | C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+    "selected": false,
+    "bg": null,
+    "shadow": null
+   },
+   {
+    "text": "🔌 | C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+    "selected": false,
+    "bg": null,
+    "shadow": null
+   },
+   {
+    "text": "🔌 | C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+    "selected": false,
+    "bg": null,
+    "shadow": null
+   },
+   {
+    "text": "🔌 | C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+    "selected": false,
+    "bg": null,
+    "shadow": null
+   },
+   {
+    "text": "🔌 | C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+    "selected": false,
+    "bg": null,
+    "shadow": null
+   },
+   {
+    "text": "🔌 C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+    "selected": false,
+    "bg": null,
+    "shadow": null
+   },
+   {
+    "text": "🔌 C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+    "selected": false,
+    "bg": null,
+    "shadow": null
+   },
+   {
+    "text": "🔌 C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+    "selected": true,
+    "bg": "rgba(0, 0, 0, 0)",
+    "shadow": "rgb(59, 130, 246) 3px 0px 0px 0px inset"
+   }
+  ],
+  "emptyState": null,
+  "tabbar": {
+   "count": 17,
+   "height": 36
+  },
+  "activityDot": {
+   "color": "rgb(59, 130, 246)",
+   "visible": true,
+   "rect": {
+    "x": 1656,
+    "y": 90,
+    "w": 8,
+    "h": 8
+   }
+  },
+  "panes": 41,
+  "focusedPane": {
+   "outline": "rgb(59, 130, 246) solid 1px",
+   "cls": "ng-tns-c46-36 ng-star-inserted child multi-pane focused"
+  },
+  "tabConnChip": {
+   "state": "online",
+   "text": "連線：正常"
+  },
+  "statusbar": {
+   "height": 24,
+   "left": "local@本機",
+   "mid": "http://127.0.0.1:8791",
+   "right": "v0.0.0-dev · 未武裝"
+  },
+  "chips": {
+   "relay": {
+    "text": "連線：正常",
+    "state": "online",
+    "color": "rgb(34, 197, 94)"
+   },
+   "armed": {
+    "text": "建議 · 已武裝",
+    "on": true,
+    "color": "rgb(59, 130, 246)"
+   }
+  },
+  "bar": {
+   "state": "proposed",
+   "risk": "write",
+   "rect": {
+    "x": 272,
+    "y": 917,
+    "w": 1640,
+    "h": 81
+   },
+   "buttons": [
+    {
+     "text": "echo UI_MOBA_ACCEPT && hostname",
+     "aria": "指令：echo UI_MOBA_ACCEPT && hostname",
+     "visible": true
+    },
+    {
+     "text": "批准 Enter",
+     "aria": "批准（Approve）",
+     "visible": true
+    },
+    {
+     "text": "略過 Esc",
+     "aria": "略過（Skip · 拒絕）",
+     "visible": true
+    },
+    {
+     "text": "全文 F",
+     "aria": "全文（Full text）",
+     "visible": true
+    }
+   ],
+   "text": "Hermes 提案 寫入 echo UI_MOBA_ACCEPT && hostname 批准 Enter 略過 Esc Esc＝略過 全文 F UI rebuild acceptance: proposal bar visual"
+  },
+  "settingsHeadings": [
+   "Smart SSH"
+  ],
+  "tabs": [
+   "1 | C:\\Windows\\SYSTEM32\\cmd.exe×",
+   "2 | C:\\Windows\\SYSTEM32\\cmd.exe×",
+   "3 | C:\\Windows\\SYSTEM32\\cmd.exe×",
+   "4 | C:\\Windows\\SYSTEM32\\cmd.exe×",
+   "5 | C:\\Windows\\SYSTEM32\\cmd.exe×",
+   "6 | C:\\Windows\\SYSTEM32\\cmd.exe×",
+   "7 | C:\\Windows\\SYSTEM32\\cmd.exe×",
+   "8 | C:\\Windows\\SYSTEM32\\cmd.exe×",
+   "9 | C:\\Windows\\SYSTEM32\\cmd.exe×",
+   "10 | C:\\Windows\\SYSTEM32\\cmd.exe×",
+   "11 | C:\\Windows\\SYSTEM32\\cmd.exe×",
+   "12 | C:\\Windows\\SYSTEM32\\cmd.exe×",
+   "13 | C:\\Windows\\SYSTEM32\\cmd.exe×",
+   "14 | C:\\Windows\\SYSTEM32\\cmd.exe×",
+   "15C:\\Windows\\SYSTEM32\\cmd.exe×",
+   "16C:\\Windows\\SYSTEM32\\cmd.exe×",
+   "17C:\\Windows\\SYSTEM32\\cmd.exe×"
+  ],
+  "tabbyText": false,
+  "tabbyTitle": false
+ }
+}
