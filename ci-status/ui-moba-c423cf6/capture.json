@@ -1,0 +1,1196 @@
+{
+ "startedAt": "2026-12-04T00:37:05+0800",
+ "shots": [
+  {
+   "name": "01-sidebar-expanded",
+   "steps": [
+    {
+     "step": "init",
+     "result": {
+      "step": "init",
+      "at": "2026-12-03T16:37:05.625Z",
+      "ready": true,
+      "activityDotSeen": null,
+      "relay": [
+       {
+        "tab_id": "c2a23c58-551c-420d-8306-7e355331afb0",
+        "host": "local",
+        "heartbeat_count": 15
+       },
+       {
+        "tab_id": "0453f343-5288-4be8-b1c3-e26a5a6c4797",
+        "host": "local",
+        "heartbeat_count": 4
+       },
+       {
+        "tab_id": "6a9eb533-bc9c-443a-9dce-ecc86ea2e634",
+        "host": "local",
+        "heartbeat_count": 3
+       },
+       {
+        "tab_id": "09d16559-94af-45e9-ab29-f91d3beac707",
+        "host": "local",
+        "heartbeat_count": 8
+       },
+       {
+        "tab_id": "16d79c4f-7589-413a-ba8d-57a1738f756c",
+        "host": "192.168.0.196",
+        "heartbeat_count": 5
+       },
+       {
+        "tab_id": "cfce5105-fa2b-4c6e-88f9-74c3523700df",
+        "host": "local",
+        "heartbeat_count": 14
+       },
+       {
+        "tab_id": "5f04bb36-6e33-4713-b218-23788c9a3f7a",
+        "host": "local",
+        "heartbeat_count": 1
+       },
+       {
+        "tab_id": "ee986f6c-b12e-4cff-bb3d-d84fa9e78776",
+        "host": "local",
+        "heartbeat_count": 3
+       },
+       {
+        "tab_id": "65a98905-fc05-4ffe-9a11-6e05950bbd7e",
+        "host": "local",
+        "heartbeat_count": 3
+       },
+       {
+        "tab_id": "099fc8c5-fc85-4c71-8ec9-4318b63fde10",
+        "host": "local",
+        "heartbeat_count": 4
+       }
+      ],
+      "probe": {
+       "viewport": {
+        "w": 1920,
+        "h": 1032
+       },
+       "title": "",
+       "regions": [
+        "titlebar",
+        "toolbar",
+        "sidebar",
+        "tabbar",
+        "terminal",
+        "statusbar"
+       ],
+       "sidebar": {
+        "width": 260,
+        "collapsed": false,
+        "cssWidth": "260px"
+       },
+       "search": "",
+       "sessions": [
+        {
+         "text": "🔌 | C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+         "selected": false,
+         "bg": null,
+         "shadow": null
+        },
+        {
+         "text": "🔌 | C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+         "selected": false,
+         "bg": null,
+         "shadow": null
+        },
+        {
+         "text": "🔌 | C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+         "selected": false,
+         "bg": null,
+         "shadow": null
+        },
+        {
+         "text": "🔌 | C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+         "selected": false,
+         "bg": null,
+         "shadow": null
+        },
+        {
+         "text": "🔌 C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+         "selected": true,
+         "bg": "rgba(0, 0, 0, 0)",
+         "shadow": "rgb(59, 130, 246) 3px 0px 0px 0px inset"
+        }
+       ],
+       "emptyState": null,
+       "tabbar": {
+        "count": 5,
+        "height": 36
+       },
+       "activityDot": null,
+       "panes": 13,
+       "focusedPane": {
+        "outline": "rgb(230, 233, 238) none 3px",
+        "cls": "ng-tns-c46-13 child ng-star-inserted focused"
+       },
+       "tabConnChip": {
+        "state": "online",
+        "text": "連線：正常"
+       },
+       "statusbar": {
+        "height": 24,
+        "left": "local@本機",
+        "mid": "http://127.0.0.1:8791",
+        "right": "v0.0.0-dev · 未武裝"
+       },
+       "chips": {
+        "relay": {
+         "text": "連線：正常",
+         "state": "online",
+         "color": "rgb(34, 197, 94)"
+        },
+        "armed": {
+         "text": "信任：關",
+         "on": false,
+         "color": "rgb(154, 164, 178)"
+        }
+       },
+       "bar": null,
+       "settingsHeadings": [
+        "Smart SSH"
+       ],
+       "tabs": [
+        "1 | C:\\Windows\\SYSTEM32\\cmd.exe×",
+        "2 | C:\\Windows\\SYSTEM32\\cmd.exe×",
+        "3 | C:\\Windows\\SYSTEM32\\cmd.exe×",
+        "4 | C:\\Windows\\SYSTEM32\\cmd.exe×",
+        "5C:\\Windows\\SYSTEM32\\cmd.exe×"
+       ],
+       "tabbyText": false,
+       "tabbyTitle": false
+      }
+     }
+    }
+   ],
+   "shot": {
+    "png": "/home/hermes/repos/snapshot/.worktrees/t_275502a5/ci-status/ui-moba-c423cf6/01-sidebar-expanded.png",
+    "bytes": 98270
+   },
+   "bytes": 98270
+  },
+  {
+   "name": "02-sidebar-collapsed",
+   "steps": [
+    {
+     "step": "collapse",
+     "result": {
+      "step": "collapse",
+      "at": "2026-12-03T16:37:17.680Z",
+      "ready": true,
+      "probe": {
+       "viewport": {
+        "w": 1920,
+        "h": 1032
+       },
+       "title": "",
+       "regions": [
+        "titlebar",
+        "toolbar",
+        "sidebar",
+        "tabbar",
+        "terminal",
+        "statusbar"
+       ],
+       "sidebar": {
+        "width": 0,
+        "collapsed": true,
+        "cssWidth": "0px"
+       },
+       "search": "",
+       "sessions": [
+        {
+         "text": "🔌 | C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+         "selected": false,
+         "bg": null,
+         "shadow": null
+        },
+        {
+         "text": "🔌 | C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+         "selected": false,
+         "bg": null,
+         "shadow": null
+        },
+        {
+         "text": "🔌 | C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+         "selected": false,
+         "bg": null,
+         "shadow": null
+        },
+        {
+         "text": "🔌 | C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+         "selected": false,
+         "bg": null,
+         "shadow": null
+        },
+        {
+         "text": "🔌 C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+         "selected": true,
+         "bg": "rgba(0, 0, 0, 0)",
+         "shadow": "rgb(59, 130, 246) 3px 0px 0px 0px inset"
+        }
+       ],
+       "emptyState": null,
+       "tabbar": {
+        "count": 5,
+        "height": 36
+       },
+       "activityDot": null,
+       "panes": 13,
+       "focusedPane": {
+        "outline": "rgb(230, 233, 238) none 3px",
+        "cls": "ng-tns-c46-13 child ng-star-inserted focused"
+       },
+       "tabConnChip": {
+        "state": "online",
+        "text": "連線：正常"
+       },
+       "statusbar": {
+        "height": 24,
+        "left": "local@本機",
+        "mid": "http://127.0.0.1:8791",
+        "right": "v0.0.0-dev · 未武裝"
+       },
+       "chips": {
+        "relay": {
+         "text": "連線：正常",
+         "state": "online",
+         "color": "rgb(34, 197, 94)"
+        },
+        "armed": {
+         "text": "信任：關",
+         "on": false,
+         "color": "rgb(154, 164, 178)"
+        }
+       },
+       "bar": null,
+       "settingsHeadings": [
+        "Smart SSH"
+       ],
+       "tabs": [
+        "1 | C:\\Windows\\SYSTEM32\\cmd.exe×",
+        "2 | C:\\Windows\\SYSTEM32\\cmd.exe×",
+        "3 | C:\\Windows\\SYSTEM32\\cmd.exe×",
+        "4 | C:\\Windows\\SYSTEM32\\cmd.exe×",
+        "5C:\\Windows\\SYSTEM32\\cmd.exe×"
+       ],
+       "tabbyText": false,
+       "tabbyTitle": false
+      }
+     }
+    }
+   ],
+   "shot": {
+    "png": "/home/hermes/repos/snapshot/.worktrees/t_275502a5/ci-status/ui-moba-c423cf6/02-sidebar-collapsed.png",
+    "bytes": 74210
+   },
+   "bytes": 74210
+  },
+  {
+   "name": "03-split-2",
+   "steps": [
+    {
+     "step": "expand",
+     "result": {
+      "step": "expand",
+      "at": "2026-12-03T16:37:26.748Z",
+      "ready": true,
+      "probe": {
+       "viewport": {
+        "w": 1920,
+        "h": 1032
+       },
+       "title": "",
+       "regions": [
+        "titlebar",
+        "toolbar",
+        "sidebar",
+        "tabbar",
+        "terminal",
+        "statusbar"
+       ],
+       "sidebar": {
+        "width": 260,
+        "collapsed": false,
+        "cssWidth": "260px"
+       },
+       "search": "",
+       "sessions": [
+        {
+         "text": "🔌 | C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+         "selected": false,
+         "bg": null,
+         "shadow": null
+        },
+        {
+         "text": "🔌 | C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+         "selected": false,
+         "bg": null,
+         "shadow": null
+        },
+        {
+         "text": "🔌 | C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+         "selected": false,
+         "bg": null,
+         "shadow": null
+        },
+        {
+         "text": "🔌 | C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+         "selected": false,
+         "bg": null,
+         "shadow": null
+        },
+        {
+         "text": "🔌 C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+         "selected": true,
+         "bg": "rgba(0, 0, 0, 0)",
+         "shadow": "rgb(59, 130, 246) 3px 0px 0px 0px inset"
+        }
+       ],
+       "emptyState": null,
+       "tabbar": {
+        "count": 5,
+        "height": 36
+       },
+       "activityDot": null,
+       "panes": 13,
+       "focusedPane": {
+        "outline": "rgb(230, 233, 238) none 3px",
+        "cls": "ng-tns-c46-13 child ng-star-inserted focused"
+       },
+       "tabConnChip": {
+        "state": "online",
+        "text": "連線：正常"
+       },
+       "statusbar": {
+        "height": 24,
+        "left": "local@本機",
+        "mid": "http://127.0.0.1:8791",
+        "right": "v0.0.0-dev · 未武裝"
+       },
+       "chips": {
+        "relay": {
+         "text": "連線：正常",
+         "state": "online",
+         "color": "rgb(34, 197, 94)"
+        },
+        "armed": {
+         "text": "信任：關",
+         "on": false,
+         "color": "rgb(154, 164, 178)"
+        }
+       },
+       "bar": null,
+       "settingsHeadings": [
+        "Smart SSH"
+       ],
+       "tabs": [
+        "1 | C:\\Windows\\SYSTEM32\\cmd.exe×",
+        "2 | C:\\Windows\\SYSTEM32\\cmd.exe×",
+        "3 | C:\\Windows\\SYSTEM32\\cmd.exe×",
+        "4 | C:\\Windows\\SYSTEM32\\cmd.exe×",
+        "5C:\\Windows\\SYSTEM32\\cmd.exe×"
+       ],
+       "tabbyText": false,
+       "tabbyTitle": false
+      }
+     }
+    },
+    {
+     "step": "split2",
+     "result": {
+      "step": "split2",
+      "at": "2026-12-03T16:37:29.320Z",
+      "ready": true,
+      "split": true,
+      "probe": {
+       "viewport": {
+        "w": 1920,
+        "h": 1032
+       },
+       "title": "",
+       "regions": [
+        "titlebar",
+        "toolbar",
+        "sidebar",
+        "tabbar",
+        "terminal",
+        "statusbar"
+       ],
+       "sidebar": {
+        "width": 260,
+        "collapsed": false,
+        "cssWidth": "260px"
+       },
+       "search": "",
+       "sessions": [
+        {
+         "text": "🔌 | C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+         "selected": false,
+         "bg": null,
+         "shadow": null
+        },
+        {
+         "text": "🔌 | C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+         "selected": false,
+         "bg": null,
+         "shadow": null
+        },
+        {
+         "text": "🔌 | C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+         "selected": false,
+         "bg": null,
+         "shadow": null
+        },
+        {
+         "text": "🔌 | C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+         "selected": false,
+         "bg": null,
+         "shadow": null
+        },
+        {
+         "text": "🔌 C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+         "selected": true,
+         "bg": "rgba(0, 0, 0, 0)",
+         "shadow": "rgb(59, 130, 246) 3px 0px 0px 0px inset"
+        }
+       ],
+       "emptyState": null,
+       "tabbar": {
+        "count": 5,
+        "height": 36
+       },
+       "activityDot": null,
+       "panes": 14,
+       "focusedPane": {
+        "outline": "rgb(59, 130, 246) solid 1px",
+        "cls": "ng-tns-c46-14 ng-star-inserted child multi-pane focused"
+       },
+       "tabConnChip": {
+        "state": "online",
+        "text": "連線：正常"
+       },
+       "statusbar": {
+        "height": 24,
+        "left": "local@本機",
+        "mid": "http://127.0.0.1:8791",
+        "right": "v0.0.0-dev · 未武裝"
+       },
+       "chips": {
+        "relay": {
+         "text": "連線：正常",
+         "state": "online",
+         "color": "rgb(34, 197, 94)"
+        },
+        "armed": {
+         "text": "信任：關",
+         "on": false,
+         "color": "rgb(154, 164, 178)"
+        }
+       },
+       "bar": null,
+       "settingsHeadings": [
+        "Smart SSH"
+       ],
+       "tabs": [
+        "1 | C:\\Windows\\SYSTEM32\\cmd.exe×",
+        "2 | C:\\Windows\\SYSTEM32\\cmd.exe×",
+        "3 | C:\\Windows\\SYSTEM32\\cmd.exe×",
+        "4 | C:\\Windows\\SYSTEM32\\cmd.exe×",
+        "5C:\\Windows\\SYSTEM32\\cmd.exe×"
+       ],
+       "tabbyText": false,
+       "tabbyTitle": false
+      }
+     }
+    }
+   ],
+   "shot": {
+    "png": "/home/hermes/repos/snapshot/.worktrees/t_275502a5/ci-status/ui-moba-c423cf6/03-split-2.png",
+    "bytes": 122905
+   },
+   "bytes": 122905
+  },
+  {
+   "name": "04-split-4",
+   "steps": [
+    {
+     "step": "split4",
+     "result": {
+      "step": "split4",
+      "at": "2026-12-03T16:37:44.678Z",
+      "ready": true,
+      "newTab": {
+       "before": 5,
+       "after": 6,
+       "picked": "CMD (clink)cmd.exeENTER"
+      },
+      "split": true,
+      "probe": {
+       "viewport": {
+        "w": 1920,
+        "h": 1032
+       },
+       "title": "",
+       "regions": [
+        "titlebar",
+        "toolbar",
+        "sidebar",
+        "tabbar",
+        "terminal",
+        "statusbar"
+       ],
+       "sidebar": {
+        "width": 260,
+        "collapsed": false,
+        "cssWidth": "260px"
+       },
+       "search": "",
+       "sessions": [
+        {
+         "text": "🔌 | C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+         "selected": false,
+         "bg": null,
+         "shadow": null
+        },
+        {
+         "text": "🔌 | C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+         "selected": false,
+         "bg": null,
+         "shadow": null
+        },
+        {
+         "text": "🔌 | C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+         "selected": false,
+         "bg": null,
+         "shadow": null
+        },
+        {
+         "text": "🔌 | C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+         "selected": false,
+         "bg": null,
+         "shadow": null
+        },
+        {
+         "text": "🔌 C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+         "selected": false,
+         "bg": null,
+         "shadow": null
+        },
+        {
+         "text": "🔌 C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+         "selected": true,
+         "bg": "rgba(0, 0, 0, 0)",
+         "shadow": "rgb(59, 130, 246) 3px 0px 0px 0px inset"
+        }
+       ],
+       "emptyState": null,
+       "tabbar": {
+        "count": 6,
+        "height": 36
+       },
+       "activityDot": null,
+       "panes": 18,
+       "focusedPane": {
+        "outline": "rgb(59, 130, 246) solid 1px",
+        "cls": "ng-tns-c46-14 ng-star-inserted child multi-pane focused"
+       },
+       "tabConnChip": {
+        "state": "online",
+        "text": "連線：正常"
+       },
+       "statusbar": {
+        "height": 24,
+        "left": "local@本機",
+        "mid": "http://127.0.0.1:8791",
+        "right": "v0.0.0-dev · 未武裝"
+       },
+       "chips": {
+        "relay": {
+         "text": "連線：正常",
+         "state": "online",
+         "color": "rgb(34, 197, 94)"
+        },
+        "armed": {
+         "text": "信任：關",
+         "on": false,
+         "color": "rgb(154, 164, 178)"
+        }
+       },
+       "bar": null,
+       "settingsHeadings": [
+        "Smart SSH"
+       ],
+       "tabs": [
+        "1 | C:\\Windows\\SYSTEM32\\cmd.exe×",
+        "2 | C:\\Windows\\SYSTEM32\\cmd.exe×",
+        "3 | C:\\Windows\\SYSTEM32\\cmd.exe×",
+        "4 | C:\\Windows\\SYSTEM32\\cmd.exe×",
+        "5C:\\Windows\\SYSTEM32\\cmd.exe×",
+        "6C:\\Windows\\SYSTEM32\\cmd.exe×"
+       ],
+       "tabbyText": false,
+       "tabbyTitle": false
+      }
+     }
+    }
+   ],
+   "shot": {
+    "png": "/home/hermes/repos/snapshot/.worktrees/t_275502a5/ci-status/ui-moba-c423cf6/04-split-4.png",
+    "bytes": 137080
+   },
+   "bytes": 137080
+  },
+  {
+   "name": "05-proposal-bar",
+   "steps": [
+    {
+     "step": "propose",
+     "result": {
+      "step": "propose",
+      "at": "2026-12-03T16:38:05.714Z",
+      "ready": true,
+      "newTab": {
+       "before": 6,
+       "after": 7,
+       "picked": "CMD (clink)cmd.exeENTER"
+      },
+      "armed": {
+       "tab_id": "5f04bb36-6e33-4713-b218-23788c9a3f7a",
+       "prompt": {
+        "trusted": true,
+        "samples": 2
+       }
+      },
+      "proposal": {
+       "status": 200,
+       "body": {
+        "proposal_id": "6756b30f-10d2-4ea0-9e87-dca8e8e09776",
+        "risk": "write",
+        "expires_at": 1796316016403
+       }
+      },
+      "probe": {
+       "viewport": {
+        "w": 1920,
+        "h": 1032
+       },
+       "title": "",
+       "regions": [
+        "titlebar",
+        "toolbar",
+        "sidebar",
+        "tabbar",
+        "terminal",
+        "statusbar"
+       ],
+       "sidebar": {
+        "width": 260,
+        "collapsed": false,
+        "cssWidth": "260px"
+       },
+       "search": "",
+       "sessions": [
+        {
+         "text": "🔌 | C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+         "selected": false,
+         "bg": null,
+         "shadow": null
+        },
+        {
+         "text": "🔌 | C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+         "selected": false,
+         "bg": null,
+         "shadow": null
+        },
+        {
+         "text": "🔌 | C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+         "selected": false,
+         "bg": null,
+         "shadow": null
+        },
+        {
+         "text": "🔌 | C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+         "selected": false,
+         "bg": null,
+         "shadow": null
+        },
+        {
+         "text": "🔌 C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+         "selected": false,
+         "bg": null,
+         "shadow": null
+        },
+        {
+         "text": "🔌 C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+         "selected": false,
+         "bg": null,
+         "shadow": null
+        },
+        {
+         "text": "🔌 C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+         "selected": true,
+         "bg": "rgba(0, 0, 0, 0)",
+         "shadow": "rgb(59, 130, 246) 3px 0px 0px 0px inset"
+        }
+       ],
+       "emptyState": null,
+       "tabbar": {
+        "count": 7,
+        "height": 36
+       },
+       "activityDot": null,
+       "panes": 19,
+       "focusedPane": {
+        "outline": "rgb(59, 130, 246) solid 1px",
+        "cls": "ng-tns-c46-14 ng-star-inserted child multi-pane focused"
+       },
+       "tabConnChip": {
+        "state": "online",
+        "text": "連線：正常"
+       },
+       "statusbar": {
+        "height": 24,
+        "left": "local@本機",
+        "mid": "http://127.0.0.1:8791",
+        "right": "v0.0.0-dev · 未武裝"
+       },
+       "chips": {
+        "relay": {
+         "text": "連線：正常",
+         "state": "online",
+         "color": "rgb(34, 197, 94)"
+        },
+        "armed": {
+         "text": "信任：關",
+         "on": false,
+         "color": "rgb(154, 164, 178)"
+        }
+       },
+       "bar": null,
+       "settingsHeadings": [
+        "Smart SSH"
+       ],
+       "tabs": [
+        "1 | C:\\Windows\\SYSTEM32\\cmd.exe×",
+        "2 | C:\\Windows\\SYSTEM32\\cmd.exe×",
+        "3 | C:\\Windows\\SYSTEM32\\cmd.exe×",
+        "4 | C:\\Windows\\SYSTEM32\\cmd.exe×",
+        "5C:\\Windows\\SYSTEM32\\cmd.exe×",
+        "6C:\\Windows\\SYSTEM32\\cmd.exe×",
+        "7C:\\Windows\\SYSTEM32\\cmd.exe×"
+       ],
+       "tabbyText": false,
+       "tabbyTitle": false
+      }
+     }
+    }
+   ],
+   "shot": {
+    "png": "/home/hermes/repos/snapshot/.worktrees/t_275502a5/ci-status/ui-moba-c423cf6/05-proposal-bar.png",
+    "bytes": 105742
+   },
+   "bytes": 105742
+  },
+  {
+   "name": "06-settings",
+   "steps": [
+    {
+     "step": "settings",
+     "result": {
+      "step": "settings",
+      "at": "2026-12-03T16:38:44.748Z",
+      "ready": true,
+      "toolbarClick": true,
+      "afterToolbarClick": {
+       "viewport": {
+        "w": 1920,
+        "h": 1032
+       },
+       "title": "",
+       "regions": [
+        "titlebar",
+        "toolbar",
+        "sidebar",
+        "tabbar",
+        "terminal",
+        "statusbar"
+       ],
+       "sidebar": {
+        "width": 260,
+        "collapsed": false,
+        "cssWidth": "260px"
+       },
+       "search": "",
+       "sessions": [
+        {
+         "text": "🔌 | C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+         "selected": false,
+         "bg": null,
+         "shadow": null
+        },
+        {
+         "text": "🔌 | C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+         "selected": false,
+         "bg": null,
+         "shadow": null
+        },
+        {
+         "text": "🔌 | C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+         "selected": false,
+         "bg": null,
+         "shadow": null
+        },
+        {
+         "text": "🔌 | C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+         "selected": false,
+         "bg": null,
+         "shadow": null
+        },
+        {
+         "text": "🔌 C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+         "selected": false,
+         "bg": null,
+         "shadow": null
+        },
+        {
+         "text": "🔌 C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+         "selected": false,
+         "bg": null,
+         "shadow": null
+        },
+        {
+         "text": "🔌 C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+         "selected": false,
+         "bg": null,
+         "shadow": null
+        },
+        {
+         "text": "🔌 Settings 本機",
+         "selected": true,
+         "bg": "rgba(0, 0, 0, 0)",
+         "shadow": "rgb(59, 130, 246) 3px 0px 0px 0px inset"
+        }
+       ],
+       "emptyState": null,
+       "tabbar": {
+        "count": 8,
+        "height": 36
+       },
+       "activityDot": null,
+       "panes": 19,
+       "focusedPane": {
+        "outline": "rgb(59, 130, 246) solid 1px",
+        "cls": "ng-tns-c46-14 ng-star-inserted child multi-pane focused"
+       },
+       "tabConnChip": null,
+       "statusbar": {
+        "height": 24,
+        "left": "local@本機",
+        "mid": "http://127.0.0.1:8791",
+        "right": "v0.0.0-dev · 未武裝"
+       },
+       "chips": {
+        "relay": {
+         "text": "連線：正常",
+         "state": "online",
+         "color": "rgb(34, 197, 94)"
+        },
+        "armed": {
+         "text": "信任：關",
+         "on": false,
+         "color": "rgb(154, 164, 178)"
+        }
+       },
+       "bar": null,
+       "settingsHeadings": [
+        "Smart SSH",
+        "Smart SSHα",
+        "Application settings",
+        "Language",
+        "Shell integration",
+        "Enable analytics"
+       ],
+       "tabs": [
+        "1 | C:\\Windows\\SYSTEM32\\cmd.exe×",
+        "2 | C:\\Windows\\SYSTEM32\\cmd.exe×",
+        "3 | C:\\Windows\\SYSTEM32\\cmd.exe×",
+        "4 | C:\\Windows\\SYSTEM32\\cmd.exe×",
+        "5C:\\Windows\\SYSTEM32\\cmd.exe×",
+        "6C:\\Windows\\SYSTEM32\\cmd.exe×",
+        "7C:\\Windows\\SYSTEM32\\cmd.exe×",
+        "8Settings×"
+       ],
+       "tabbyText": false,
+       "tabbyTitle": false
+      },
+      "probe": {
+       "viewport": {
+        "w": 1920,
+        "h": 1032
+       },
+       "title": "",
+       "regions": [
+        "titlebar",
+        "toolbar",
+        "sidebar",
+        "tabbar",
+        "terminal",
+        "statusbar"
+       ],
+       "sidebar": {
+        "width": 260,
+        "collapsed": false,
+        "cssWidth": "260px"
+       },
+       "search": "",
+       "sessions": [
+        {
+         "text": "🔌 | C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+         "selected": false,
+         "bg": null,
+         "shadow": null
+        },
+        {
+         "text": "🔌 | C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+         "selected": false,
+         "bg": null,
+         "shadow": null
+        },
+        {
+         "text": "🔌 | C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+         "selected": false,
+         "bg": null,
+         "shadow": null
+        },
+        {
+         "text": "🔌 | C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+         "selected": false,
+         "bg": null,
+         "shadow": null
+        },
+        {
+         "text": "🔌 C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+         "selected": false,
+         "bg": null,
+         "shadow": null
+        },
+        {
+         "text": "🔌 C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+         "selected": false,
+         "bg": null,
+         "shadow": null
+        },
+        {
+         "text": "🔌 C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+         "selected": false,
+         "bg": null,
+         "shadow": null
+        },
+        {
+         "text": "🔌 Settings 本機",
+         "selected": true,
+         "bg": "rgba(0, 0, 0, 0)",
+         "shadow": "rgb(59, 130, 246) 3px 0px 0px 0px inset"
+        }
+       ],
+       "emptyState": null,
+       "tabbar": {
+        "count": 8,
+        "height": 36
+       },
+       "activityDot": null,
+       "panes": 19,
+       "focusedPane": {
+        "outline": "rgb(59, 130, 246) solid 1px",
+        "cls": "ng-tns-c46-14 ng-star-inserted child multi-pane focused"
+       },
+       "tabConnChip": null,
+       "statusbar": {
+        "height": 24,
+        "left": "local@本機",
+        "mid": "http://127.0.0.1:8791",
+        "right": "v0.0.0-dev · 未武裝"
+       },
+       "chips": {
+        "relay": {
+         "text": "連線：正常",
+         "state": "online",
+         "color": "rgb(34, 197, 94)"
+        },
+        "armed": {
+         "text": "信任：關",
+         "on": false,
+         "color": "rgb(154, 164, 178)"
+        }
+       },
+       "bar": null,
+       "settingsHeadings": [
+        "Smart SSH",
+        "Smart SSHα",
+        "Application settings",
+        "Language",
+        "Shell integration",
+        "Enable analytics"
+       ],
+       "tabs": [
+        "1 | C:\\Windows\\SYSTEM32\\cmd.exe×",
+        "2 | C:\\Windows\\SYSTEM32\\cmd.exe×",
+        "3 | C:\\Windows\\SYSTEM32\\cmd.exe×",
+        "4 | C:\\Windows\\SYSTEM32\\cmd.exe×",
+        "5C:\\Windows\\SYSTEM32\\cmd.exe×",
+        "6C:\\Windows\\SYSTEM32\\cmd.exe×",
+        "7C:\\Windows\\SYSTEM32\\cmd.exe×",
+        "8Settings×"
+       ],
+       "tabbyText": false,
+       "tabbyTitle": false
+      }
+     }
+    }
+   ],
+   "shot": {
+    "png": "/home/hermes/repos/snapshot/.worktrees/t_275502a5/ci-status/ui-moba-c423cf6/06-settings.png",
+    "bytes": 174628
+   },
+   "bytes": 174628
+  },
+  {
+   "name": "07-sidebar-search",
+   "steps": [
+    {
+     "step": "search",
+     "result": {
+      "step": "search",
+      "at": "2026-12-03T16:38:56.389Z",
+      "ready": true,
+      "query": "CMD",
+      "probe": {
+       "viewport": {
+        "w": 1920,
+        "h": 1032
+       },
+       "title": "",
+       "regions": [
+        "titlebar",
+        "toolbar",
+        "sidebar",
+        "tabbar",
+        "terminal",
+        "statusbar"
+       ],
+       "sidebar": {
+        "width": 260,
+        "collapsed": false,
+        "cssWidth": "260px"
+       },
+       "search": "CMD",
+       "sessions": [
+        {
+         "text": "🔌 | C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+         "selected": false,
+         "bg": null,
+         "shadow": null
+        },
+        {
+         "text": "🔌 | C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+         "selected": false,
+         "bg": null,
+         "shadow": null
+        },
+        {
+         "text": "🔌 | C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+         "selected": false,
+         "bg": null,
+         "shadow": null
+        },
+        {
+         "text": "🔌 | C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+         "selected": false,
+         "bg": null,
+         "shadow": null
+        },
+        {
+         "text": "🔌 C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+         "selected": false,
+         "bg": null,
+         "shadow": null
+        },
+        {
+         "text": "🔌 C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+         "selected": false,
+         "bg": null,
+         "shadow": null
+        },
+        {
+         "text": "🔌 C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+         "selected": false,
+         "bg": null,
+         "shadow": null
+        }
+       ],
+       "emptyState": null,
+       "tabbar": {
+        "count": 8,
+        "height": 36
+       },
+       "activityDot": null,
+       "panes": 19,
+       "focusedPane": {
+        "outline": "rgb(59, 130, 246) solid 1px",
+        "cls": "ng-tns-c46-14 ng-star-inserted child multi-pane focused"
+       },
+       "tabConnChip": null,
+       "statusbar": {
+        "height": 24,
+        "left": "local@本機",
+        "mid": "http://127.0.0.1:8791",
+        "right": "v0.0.0-dev · 未武裝"
+       },
+       "chips": {
+        "relay": {
+         "text": "連線：正常",
+         "state": "online",
+         "color": "rgb(34, 197, 94)"
+        },
+        "armed": {
+         "text": "信任：關",
+         "on": false,
+         "color": "rgb(154, 164, 178)"
+        }
+       },
+       "bar": null,
+       "settingsHeadings": [
+        "Smart SSH",
+        "Smart SSHα",
+        "Application settings",
+        "Language",
+        "Shell integration",
+        "Enable analytics"
+       ],
+       "tabs": [
+        "1 | C:\\Windows\\SYSTEM32\\cmd.exe×",
+        "2 | C:\\Windows\\SYSTEM32\\cmd.exe×",
+        "3 | C:\\Windows\\SYSTEM32\\cmd.exe×",
+        "4 | C:\\Windows\\SYSTEM32\\cmd.exe×",
+        "5C:\\Windows\\SYSTEM32\\cmd.exe×",
+        "6C:\\Windows\\SYSTEM32\\cmd.exe×",
+        "7C:\\Windows\\SYSTEM32\\cmd.exe×",
+        "8Settings×"
+       ],
+       "tabbyText": false,
+       "tabbyTitle": false
+      }
+     }
+    }
+   ],
+   "shot": {
+    "png": "/home/hermes/repos/snapshot/.worktrees/t_275502a5/ci-status/ui-moba-c423cf6/07-sidebar-search.png",
+    "bytes": 171036
+   },
+   "bytes": 171036
+  }
+ ]
+}

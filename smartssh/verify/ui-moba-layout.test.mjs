@@ -499,6 +499,10 @@ function assertSessionResolution (mjs, tabHeaderTs, titleBarTs) {
     'the tab header must resolve its SplitTabComponent wrapper before subscribing to output')
   assert.doesNotMatch(tabHeaderTs, /\(this\.tab as any\)\?\.binaryOutput\$/,
     'the tab header must not read binaryOutput$ off the split wrapper')
+  assert.match(tabHeaderTs, /initialized\$/,
+    'a restored split wrapper gets its panes after the header exists, so the header must re-wire when the split reports them')
+  assert.match(tabHeaderTs, /wiredTab/,
+    'the re-wire must be idempotent (one subscription per leaf), or every split event double-counts output')
   assert.match(titleBarTs, /resolveSessionTab\(this\.app\.activeTab\)/,
     'the title bar must resolve the active split wrapper before reading the relay chips')
   assert.doesNotMatch(titleBarTs, /activeTab as any as SmartsshTabState/,
@@ -525,4 +529,9 @@ test('mutant: reading session state off the split wrapper turns the resolver che
   assert.notEqual(mutantTitle, titleBarTs, 'the mutant must actually drop the title-bar resolution')
   assert.throws(() => assertSessionResolution(layout, tabHeaderTs, mutantTitle),
     /must resolve the active split wrapper/)
+
+  const mutantRewire = tabHeaderTs.replace(/for \(const stream of \[container\?\.initialized\$[^\n]*\n/, '\n')
+  assert.notEqual(mutantRewire, tabHeaderTs, 'the mutant must actually drop the split re-wire')
+  assert.throws(() => assertSessionResolution(layout, mutantRewire, titleBarTs),
+    /must re-wire when the split reports them/)
 })

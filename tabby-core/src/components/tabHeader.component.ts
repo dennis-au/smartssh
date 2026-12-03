@@ -34,6 +34,9 @@ export class TabHeaderComponent extends BaseComponent {
     /** D. The 3s activity dot: lit by new output, extinguished by its own timer. */
     activityDot = false
     private activityDotTimer: any = null
+    /** The tab whose output/session this header is currently wired to (a split leaf, not a wrapper). */
+    private wiredTab: any = null
+    private wiredSub: any = null
 
     @HostBinding('attr.role') role = 'tab'
     @HostBinding('attr.aria-selected') get ariaSelected (): string { return this.active ? 'true' : 'false' }
@@ -67,23 +70,21 @@ export class TabHeaderComponent extends BaseComponent {
         // The tab header is bound to `app.tabs`, which only holds SplitTabComponent wrappers — the
         // wrapper has no `binaryOutput$`, so reading `this.tab` directly never lit the dot even
         // while the leaf terminal was streaming. Resolve to the tab that owns the session first.
-        const sessionTab: any = resolveSessionTab(this.tab) ?? this.tab
-        const output$: any = sessionTab?.binaryOutput$
-        if (output$?.pipe) {
-            this.subscribeUntilDestroyed(output$.pipe(auditTime(120)), () => {
-                this.zone.run(() => this.pulseActivityDot())
-            })
-        } else {
-            const activity$: any = sessionTab?.activity$
-            if (activity$?.subscribe) {
-                this.subscribeUntilDestroyed(activity$, (active: boolean) => {
-                    if (active) {
-                        this.zone.run(() => this.pulseActivityDot())
-                    }
-                })
+        this.wireSessionTab()
+        // A restored tab can be a wrapper whose panes are added after the header is created, so the
+        // first resolve can land on a wrapper with no children yet. Re-resolve when the split
+        // reports a pane (or its initial layout), which is the moment the leaf exists.
+        const container: any = this.tab
+        for (const stream of [container?.initialized$, container?.tabAdded$, container?.tabAdopted$]) {
+            if (stream?.subscribe) {
+                this.subscribeUntilDestroyed(stream, () => this.wireSessionTab())
             }
         }
-        this.subscribeUntilDestroyed(this.tab.destroyed$, () => this.clearActivityDotTimer())
+        this.subscribeUntilDestroyed(this.tab.destroyed$, () => {
+            this.clearActivityDotTimer()
+            this.wiredSub?.unsubscribe()
+            this.wiredSub = null
+        })
 
         this.subscribeUntilDestroyed(this.tab.progress$.pipe(
             auditTime(300),
@@ -92,6 +93,36 @@ export class TabHeaderComponent extends BaseComponent {
                 this.progress = progress
             })
         })
+    }
+
+    /**
+     * Attach the output/session listeners to the tab that owns the session. Idempotent: a re-wire
+     * for the same leaf keeps the existing subscription, so a split event cannot double-count output.
+     */
+    private wireSessionTab (): void {
+        const sessionTab: any = resolveSessionTab(this.tab) ?? this.tab
+        if (sessionTab === this.wiredTab) {
+            return
+        }
+        this.wiredSub?.unsubscribe()
+        this.wiredSub = null
+        this.wiredTab = sessionTab
+
+        const output$: any = sessionTab?.binaryOutput$
+        if (output$?.pipe) {
+            this.wiredSub = output$.pipe(auditTime(120)).subscribe(() => {
+                this.zone.run(() => this.pulseActivityDot())
+            })
+        } else {
+            const activity$: any = sessionTab?.activity$
+            if (activity$?.subscribe) {
+                this.wiredSub = activity$.subscribe((active: boolean) => {
+                    if (active) {
+                        this.zone.run(() => this.pulseActivityDot())
+                    }
+                })
+            }
+        }
 
         // The dot is a fact about the session, never about the tab's title: read the session the
         // terminal tab publishes, flip red on closed$, and leave the dot absent until there is one.
