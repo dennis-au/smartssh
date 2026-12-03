@@ -234,23 +234,49 @@ jobs:
           New-Item -ItemType Directory -Force -Path ci-status | Out-Null
           [IO.File]::WriteAllText((Join-Path $PWD "ci-status/$($env:RUN_NUMBER).json"), ($out | ConvertTo-Json -Depth 6), (New-Object Text.UTF8Encoding($false)))
           Get-Content "ci-status/$($env:RUN_NUMBER).json"
+      # This step is the *write-back channel* for ci-status/<run>.json, not a build step. Its only
+      # job is to make a token-free reader able to see the outcome on the `smartssh` branch. A failure
+      # here must NEVER turn a green build red, and it must never fight a feature branch: a run on
+      # any ref other than `refs/heads/smartssh` or a `v*` tag writes nothing at all (the Publish
+      # status step above already wrote the same JSON, and the exes ride in the artifact bundle).
+      # On the main branch / a tag a rebase conflict is tolerated — this commit carries only
+      # `ci-status/`, so `-X ours` is the correct resolution — and a push that still fails is a
+      # warning, not a build failure. Never force-push the main branch.
       - name: Commit status
         if: always()
         shell: bash
         run: |
+          set -u
+          ref="${GITHUB_REF:-}"
+          if [ "$ref" != "refs/heads/smartssh" ] && [ "${ref#refs/tags/v}" = "$ref" ]; then
+            echo "ci-status skip: ref '$ref' is not refs/heads/smartssh and not a v*/tag ref — not committing or pushing (evidence is in 'Publish status' and the uploaded artifact)"
+            exit 0
+          fi
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
           git add ci-status
           if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
           git commit -m "ci: run ${{ github.run_number }} [skip ci]"
           for attempt in 1 2 3; do
-            if git pull --rebase --autostash origin smartssh && git push origin HEAD:smartssh; then
-              echo "status pushed on attempt $attempt"; exit 0
+            if git pull --rebase --autostash origin smartssh; then
+              if git push origin HEAD:smartssh; then
+                echo "status pushed on attempt $attempt"; exit 0
+              fi
+              echo "push attempt $attempt rejected (non-fast-forward), retrying"
+            else
+              # Rebase hit a conflict (the other side committed its own ci-status/<run>.json). Only
+              # ci-status/ is in this commit, so keeping our side of every conflicting file is safe.
+              echo "::warning::status rebase conflict on attempt $attempt — retrying via 'git merge -X ours origin/smartssh' (ci-status only)"
+              git rebase --abort || true
+              if git merge --no-edit -X ours origin/smartssh && git push origin HEAD:smartssh; then
+                echo "status pushed on attempt $attempt (merge fallback)"; exit 0
+              fi
+              git merge --abort || true
             fi
-            echo "push attempt $attempt rejected (non-fast-forward), retrying"
             sleep 5
           done
-          echo "status push failed after 3 attempts"; exit 1
+          echo "::warning::status push failed after 3 attempts — the build result is unaffected; this run's evidence is in 'Publish status' and the artifact bundle"
+          exit 0
       - uses: actions/upload-artifact@v4
         if: always()
         with:
