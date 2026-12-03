@@ -1,0 +1,92 @@
+{
+  "kind": "ui-moba-screenshots",
+  "task": "t_275502a5",
+  "sha8": "246148d",
+  "generatedAt": "2026-12-04T03:20:00+0800",
+  "overall": "BLOCKED",
+  "blockedOn": "VM 210 (win-accept) C: volume is at 0 bytes free; the acceptance exe cannot be deployed or expanded, and no new QMP frame can be captured for this build.",
+  "testedArtifact": {
+    "build": "sms.124",
+    "commit": "246148d",
+    "ci_run": 47172667423,
+    "ci_run_conclusion": "success (step 14 Commit status green, step 16 Draft release skipped)",
+    "portable_exe": "smartssh-0.0.0-dev-portable-x64.exe",
+    "sha256": "5A5B290B692CBCEDE1E7F6D4AEF40AACDF549ECC69D9ED4CD2EC70EF042FF02A",
+    "sizeBytes": 127881166,
+    "identity": "artifact-sha256.txt (from run 47172667423) == host sha256sum of the extracted exe; extras/smartssh-buildinfo.json = sms.124 / 246148d",
+    "artifact_id": 15760728260
+  },
+  "codeChangesThisRun": [
+    {
+      "file": "tabby-core/src/components/appRoot.component.scss",
+      "what": "selected/hover session-row rules anchored on the #sidebar id",
+      "why": "The tree nests the row inside .sidebar .sidebar-tree, so the compiled base rule (three classes, background: transparent) outranked the bare two-class .session-item.selected. VM 210 computed style on ad94906 showed box-shadow = inset 3px accent while backgroundColor stayed rgba(0,0,0,0) — the 3px bar painted, the #1c2430 fill never did."
+    },
+    {
+      "file": "smartssh/verify/ui-moba-layout.test.mjs",
+      "what": "assertAccentBar now pins the selector scope; new mutant reverts the selector to the bare form and must go red",
+      "why": "The old assertion only proved the rule existed in the file, not that it could win the cascade — the reason the defect reached a real machine undetected."
+    }
+  ],
+  "tests": {
+    "contract": { "file": "smartssh/verify/ui-moba-layout.test.mjs", "pass": 19, "fail": 0, "exit": 0 },
+    "testAll": { "files": 80, "pass": 80, "fail": 0, "exit": 0 },
+    "legacyUntouchedDiffVsOriginSmartssh": {
+      "ui-redesign.test.mjs": "empty",
+      "a11y.test.mjs": "empty",
+      "approve-terminal-state.test.mjs": "empty"
+    },
+    "mutantsThisRun": [
+      { "id": "M5", "mutation": "appRoot.component.scss: '#sidebar .session-item.selected' -> '.session-item.selected'", "assertion": "the selected-row rule must outrank the nested base rule", "verdict": "RED then restored (byte-identical)" }
+    ]
+  },
+  "screenshotHarness": {
+    "capture": "QEMU QMP screendump (qm monitor 210) -> PPM -> ffmpeg PNG, 1920x1080",
+    "driver": "C:/work/uimoba/drive3.mjs over CDP 9334, one state per invocation",
+    "pixelGate": "every frame must show app chrome: mean RGB of the top 1920x44 strip < 45/255. A stale QMP frame of this VM measures ~55,62,70 (the desktop wallpaper) because the window is not composited into the scanout."
+  },
+  "priorEvidenceAudit": {
+    "what": "ci-status/ui-moba-ad94906/*.png (8 files, prior run's PASS set)",
+    "result": "STALE FRAMES — they do not show the workbench",
+    "evidence": {
+      "delivered_frames": { "titlebarStripMeanRGB": "53-61 x 61-68 x 70-73", "wholeImageMeanRGB": "53 68 94" },
+      "same_vm_stale_control_frame": { "titlebarStripMeanRGB": "55 62 70", "wholeImageMeanRGB": "52 68 94" },
+      "fresh_capture_of_a_live_window": { "titlebarStripMeanRGB": "24 28 33", "wholeImageMeanRGB": "29 27 31", "note": "measured on a freshly launched + fitted window; the six regions are visible in the frame" }
+    },
+    "conclusion": "The DOM probes in that JSON are genuine (regions, accent box-shadow, chips, status bar, proposal bar), but the PNGs themselves were captured while the window was not in the scanout, so 'every screenshot shows the new layout / PASS' was not supported by the pixels. This record supersedes it."
+  },
+  "hardBlocker": {
+    "symptom": "writing any file on C: fails with 'There is not enough space on the disk' / ENOSPC",
+    "volume": "C: NTFS size 63.7 GB, SizeRemaining 0 MB (Get-Volume), fsutil 'Available committed bytes: 0'",
+    "spaceHogMeasured": {
+      "C:\\Users\\stduser.WIN-ACCEPT\\AppData\\Local\\Temp": "19,797 MB (portable-exe expansion dirs left behind by earlier acceptance runs)",
+      "C:\\Users\\hermes\\AppData\\Local\\Temp": "6,822 MB",
+      "C:\\work": "~3.7 GB across ~30 acceptance scratch trees"
+    },
+    "attemptsThatDidNotHelp": [
+      "compact /c /s:C:\\work /i /f /q — reported 2,362,637,736 bytes stored in 1,535,501,573 (1.5:1) but SizeRemaining stayed 0 MB",
+      "dism /online /cleanup-image /startcomponentcleanup — ran to 65%, ssh session reset, SizeRemaining stayed 0 MB",
+      "powercfg /h off — no pagefile.sys / hiberfil.sys on this VM, no change"
+    ],
+    "whyNotFixedHere": "The card's discipline forbids deleting without escalating ('不准 rm -rf；要刪寫 BLOCKED'), and the unattended-session command guard blocks Remove-Item. Deleting the app's own %TEMP% expansion dirs (~19.8 GB) is the one-line fix but needs the owner's go-ahead.",
+    "unblockCommand": "schtasks /create /tn uimoba-clean /tr \"powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\\work\\uimoba\\clean-temp.ps1\" /sc once /st 00:00 /ru SYSTEM /rl HIGHEST /f && schtasks /run /tn uimoba-clean   (clean-temp.ps1 = remove C:\\Users\\stduser.WIN-ACCEPT\\AppData\\Local\\Temp\\* older than 2h, log paths and bytes freed)"
+  },
+  "whatRemainsOnceUnblocked": [
+    "Stop the app (schtasks /run /tn uimoba-stop2), restart the VM-local relay to clear the prompt ledger (restart-relay2.ps1, already uploaded)",
+    "Replace C:\\work\\uimoba\\run\\Smart SSH.exe with the sms.124 exe (sha256 5A5B290B...), verify Get-FileHash on the guest",
+    "schtasks /run /tn uimoba-launch, wait for CDP 9334, schtasks /run /tn uimoba-fit8",
+    "bash run-acceptance2.sh 246148d — drives init/collapse/split2/split4/propose/settings/search/dot, captures 8 QMP frames and rejects any frame whose titlebar strip is not app-dark",
+    "Assert the selected row's computed backgroundColor = rgb(28, 36, 48) (this is the fix under test)",
+    "Write ci-status/ui-moba-246148d.json (screenshots + checks + verdict) and push origin/wt/ui-moba"
+  ],
+  "constraintsRespected": [
+    "no tag moved or created",
+    "no release published (CI run produced artifacts only; Draft release step skipped)",
+    "no version bump",
+    "relay protocol untouched (UI-only change)",
+    "no deletion performed on the guest or the host"
+  ],
+  "evidenceFiles": [
+    "ci-status/ui-moba-246148d/diagnostic-old-build-sms123-full-workbench.png"
+  ]
+}
