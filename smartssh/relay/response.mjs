@@ -5,6 +5,7 @@ const messages = {
   truncation_refused: 'Context text exceeds the byte limit.',
   missing_idempotency_key: 'Idempotency-Key header is required.',
   retain_not_requested: 'No live text request matches this push.',
+  tab_offline: 'The target tab is not online; nothing was queued for it.',
   retention_requires_default_rules: 'Text retention requires the default redaction rules.',
   context_text_burned: 'Retained terminal text has already been read once.',
   context_text_expired: 'Retained terminal text has expired.',

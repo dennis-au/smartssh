@@ -69,7 +69,7 @@ function require (value, code, message) {
 function relayFailure (profile, status, body, path) {
   const relayCode = typeof body?.error === 'string' ? body.error : ''
   const fields = { status, relayCode, path }
-  for (const key of ['attempts_left', 'dropped_lines']) {
+  for (const key of ['attempts_left', 'dropped_lines', 'tab_id', 'online_tabs', 'hint']) {
     if (body?.[key] !== undefined) fields[key] = body[key]
   }
   if (status === 401 || relayCode === 'token_invalid') {
@@ -81,6 +81,10 @@ function relayFailure (profile, status, body, path) {
     not_found: ['relay_not_found',
       'the relay has no record for that id (404 not_found); relay state lives in memory, so a relay ' +
       'restart forgets every tab and proposal.'],
+    tab_offline: ['tab_offline',
+      'the target tab is not online (404 tab_offline): it stopped beating for more than 60 s and the ' +
+      'relay dropped it, or the id was never registered. Nothing was queued. Call listTabs() and ' +
+      'address a tab that is listed; the relay includes a hint and the online tab ids in the error.'],
     proposal_dead: ['proposal_expired',
       'the proposal is no longer active (410 proposal_dead): it expired after 120 s, ran out of ' +
       'confirmation attempts, or was already dispatched.'],
@@ -300,6 +304,11 @@ export function createRelayClient ({ relayUrl, token, profile = '', fetchImpl, t
       : 'the app pushes the window on its next 1 s poll; the relay then keeps the counters only ' +
         '(text needs want_text:true and a human approval), so follow up with getContext() for ' +
         'metadata, not for text.'
+    if (typeof body.retargeted_from === 'string') {
+      // The relay moved the request to its only online tab because the requested one was stale.
+      warnings.push(`tab_retargeted: ${body.retargeted_from} is offline and the relay asked ` +
+        `${body.tab_id ?? '(unknown)'} for the window instead.`)
+    }
     return { ...body, want_text: wantsText, note, ...(warnings.length ? { warnings } : {}) }
   }
 
@@ -333,7 +342,17 @@ export function createRelayClient ({ relayUrl, token, profile = '', fetchImpl, t
           `after ${RELAY_TTL_MS / 1000} s (you asked for ${asked} s)`)
       }
     }
-    return { ...body, session_id: session, ...(warnings.length ? { warnings } : {}) }
+    if (typeof body.retargeted_from === 'string') {
+      // The relay moved the proposal to its only online tab because the requested one was stale.
+      // Report it: the caller's `tab_id` is NOT where the bar will appear.
+      warnings.push(`tab_retargeted: ${body.retargeted_from} is offline and the relay addressed the ` +
+        `proposal to ${body.tab_id ?? '(unknown)'} instead; dispatch with the tab_id/session_id in ` +
+        'this response.')
+    }
+    // A retargeted proposal carries the live tab's session: never overwrite it with the stale one
+    // `sessionFor(id)` returned a moment ago.
+    const effectiveSession = nonempty(body.session_id) ? body.session_id : session
+    return { ...body, session_id: effectiveSession, ...(warnings.length ? { warnings } : {}) }
   }
 
   /** GET /v1/proposal/:id -> {status, rejection_reason, attempts_left, expires_at, rejected_at?} */

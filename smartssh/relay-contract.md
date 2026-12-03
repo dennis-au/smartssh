@@ -33,12 +33,12 @@ desktop client; **it never executes a shell command**. All state is in process m
 
 | Method | Path | Success | Errors |
 | --- | --- | --- | --- |
-| POST | `/v1/context.request` | `200` `{request_id, expires_at, want_text}` | `400 bad_request` |
+| POST | `/v1/context.request` | `200` `{request_id, expires_at, want_text}` (+ `tab_id, retargeted_from, hint` when retargeted) | `400 bad_request`, `404 tab_offline` |
 | GET | `/v1/profiles` | `200` `{profiles: [<name>, …]}` — names only, sorted | — (an unreadable profiles dir answers `200` with `{"profiles":[]}`) |
 | POST | `/v1/context.push` | `200` push result (`+ retained` on a retention push) | `400 bad_request`, `400 retention_requires_default_rules`, `409 retain_not_requested`, `413 truncation_refused` |
 | GET | `/v1/tabs/:tab_id/context` | `200` stored metadata (`+ text_state`) | `404 not_found` (tab never pushed) |
 | GET | `/v1/tabs/:tab_id/context?include=text` | `200` metadata + `terminal_text`, then wiped | `404 not_found`, `409 context_text_declined`, `410 context_text_burned`, `410 context_text_expired` |
-| POST | `/v1/proposal` | `200` proposal | `400 bad_request`, `503 internal_error` (code space exhausted) |
+| POST | `/v1/proposal` | `200` proposal (+ `tab_id, session_id, retargeted_from, hint` when retargeted) | `400 bad_request`, `404 tab_offline`, `503 internal_error` (code space exhausted) |
 | GET | `/v1/proposal/:proposal_id` | `200` proposal state | `410 proposal_dead` |
 | POST | `/v1/proposal/:proposal_id/reject` | `200` rejected | `400 bad_request`, `410 proposal_dead`, `410 proposal_done` |
 | POST | `/v1/command.dispatch` | `200` executing | `400 missing_idempotency_key`, `400 bad_request`, `409 stale_approval`, `410 proposal_dead`, `422 confirm_mismatch` |
@@ -66,6 +66,7 @@ All errors share one shape, with a stable machine `error` code and a human `mess
 | 400 | `retention_requires_default_rules` | — |
 | 401 | `token_invalid` | — |
 | 404 | `not_found` | — |
+| 404 | `tab_offline` | `tab_id`, `online_tabs`, `hint` (see *Tab liveness*) |
 | 409 | `stale_approval` | — |
 | 409 | `retain_not_requested` | — |
 | 409 | `context_text_declined` | — |
@@ -440,6 +441,33 @@ module load) to enable `POST /__fault`:
 - Without `RELAY_DEV=1`, `/__fault` is `404 not_found`; the module is never loaded in
   production.
 
+## Tab liveness: a stale tab is pruned (contract v60+)
+
+`last_seen` moves on `POST /v1/context.push` and on `POST /v1/tabs/:tab_id/heartbeat` (the app beats
+every ≤ 5 s). **A tab whose `last_seen` is more than 60 s old is stale**, and the relay drops it:
+
+- A sweep runs every 30 s and removes every stale tab, writing exactly one JSON line to stderr per
+  tab: `{"evt":"relay.tab.pruned","tab_id":"…","reason":"stale","age_ms":61234,"last_seen":…,"pruned_at":…}`.
+  No token, no terminal text.
+- Pruning also drops that tab's prompt history, its retained text window (v3) and its undelivered
+  context requests. Pushed counters (`GET /v1/tabs/:id/context`) are kept: they describe a window
+  that existed, not a route to the tab.
+- `GET /v1/tabs` prunes before it answers, so the listing never offers a tab the relay considers dead.
+- `POST /v1/proposal` and `POST /v1/context.request` prune before deciding where the item goes:
+
+| Target of the request | Answer |
+| --- | --- |
+| registered and fresh | `200`, addressed to that tab (unchanged shape) |
+| stale/pruned id, exactly one tab online | `200`, **retargeted** to that tab: the body adds `tab_id`, `session_id` (proposal only), `retargeted_from` and `hint` |
+| stale/pruned id, no tab or several tabs online | `404 tab_offline` with `tab_id`, `online_tabs`, `hint`; **nothing is stored** |
+| an id the relay has never seen while at least one tab is online | `404 tab_offline` with `online_tabs` and `hint` (a typo is not retargeted) |
+| an id the relay has never seen and no tab is online | `200`, stored as before — the app may still be registering |
+
+The retarget exists because of a real failure: the ledger kept `5f04bb36…`, a tab whose app instance
+was gone. A proposal for it answered `200`, was never polled by any app, and the proposal bar never
+appeared; only restarting the relay (which empties the store) cleared it. With this rule the same
+proposal reaches the one live tab, and the response says so instead of returning a silent `200`.
+
 ## Non-requirements (things the relay does not enforce)
 
 Listing these keeps client authors from inventing guarantees:
@@ -458,5 +486,6 @@ Listing these keeps client authors from inventing guarantees:
 From the repository root:
 
 ```sh
-node smartssh/relay/relay.test.mjs   # 37 tests, exit 0
+node smartssh/relay/relay.test.mjs              # 37 tests, exit 0
+node smartssh/relay/relay-ledger-prune.test.mjs # stale-tab prune + retarget/404 (6 tests, exit 0)
 ```

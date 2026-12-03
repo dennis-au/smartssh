@@ -211,6 +211,40 @@ test('createProposal() refuses to invent a risk tier, and derives the session fr
   }
 })
 
+test('a proposal aimed at a dropped tab is retargeted or refused, never silently stored', async () => {
+  const relay = await startRelay()
+  const request = raw(relay.url)
+  const client = createRelayClient({ relayUrl: relay.url, token: TOKEN, profile: 'work' })
+  try {
+    await register(request)
+    await register(request, 'tab-dead', 'dead.lan', 'sess-dead')
+    // The app instance behind `tab-dead` stopped beating 61 s ago: the relay's next prune drops it.
+    relay.store.tabs.get('tab-dead').last_seen = Date.now() - 61_000
+
+    // Exactly one tab online: the proposal is addressed to it, and the caller is told.
+    const retargeted = await client.createProposal({
+      tabId: 'tab-dead', sessionId: 'sess-dead', command: 'uptime', risk: 'read',
+    })
+    assert.equal(retargeted.tab_id, 'tab-1')
+    assert.equal(retargeted.retargeted_from, 'tab-dead')
+    assert.equal(retargeted.session_id, 'sess-1', 'the live session must survive the retarget')
+    assert.match(retargeted.warnings.join(' '), /tab_retargeted/)
+    assert.equal(relay.store.proposals.get(retargeted.proposal_id).tab_id, 'tab-1')
+
+    // No tab online: a 404 that names the situation, and nothing stored.
+    relay.store.tabs.clear()
+    const stored = relay.store.proposals.size
+    const error = await expectCode(() => client.createProposal({
+      tabId: 'tab-dead', sessionId: 'sess-dead', command: 'uptime', risk: 'read',
+    }), 'tab_offline')
+    assert.deepEqual(error.online_tabs, [])
+    assert.match(error.hint, /no tab is online/)
+    assert.equal(relay.store.proposals.size, stored, 'a refused proposal must not be stored')
+  } finally {
+    await relay.close()
+  }
+})
+
 test('propose -> reject is a stored fact, and a rejected proposal can never be dispatched', async () => {
   const relay = await startRelay()
   const request = raw(relay.url)
@@ -495,6 +529,11 @@ test('the real relay maps an expired window and a human decline to their own cod
     const expired = await expectCode(
       () => client.getContext('tab-1', { includeText: true, sessionId: 'sess-1' }), 'context_text_expired')
     assert.match(expired.message, /120 s/)
+
+    // The relay now drops a tab that has not beaten for 60 s (relay-ledger-prune.test.mjs), so a
+    // 120 s clock jump is a dead tab: re-register it, exactly as the app's heartbeat repair does,
+    // before asking it for another window. This fixture is about text expiry, not tab liveness.
+    await register(request)
 
     // A second consent, this time declined by the human: 409 with its own code, and no text kept.
     const queued = await request('/v1/context.request', { json: { tab_id: 'tab-1', session_id: 'sess-1', want_text: true } })

@@ -41,7 +41,7 @@ export function createRelay ({ store = createStore() } = {}) {
   const expected = token ? Buffer.from(`Bearer ${token}`) : undefined
   const faults = createDevFault?.()
 
-  return createServer(async (req, res) => {
+  const server = createServer(async (req, res) => {
     try {
       if (req.method === 'OPTIONS') {
         req.resume()
@@ -108,4 +108,8 @@ export function createRelay ({ store = createStore() } = {}) {
       else if (!res.destroyed) res.destroy()
     }
   })
+  // A closed relay owes nothing to the prune sweep: stop it, so a test that closes the server can
+  // exit without waiting on a timer (the timer is unref'd, this is belt and braces).
+  server.on('close', () => store.stopSweep?.())
+  return server
 }

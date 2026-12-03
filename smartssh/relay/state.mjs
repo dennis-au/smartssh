@@ -4,6 +4,14 @@ import { redact } from '../core/redact.mjs'
 import { badRequest, error, result } from './response.mjs'
 
 const TTL_MS = 120_000
+// A tab that has not been seen for this long is dead. The app beats every <= 5 s
+// (app/heartbeat.mjs), so 60 s of silence is a dozen missed beats, not a slow moment.
+const STALE_AFTER_MS = 60_000
+// How often the relay looks for dead tabs even when no request arrives.
+const SWEEP_INTERVAL_MS = 30_000
+// Bounded memory of pruned ids, so a proposal that arrives after the tab was pruned can still be
+// answered with a real 404 + hint instead of being stored for an id the app will never poll again.
+const PRUNED_MEMORY = 64
 const MAX_LINES = 200
 const MAX_BYTES = 262144
 const MAX_PENDING_REQUESTS = 8
@@ -17,6 +25,16 @@ const RISKS = new Set(['read', 'write', 'danger'])
 const dead = () => error(410, 'proposal_dead', { attempts_left: 0 })
 const stale = () => error(409, 'stale_approval')
 const nonempty = value => typeof value === 'string' && value.trim().length > 0
+
+// One JSON line per pruned tab. Never carries a token, never the terminal text — only the tab id,
+// why it went and how old it was.
+const writeLog = line => {
+  try {
+    process.stderr.write(`${line}\n`)
+  } catch {
+    // Logging must never take the relay down.
+  }
+}
 
 // Keep at most `maxLines` trailing lines and at most `maxBytes` UTF-8 bytes. Whole lines are
 // dropped from the front; a single line larger than the whole budget keeps its tail, cut at a
@@ -46,7 +64,11 @@ export function retentionWindow (text, { maxLines = MAX_LINES, maxBytes = RETENT
   return { text: retained, droppedLines, bytes: Buffer.byteLength(retained, 'utf8') }
 }
 
-export function createStore ({ now = Date.now, textRetention = process.env.RELAY_TEXT_RETENTION !== '0' } = {}) {
+export function createStore ({
+  now = Date.now, textRetention = process.env.RELAY_TEXT_RETENTION !== '0',
+  staleAfterMs = STALE_AFTER_MS, sweepMs = SWEEP_INTERVAL_MS, log = writeLog, sweep = true,
+  setTimer = (handler, ms) => setTimeout(handler, ms), clearTimer = handle => clearTimeout(handle),
+} = {}) {
   const proposals = new Map()
   const contexts = new Map()
   // v3: retained terminal text lives here and nowhere else. Key = tab_id. No route serializes
@@ -57,8 +79,118 @@ export function createStore ({ now = Date.now, textRetention = process.env.RELAY
   const promptLedger = new Map()
   const requests = new Map()
   const tabs = new Map()
+  // Bounded graveyard: tab id -> the line that was logged when it was pruned. It is what lets a
+  // late proposal answer "that tab is gone" instead of falling into the never-seen branch.
+  const prunedTabs = new Map()
   // Sample without replacement. Expiring a proposal never releases its code.
   const codes = Array.from({ length: 10_000 }, (_, i) => i)
+
+  /**
+   * Forget one tab and everything only that tab could still consume.
+   *
+   * The ledger entry is the routing key, so it goes first; the prompt history, any retained text
+   * window and the tab's undelivered context requests follow, because none of them can ever be
+   * read again by an app instance that is gone. `contexts` (counters) is deliberately kept: it is
+   * metadata about a window that was pushed, not a route to the tab.
+   */
+  function pruneTab (tab, at, reason) {
+    const entry = { tab_id: tab.tab_id, reason, age_ms: Math.max(0, at - tab.last_seen),
+      last_seen: tab.last_seen, pruned_at: at }
+    tabs.delete(tab.tab_id)
+    promptLedger.delete(tab.tab_id)
+    contextText.delete(tab.tab_id)
+    for (const [id, request] of requests) {
+      if (request.tab_id === tab.tab_id && !request.delivered) requests.delete(id)
+    }
+    prunedTabs.delete(tab.tab_id)
+    prunedTabs.set(tab.tab_id, entry)
+    if (prunedTabs.size > PRUNED_MEMORY) prunedTabs.delete(prunedTabs.keys().next().value)
+    // `age_ms` is the answer to "how long after its last evidence of life did it go".
+    log(JSON.stringify({ evt: 'relay.tab.pruned', ...entry }))
+    return entry
+  }
+
+  /**
+   * Drop every tab whose last beat is older than `staleAfterMs`. Returns the pruned entries (one
+   * structured log line each). Safe to call at any time: it only reads `tabs`, `promptLedger`,
+   * `contextText` and `requests`.
+   */
+  function sweepStale () {
+    const at = now()
+    const pruned = []
+    for (const tab of [...tabs.values()]) {
+      if (at - tab.last_seen > staleAfterMs) pruned.push(pruneTab(tab, at, 'stale'))
+    }
+    return pruned
+  }
+
+  let sweepTimer = null
+  let sweepStopped = false
+  function scheduleSweep () {
+    if (sweepStopped || sweepTimer !== null || !(sweepMs > 0)) return
+    sweepTimer = setTimer(() => {
+      sweepTimer = null
+      try {
+        sweepStale()
+      } catch {
+        // A sweep must never kill the relay.
+      }
+      scheduleSweep()
+    }, sweepMs)
+    // Never hold the process open for the sweep (a test that only imports the store must exit).
+    if (sweepTimer && typeof sweepTimer.unref === 'function') sweepTimer.unref()
+  }
+  function stopSweep () {
+    sweepStopped = true
+    if (sweepTimer !== null) {
+      clearTimer(sweepTimer)
+      sweepTimer = null
+    }
+  }
+
+  /**
+   * Who should receive something addressed to `tab_id`?
+   *
+   * `online`     the tab beat within `staleAfterMs` (the caller's session is kept as sent).
+   * `retargeted` the id is in the graveyard and exactly one tab is online: the only honest
+   *              destination, reported in the response with a hint. Without this a proposal for a
+   *              dead tab sat in the store for ever and the app's bar never appeared.
+   * `offline`    a 404 + hint: a pruned id with no tab online, an unknown id while tabs are online,
+   *              or a pruned id with more than one candidate (an ambiguous retarget is not safe).
+   * `unknown`    an id the relay has never seen while its ledger is empty: the app may still be
+   *              registering, so the legacy "store it" behaviour is kept.
+   */
+  function resolveTarget (tab_id, kind) {
+    // Prune before deciding: a tab whose last beat is older than `staleAfterMs` must not be
+    // addressable, and the prune itself is the "clean the stale entries first" half of the contract.
+    sweepStale()
+    if (tabs.has(tab_id)) return { tab_id }
+    const online = [...tabs.values()].sort((a, b) => b.last_seen - a.last_seen)
+    const gone = prunedTabs.get(tab_id)
+    if (gone && online.length === 1) {
+      const live = online[0]
+      return {
+        tab_id: live.tab_id,
+        session_id: live.session_id,
+        retargeted_from: tab_id,
+        hint: `tab ${tab_id} is offline (pruned as stale ${Math.round(gone.age_ms / 1000)} s after its ` +
+          `last heartbeat); the ${kind} was addressed to the only online tab ${live.tab_id} instead. ` +
+          'Call GET /v1/tabs for the current tab id.',
+      }
+    }
+    if (online.length > 0 || gone) {
+      const reason = gone
+        ? `tab ${tab_id} is offline (pruned as stale ${Math.round(gone.age_ms / 1000)} s after its last heartbeat)`
+        : `tab ${tab_id} is not registered with the relay`
+      const where = online.length > 0
+        ? `online tabs: ${online.map(tab => tab.tab_id).join(', ')}`
+        : 'no tab is online'
+      return { error: error(404, 'tab_offline', { tab_id, online_tabs: online.map(tab => tab.tab_id),
+        hint: `${reason} and ${where}; the ${kind} was NOT queued. Call GET /v1/tabs and address an ` +
+          'online tab (a tab that stops beating for 60 s is dropped).' }) }
+    }
+    return { tab_id, unknown: true }
+  }
 
   function activeProposal (id, at) {
     const proposal = proposals.get(id)
@@ -104,6 +236,9 @@ export function createStore ({ now = Date.now, textRetention = process.env.RELAY
     return request
   }
 
+  // The relay sweeps on its own clock; a store can also be driven by hand with sweepStale().
+  if (sweep) scheduleSweep()
+
   return {
     proposals,
     contexts,
@@ -113,6 +248,10 @@ export function createStore ({ now = Date.now, textRetention = process.env.RELAY
     promptLedger,
     promptFor,
     tabs,
+    prunedTabs,
+    sweepStale,
+    stopSweep,
+    get staleAfterMs () { return staleAfterMs },
     get dispatchCount () { return executions.size },
 
     registerTab ({ tab_id, session_id, host }) {
@@ -152,6 +291,9 @@ export function createStore ({ now = Date.now, textRetention = process.env.RELAY
 
 
     listTabs () {
+      // A stale tab is not an answer to "which tabs can I address": prune first, so a caller who
+      // lists tabs and then proposes can never be handed an id that is already dead.
+      sweepStale()
       const entries = [...tabs.values()].sort((a, b) => b.last_seen - a.last_seen).map(tab => {
         const entry = promptLedger.get(tab.tab_id)
         const prompt = entry ? { trusted: entry.agreements >= 2, samples: entry.agreements } : null
@@ -168,18 +310,27 @@ export function createStore ({ now = Date.now, textRetention = process.env.RELAY
       if (!nonempty(tab_id)) return badRequest()
       if (session_id !== undefined && typeof session_id !== 'string') return badRequest()
       if (want_text !== undefined && typeof want_text !== 'boolean') return badRequest()
+      // Prune first, then decide where the request can actually go. A request stored for a tab that
+      // stopped beating is a request nobody will ever collect.
+      const target = resolveTarget(tab_id, 'context request')
+      if (target.error) return target.error
+      const targetTab = target.tab_id
+      const targetSession = target.session_id ?? session_id
+      const redirect = target.retargeted_from
+        ? { tab_id: targetTab, retargeted_from: target.retargeted_from, hint: target.hint }
+        : {}
       const request_id = randomUUID()
       const created_at = now()
       const pending = []
       for (const request of requests.values()) {
-        if (request.tab_id === tab_id && !request.delivered) pending.push(request.request_id)
+        if (request.tab_id === targetTab && !request.delivered) pending.push(request.request_id)
       }
       if (pending.length >= MAX_PENDING_REQUESTS) requests.delete(pending[0])
       const concatText = want_text === true
-      requests.set(request_id, { request_id, tab_id, session_id, created_at, delivered: false,
-        want_text: concatText, consumed: false })
+      requests.set(request_id, { request_id, tab_id: targetTab, session_id: targetSession, created_at,
+        delivered: false, want_text: concatText, consumed: false })
       return result(200, { request_id, expires_at: created_at + TTL_MS,
-        ...(textRetention ? { want_text: concatText } : {}) })
+        ...(textRetention ? { want_text: concatText } : {}), ...redirect })
     },
 
     inbox (tab_id) {
@@ -330,6 +481,15 @@ export function createStore ({ now = Date.now, textRetention = process.env.RELAY
       if (typeof why !== 'string') return badRequest()
       const trimmedWhy = why.trim()
       if (trimmedWhy.length > 280) return badRequest()
+      // Prune first, then decide the destination. A proposal for a tab that stopped beating is the
+      // exact failure this route used to have: stored 200, delivered never, bar never appears.
+      const target = resolveTarget(tab_id, 'proposal')
+      if (target.error) return target.error
+      const targetTab = target.tab_id
+      const targetSession = target.session_id ?? session_id
+      const redirect = target.retargeted_from
+        ? { tab_id: targetTab, session_id: targetSession, retargeted_from: target.retargeted_from, hint: target.hint }
+        : {}
       const confirmation = {}
       if (risk === 'danger') {
         if (!codes.length) return error(503, 'internal_error')
@@ -340,9 +500,9 @@ export function createStore ({ now = Date.now, textRetention = process.env.RELAY
       }
       const proposal_id = randomUUID()
       const expires_at = now() + TTL_MS
-      proposals.set(proposal_id, { proposal_id, tab_id, session_id, command, risk, why: trimmedWhy, ...confirmation,
-        status: 'proposed', attempts_left: 3, expires_at, rejection_reason: null })
-      return result(200, { proposal_id, risk, ...confirmation, expires_at })
+      proposals.set(proposal_id, { proposal_id, tab_id: targetTab, session_id: targetSession, command, risk,
+        why: trimmedWhy, ...confirmation, status: 'proposed', attempts_left: 3, expires_at, rejection_reason: null })
+      return result(200, { proposal_id, risk, ...confirmation, expires_at, ...redirect })
     },
 
     reject (id, { reason, ts }) {
