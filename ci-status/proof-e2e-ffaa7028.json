@@ -33,7 +33,8 @@
     "observed_terminal": "[root@test01 ~]# echo P1_OK_$(date -Is)_$(hostname)_v1257\nP1_OK_2026-12-03T17:57:06+08:00_test01_v1257",
     "prompt_seen": "[root@test01 ~]#",
     "screenshot": "proof-e2e-ffaa7028-p1-ssh.png",
-    "verdict": "PASS"
+    "verdict": "PASS",
+    "screenshot_note": "captured with no overlay on screen (the finished proposal bar was dismissed first); the pane also carries the later P3 output line below the P1 one, and the chips 連線：正常 / 建議·已武裝"
   },
   "P2": {
     "goal": "Hermes reads the real terminal text over the HTTP relay, with the human consenting in the app",
