@@ -156,6 +156,10 @@ jobs:
           # robocopy (rc < 8 is success; Copy-Item on ~10k files is slower and throws on long paths).
           robocopy $src[0].FullName $stage /MIR /NFL /NDL /NJH /NJS /NP /R:1 /W:1 | Out-Null
           if ($LASTEXITCODE -ge 8) { throw "robocopy failed with $LASTEXITCODE" }
+          # robocopy returns 1 for "files copied", and powershell.exe exits with $LASTEXITCODE when a
+          # native command set it - run 115 built and verified a good 184 MB zip and then failed the step
+          # with exit code 1. Reset it so the exit code describes this script, not robocopy.
+          $global:LASTEXITCODE = 0
           # The portability signal: with no PORTABLE_EXECUTABLE_DIR, app/lib/portable.ts treats
           # <exe dir>/data as the portable root (smartssh/app/portablePath.mjs), so every setting,
           # log and metrics file stays beside the exe instead of %APPDATA%.
