@@ -1,0 +1,34 @@
+{
+  "kind": "ui-moba-acceptance",
+  "at": "2026-12-03T12:07:29.002256Z",
+  "task": "t_275502a5",
+  "commit": "8e2fee0d",
+  "branch": "ui-moba",
+  "ci_run": 47098914495,
+  "exe": {
+    "name": "smartssh-0.0.0-dev-portable-x64.exe",
+    "size": 127869901,
+    "sha256": "5aea0a59e8ddbec85bd3854eb3b67f7abd66ef204225db9baf6356d8eb428e34",
+    "build": "sms.111"
+  },
+  "vm210": {
+    "ip": "192.168.0.33",
+    "resolution": "1920x1080",
+    "cdp_port": 9334,
+    "relay": "http://127.0.0.1:8791 (local test relay, token file)"
+  },
+  "screenshots": [],
+  "screenshots_error": "Trace(err);\n            ^\n\nTypeError: fetch failed\n    at node:internal/deps/undici/undici:15456:13\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async file:///C:/work/moba/cdp-shots.mjs:10:24 {\n  [cause]: Error: connect ECONNREFUSED 127.0.0.1:9334\n      at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1638:16) {\n    errno: -4078,\n    code: 'ECONNREFUSED',\n    syscall: 'connect',\n    address: '127.0.0.1',\n    port: 9334\n  }\n}\n\nNode.js v22.23.5\n",
+  "checks": {
+    "six_regions": false,
+    "no_tabby_brand": false,
+    "split_2": false,
+    "split_4": false,
+    "proposal_bar": false
+  },
+  "verdict": "BLOCKED",
+  "notes": [
+    "ci run 47098914495: steps 1-12 and 14 success; only the ci-status commit-back step failed (push to ui-moba), so the artifact is valid.",
+    "app launched detached from C:/work/moba/run with the local relay on 127.0.0.1:8791 (loopback, token from file)."
+  ]
+}
