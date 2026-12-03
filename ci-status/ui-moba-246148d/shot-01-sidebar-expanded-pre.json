@@ -1,0 +1,139 @@
+{
+ "step": "state01",
+ "at": "2026-12-03T20:28:58.396Z",
+ "ready": true,
+ "stillModal": false,
+ "probe": {
+  "at_ms": 1796329744073,
+  "viewport": {
+   "w": 1920,
+   "h": 1032
+  },
+  "regions": [
+   "titlebar",
+   "toolbar",
+   "sidebar",
+   "tabbar",
+   "terminal",
+   "statusbar"
+  ],
+  "heights": {
+   "titlebar": 32,
+   "toolbar": 44,
+   "tabbar": 36,
+   "statusbar": 24
+  },
+  "sidebar": {
+   "width": 260,
+   "collapsed": false,
+   "cssWidth": "260px",
+   "rect": {
+    "x": 0,
+    "y": 76,
+    "w": 260,
+    "h": 932
+   }
+  },
+  "terminal": {
+   "x": 264,
+   "y": 112,
+   "w": 1656,
+   "h": 896
+  },
+  "search": "",
+  "sessions": [
+   {
+    "text": "🔌 C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+    "selected": false,
+    "bg": null,
+    "shadow": null
+   },
+   {
+    "text": "🔌 C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+    "selected": false,
+    "bg": null,
+    "shadow": null
+   },
+   {
+    "text": "🔌 C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+    "selected": false,
+    "bg": null,
+    "shadow": null
+   },
+   {
+    "text": "🔌 C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+    "selected": false,
+    "bg": null,
+    "shadow": null
+   },
+   {
+    "text": "🔌 PowerShell 本機",
+    "selected": true,
+    "bg": "rgb(28, 36, 48)",
+    "shadow": "rgb(59, 130, 246) 3px 0px 0px 0px inset"
+   }
+  ],
+  "selected": {
+   "text": "🔌 PowerShell 本機",
+   "bg": "rgb(28, 36, 48)",
+   "shadow": "rgb(59, 130, 246) 3px 0px 0px 0px inset",
+   "h": 40
+  },
+  "emptyState": null,
+  "tabs": 5,
+  "tabTitles": [
+   "1C:\\Windows\\SYSTEM32\\cmd.exe×",
+   "2C:\\Windows\\SYSTEM32\\cmd.exe×",
+   "3C:\\Windows\\SYSTEM32\\cmd.exe×",
+   "4C:\\Windows\\SYSTEM32\\cmd.exe×",
+   "5PowerShell×"
+  ],
+  "panes": 1,
+  "paneRects": [
+   {
+    "x": 264,
+    "y": 112,
+    "w": 1656,
+    "h": 896
+   }
+  ],
+  "focusedOutline": "rgb(230, 233, 238) none 3px",
+  "activityDot": null,
+  "statusbar": {
+   "height": 24,
+   "left": "local@本機",
+   "mid": "http://127.0.0.1:8791",
+   "right": "v0.0.0-dev · 未武裝"
+  },
+  "chips": {
+   "relay": {
+    "text": "連線：正常",
+    "state": "online",
+    "color": "rgb(34, 197, 94)"
+   },
+   "armed": {
+    "text": "信任：關",
+    "on": false,
+    "color": "rgb(154, 164, 178)"
+   }
+  },
+  "bar": null,
+  "settingsHeadings": [
+   "Smart SSH"
+  ],
+  "bodyHasRelayUrl": true,
+  "tabbyText": false,
+  "tabbyTitle": false
+ },
+ "launch_ms": 1796326821325,
+ "expects": {
+  "six_regions": true,
+  "sidebar_260": true,
+  "selected_bg": true,
+  "selected_accent": true,
+  "status_three": true,
+  "relay_green": true,
+  "no_tabby": true
+ },
+ "ok": true
+}

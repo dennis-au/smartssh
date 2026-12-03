@@ -1,0 +1,132 @@
+{
+ "ts": 1796327789644,
+ "viewport": {
+  "w": 1920,
+  "h": 1032
+ },
+ "regions": [
+  "titlebar",
+  "toolbar",
+  "sidebar",
+  "tabbar",
+  "terminal",
+  "statusbar"
+ ],
+ "sidebar": {
+  "width": 260,
+  "collapsed": false,
+  "cssWidth": "260px",
+  "rect": {
+   "x": 0,
+   "y": 76,
+   "w": 260,
+   "h": 932
+  }
+ },
+ "terminal": {
+  "x": 264,
+  "y": 112,
+  "w": 1656,
+  "h": 896
+ },
+ "rows": {
+  "total": 1,
+  "visible": 1,
+  "titles": [
+   "🔌 oracle 本機"
+  ]
+ },
+ "search": {
+  "value": "oracle",
+  "rect": {
+   "x": 6,
+   "y": 82,
+   "w": 247,
+   "h": 32
+  }
+ },
+ "searchEmpty": null,
+ "selected": null,
+ "tabs": 18,
+ "panes": 26,
+ "focusedPane": {
+  "outline": "rgb(230, 233, 238) none 3px",
+  "outlineColor": "rgb(230, 233, 238)"
+ },
+ "divider": null,
+ "bar": {
+  "id": "proposal-bar",
+  "state": "expired",
+  "rect": {
+   "x": -16288,
+   "y": 919,
+   "w": 1640,
+   "h": 81
+  },
+  "inView": false,
+  "text": "Hermes 提案 已逾時 · 03:56:02 echo UI_MOBA_ACCEPT && hostname 再問 R 收 Esc UI rebuild acceptance: proposal bar visual",
+  "buttons": [
+   {
+    "aria": "指令：echo UI_MOBA_ACCEPT && hostname",
+    "text": "echo UI_MOBA_ACCEPT && hostname",
+    "visible": true
+   },
+   {
+    "aria": "再問一次（Ask again）",
+    "text": "再問 R",
+    "visible": true
+   },
+   {
+    "aria": "收起提案（Dismiss）",
+    "text": "收 Esc",
+    "visible": true
+   }
+  ]
+ },
+ "dot": {
+  "color": "rgb(59, 130, 246)",
+  "visible": true,
+  "rect": {
+   "x": 1661,
+   "y": 90,
+   "w": 8,
+   "h": 8
+  },
+  "inView": true,
+  "count": 1
+ },
+ "statusbar": {
+  "h": 24,
+  "left": "local@本機",
+  "mid": "http://127.0.0.1:8791",
+  "right": "v0.0.0-dev · 未武裝"
+ },
+ "chips": {
+  "relay": {
+   "text": "連線：正常",
+   "color": "rgb(34, 197, 94)",
+   "state": "online"
+  }
+ },
+ "settingsVisible": false,
+ "settingsHeadings": [],
+ "activeTabText": "信任：關 連線：正常 C:\\Windows\\SYSTEM32\\cmd.exe - ping -n 12 127.0.0.1",
+ "activeTabHasRelayUrl": false,
+ "tabbyText": false,
+ "shotTimeMs": 1796327790728,
+ "sha256": "25752189e30c187e6059f2f9046085a4c4cc93c17c474dd59dc02cf06377fb48",
+ "bytes": 99336,
+ "dimensions": "1920x1080",
+ "pixels": {
+  "titlebarMean": [
+   24,
+   28,
+   33
+  ],
+  "sidebarMean": [
+   21,
+   22,
+   29
+  ]
+ }
+}
