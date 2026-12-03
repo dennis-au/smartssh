@@ -23,7 +23,20 @@ export declare const PORTABLE_REASON: {
     readonly PORTABLE_READ_ONLY: 'portable-read-only'
 }
 
+export interface PortableRootInput {
+    portableDir?: string | null
+    exeDir?: string | null
+    dataDirExists?: boolean
+    platform?: string
+}
+
+export interface PortableRoot {
+    root: string | null
+    source: 'env' | 'data-dir' | 'none'
+}
+
 export declare function normalizePortableDir (portableDir: string | null | undefined, platform?: string): string | null
+export declare function resolvePortableRoot (input?: PortableRootInput): PortableRoot
 export declare function portableDataDir (portableDir: string | null | undefined, platform?: string): string | null
 export declare function probeWritableDir (dir: string): boolean
 export declare function resolveUserDataPath (input?: ResolveUserDataPathInput): UserDataResolution

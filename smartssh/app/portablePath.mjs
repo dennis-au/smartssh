@@ -73,6 +73,35 @@ export function portableDataDir (portableDir, platform = process.platform) {
 }
 
 /**
+ * Which folder is the portable root, and why.
+ *
+ * Two things can make a tree portable, in this order:
+ *   1. PORTABLE_EXECUTABLE_DIR — set by electron-builder's `portable` target, i.e. the single .exe
+ *      that re-extracts itself on every launch. Always wins when present.
+ *   2. The upstream Tabby convention: an *unpacked* tree that carries a `data` folder next to the
+ *      executable (that is what the -portable-zip asset ships). Nothing sets an env var there, so
+ *      the folder itself is the signal — and it is the only signal, because a plain dev or
+ *      installed run must keep using the normal Electron userData path.
+ *
+ * Keeping the decision here (instead of inline in app/lib/portable.ts) is what makes it testable
+ * off-Windows: the Electron adapter only probes the filesystem and passes the two answers in.
+ * @returns {{root: string|null, source: 'env'|'data-dir'|'none'}}
+ */
+export function resolvePortableRoot ({ portableDir, exeDir, dataDirExists, platform = process.platform } = {}) {
+    const fromEnv = normalizePortableDir(portableDir, platform)
+    if (fromEnv) {
+        return freeze({ root: fromEnv, source: 'env' })
+    }
+    // `dataDirExists === true` only: a missing/injected `undefined` is "no data folder", never a
+    // guess, and the exe directory itself must be a usable path.
+    const dir = normalizePortableDir(exeDir, platform)
+    if (dir && dataDirExists === true) {
+        return freeze({ root: dir, source: 'data-dir' })
+    }
+    return freeze({ root: null, source: 'none' })
+}
+
+/**
  * Is `dir` writable? Probed by creating and removing a probe *file in that directory*.
  *
  * Deliberately NOT `mkdir(dir/'data')`: on Windows a Deny ACE of `CreateFiles,WriteData`

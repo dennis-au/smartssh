@@ -14,21 +14,26 @@ import * as fs from 'fs'
 import * as electron from 'electron'
 import {
     resolveUserDataPath,
-    normalizePortableDir,
+    resolvePortableRoot,
     probeWritableDir,
     type UserDataResolution,
 } from '../../smartssh/app/portablePath.mjs'
 
 const platform = process.platform
 const fallbackUserData = electron.app.getPath('userData')
-const portableEnv = process.env.PORTABLE_EXECUTABLE_DIR
-const hasPortableEnv = normalizePortableDir(portableEnv, platform) !== null
 
-// Upstream Tabby convention, only consulted when the portable wrapper did not set the env var.
+// Upstream Tabby convention, and the rule the -portable-zip asset relies on: an unpacked tree with
+// a `data` folder beside the executable keeps its userData there. `PORTABLE_EXECUTABLE_DIR` (set by
+// electron-builder's portable target) always wins. The decision itself is a pure function so both
+// branches are unit-tested off-Windows.
 const exeDir = path.dirname(electron.app.getPath('exe'))
-const legacyRoot = fs.existsSync(path.join(exeDir, 'data')) ? exeDir : null
-
-const portableRoot: string | null = normalizePortableDir(hasPortableEnv ? portableEnv : legacyRoot, platform)
+const portableRootChoice = resolvePortableRoot({
+    portableDir: process.env.PORTABLE_EXECUTABLE_DIR,
+    exeDir,
+    dataDirExists: fs.existsSync(path.join(exeDir, 'data')),
+    platform,
+})
+const portableRoot: string | null = portableRootChoice.root
 
 const resolution: UserDataResolution = resolveUserDataPath({
     portableDir: portableRoot,

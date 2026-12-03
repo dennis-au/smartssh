@@ -27,6 +27,7 @@ const GATE_STEP_IDS = ['install', 'tests', 'webpack', 'buildinfo']
 /** Steps that build/hash the portable exe: allowed on a tag and on a manual run, never on a push/PR. */
 const PACKAGING_STEPS = [
     { id: 'portable', label: 'Portable exe' },
+    { id: 'portable_zip', label: 'Portable ZIP' },
     { id: 'hash', label: 'Hash + version' },
 ]
 /** The draft release is tag-only, full stop: a manual run must not leave a draft behind either. */
@@ -399,6 +400,9 @@ const MUTATIONS = [
     ['portable step widened to always()', (d) => { step(d, { id: 'portable' }).if = 'always()' }, /Portable exe/],
     ['portable step widened in the ${{ }} form', (d) => { step(d, { id: 'portable' }).if = "${{ github.event_name == 'push' }}" }, /Portable exe/],
     ['portable step widened to every branch push', (d) => { step(d, { id: 'portable' }).if = "github.ref_type == 'branch'" }, /Portable exe/],
+    ['portable zip step loses its guard', (d) => { delete step(d, { id: 'portable_zip' }).if }, /Portable ZIP/],
+    ['portable zip step widened to always()', (d) => { step(d, { id: 'portable_zip' }).if = 'always()' }, /Portable ZIP/],
+    ['portable zip step widened to every branch push', (d) => { step(d, { id: 'portable_zip' }).if = "github.event_name == 'push'" }, /Portable ZIP/],
     ['hash step loses its guard', (d) => { delete step(d, { id: 'hash' }).if }, /Hash \+ version/],
     ['hash step widened to a branch push', (d) => { step(d, { id: 'hash' }).if = "github.event_name != 'pull_request'" }, /Hash \+ version/],
     ['draft release loses its guard', (d) => { delete step(d, { name: 'Draft release' }).if }, /Draft release/],
