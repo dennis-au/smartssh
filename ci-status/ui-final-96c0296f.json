@@ -1,0 +1,1485 @@
+{
+ "kind": "ui-final",
+ "title": "Single-build final acceptance: UI rebuild + Settings fix, one exe (run 125 / 96c0296)",
+ "build": {
+  "base": "0.0.0-dev",
+  "build": "sms.125",
+  "commit": "96c0296",
+  "ci_run": 47199757966,
+  "ci_run_number": 125,
+  "builtAt": "2026-12-03T20:58:58Z",
+  "buildinfo_source": "carved from the tested exe: resources/extras/smartssh-buildinfo.json (file sha256 14482da0965c36caa8684a55fdb59a7beb2041d9280839164677ef507cca0aa2)",
+  "branch": "wt/settings-hermes",
+  "ancestry": "wt/ui-moba is an ancestor of wt/settings-hermes, so this binary carries the UI rebuild and the Settings fix"
+ },
+ "sha256": "E787A2F7DFE2F048F308F4D4F7B1F3A745DAB18F68EEA94B4BA86BC69793E4E4",
+ "size": 127868443,
+ "identity": {
+  "target_from_card": "E787A2F7…E4E4 / 127,868,443 B",
+  "vm_GetFileHash": "E787A2F7DFE2F048F308F4D4F7B1F3A745DAB18F68EEA94B4BA86BC69793E4E4",
+  "vm_path": "C:\\work\\uimoba\\run\\Smart SSH.exe",
+  "host_copy_sha256": "e787a2f7dfe2f048f308f4d4f7b1f3a745dab18f68eea94b4ba86bc69793e4e4",
+  "host_copy_size": 127868443,
+  "repo_record": "ci-status/ui-settings-fix-96c0296f.json testedArtifact (ci_run 47199757966, sms.125, 96c0296f)"
+ },
+ "launch_time": "2026-12-04T06:04:14.829+08:00",
+ "launch_epoch_ms": 1796335454829,
+ "host": {
+  "vm": "pve qm 210 win-accept, guest 192.168.0.33",
+  "session": "console session 1 / stduser (SYSTEM->session-1 CreateProcessAsUser launcher)",
+  "window": "1936x1048 at -8,-8 -> CDP viewport 1920x1032",
+  "flags": "--remote-debugging-port=9334 --no-sandbox --disable-gpu --disable-direct-composition --user-data-dir=C:\\work\\uimoba\\ud2",
+  "env": "SMARTSSH_ALLOWED_TARGETS=local, SMARTSSH_RELAY_URL=http://127.0.0.1:8791 (VM-local test relay)"
+ },
+ "capture": {
+  "tool": "QMP screendump (ssh root@100.99.109.29: qm monitor 210 -> /tmp/*.ppm) -> scp -> ffmpeg -> PNG",
+  "resolution": "1920x1080 every frame (PPM header verified in the harness)",
+  "fresh_frame_guard": "per shot: drive via CDP -> assert the expected DOM state -> session-1 refit task (hide/show, resize, maximize, InvalidateRect/RedrawWindow) -> wait for a NEW 'after rect=' line -> screendump -> re-probe; a shot is not taken when the refit line does not appear. Shot 08 refits BEFORE typing so the 3s activity dot is still lit when the frame is grabbed."
+ },
+ "shots": [
+  {
+   "id": "01",
+   "file": "ci-status/ui-final-96c0296f/01-sidebar-expanded.png",
+   "shot_time": "2026-12-04T06:06:42.278+08:00",
+   "shot_epoch_ms": 1796335602278,
+   "shot_after_launch_ms": 147449,
+   "sha256": "c195f8baf9d3d898aad8e31ebc73b503c621392f2eed6a44772a51c6c355fbfd",
+   "bytes": 114124,
+   "dimensions": "1920x1080",
+   "capture": "QMP screendump (qm monitor 210) -> ppm -> png",
+   "unique_element": "sidebar expanded: #sidebar 260px wide (CDP) and the selected session row painted in rgb(28,36,48) with a 3px rgb(59,130,246) inset accent; marker echo FINAL125_EXPANDED_* printed in the terminal",
+   "cdp_state": {
+    "sidebar": {
+     "width": 260,
+     "cssWidth": "260px",
+     "collapsed": false,
+     "rect": {
+      "x": 0,
+      "y": 76,
+      "w": 260,
+      "h": 932
+     }
+    },
+    "selectedRow": {
+     "text": "🔌 C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+     "bg": "rgb(28, 36, 48)",
+     "shadow": "rgb(59, 130, 246) 3px 0px 0px 0px inset",
+     "rect": {
+      "x": 6,
+      "y": 148,
+      "w": 247,
+      "h": 40
+     }
+    },
+    "search": "",
+    "sessionsVisible": 8,
+    "sessionsTotal": 8,
+    "panes": 1,
+    "focusedPane": {
+     "outline": "rgb(230, 233, 238) none 3px",
+     "rect": {
+      "x": 264,
+      "y": 112,
+      "w": 1656,
+      "h": 896
+     },
+     "cls": "ng-tns-c46-1 child ng-star-inserted focused"
+    },
+    "tabCount": 8,
+    "activityDot": {
+     "color": "rgb(59, 130, 246)",
+     "rect": {
+      "x": 275,
+      "y": 90,
+      "w": 8,
+      "h": 8
+     },
+     "visible": true,
+     "tabText": "1C:\\Windows\\SYSTEM32\\cmd.exe×"
+    },
+    "bar": null,
+    "settings": {
+     "open": false
+    },
+    "viewport": {
+     "w": 1920,
+     "h": 1032
+    }
+   },
+   "post_probe_agrees": {
+    "sidebar": {
+     "width": 260,
+     "cssWidth": "260px",
+     "collapsed": false,
+     "rect": {
+      "x": 0,
+      "y": 76,
+      "w": 260,
+      "h": 932
+     }
+    },
+    "selectedRow": {
+     "text": "🔌 C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+     "bg": "rgb(28, 36, 48)",
+     "shadow": "rgb(59, 130, 246) 3px 0px 0px 0px inset",
+     "rect": {
+      "x": 6,
+      "y": 148,
+      "w": 247,
+      "h": 40
+     }
+    },
+    "panes": 1,
+    "activityDot": null,
+    "settings": {
+     "open": false
+    },
+    "bar": null
+   },
+   "fresh_frame_guard": {
+    "refit": "OK 06:06:40 after rect=-8,-8,1928,1040 size=1936x1048",
+    "titlebar_strip_mean": 28.6,
+    "body_distinct_colors": 295
+   }
+  },
+  {
+   "id": "02",
+   "file": "ci-status/ui-final-96c0296f/02-sidebar-collapsed.png",
+   "shot_time": "2026-12-04T06:08:04.993+08:00",
+   "shot_epoch_ms": 1796335684993,
+   "shot_after_launch_ms": 230164,
+   "sha256": "054d4149dbff9c9ac7dcdd67af7c43420ed599d2a336d16f3b1d75ed94443abc",
+   "bytes": 73300,
+   "dimensions": "1920x1080",
+   "capture": "QMP screendump (qm monitor 210) -> ppm -> png",
+   "unique_element": "sidebar collapsed: #sidebar width 0 / class 'collapsed' (CDP) and the frame starts the terminal at x=0 with no session list (the same row-colour pixel band is empty)",
+   "cdp_state": {
+    "sidebar": {
+     "width": 0,
+     "cssWidth": "0px",
+     "collapsed": true,
+     "rect": {
+      "x": 0,
+      "y": 76,
+      "w": 0,
+      "h": 932
+     }
+    },
+    "selectedRow": {
+     "text": "🔌 C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+     "bg": "rgb(28, 36, 48)",
+     "shadow": "rgb(59, 130, 246) 3px 0px 0px 0px inset",
+     "rect": {
+      "x": 6,
+      "y": 148,
+      "w": 18,
+      "h": 40
+     }
+    },
+    "search": "",
+    "sessionsVisible": 8,
+    "sessionsTotal": 8,
+    "panes": 1,
+    "focusedPane": {
+     "outline": "rgb(230, 233, 238) none 3px",
+     "rect": {
+      "x": 0,
+      "y": 112,
+      "w": 1920,
+      "h": 896
+     },
+     "cls": "ng-tns-c46-1 child ng-star-inserted focused"
+    },
+    "tabCount": 8,
+    "activityDot": {
+     "color": "rgb(59, 130, 246)",
+     "rect": {
+      "x": 11,
+      "y": 90,
+      "w": 8,
+      "h": 8
+     },
+     "visible": true,
+     "tabText": "1C:\\Windows\\SYSTEM32\\cmd.exe×"
+    },
+    "bar": null,
+    "settings": {
+     "open": false
+    },
+    "viewport": {
+     "w": 1920,
+     "h": 1032
+    }
+   },
+   "post_probe_agrees": {
+    "sidebar": {
+     "width": 0,
+     "cssWidth": "0px",
+     "collapsed": true,
+     "rect": {
+      "x": 0,
+      "y": 76,
+      "w": 0,
+      "h": 932
+     }
+    },
+    "selectedRow": {
+     "text": "🔌 C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+     "bg": "rgb(28, 36, 48)",
+     "shadow": "rgb(59, 130, 246) 3px 0px 0px 0px inset",
+     "rect": {
+      "x": 6,
+      "y": 148,
+      "w": 18,
+      "h": 40
+     }
+    },
+    "panes": 1,
+    "activityDot": null,
+    "settings": {
+     "open": false
+    },
+    "bar": null
+   },
+   "fresh_frame_guard": {
+    "refit": "OK 06:08:03 after rect=-8,-8,1928,1040 size=1936x1048",
+    "titlebar_strip_mean": 28.6,
+    "body_distinct_colors": 189
+   }
+  },
+  {
+   "id": "03",
+   "file": "ci-status/ui-final-96c0296f/03-split-2.png",
+   "shot_time": "2026-12-04T06:08:37.698+08:00",
+   "shot_epoch_ms": 1796335717698,
+   "shot_after_launch_ms": 262869,
+   "sha256": "ba7896ec0267149eaa1130e941b19b17159535511e41bb8d52bf42ed68420eb9",
+   "bytes": 136660,
+   "dimensions": "1920x1080",
+   "capture": "QMP screendump (qm monitor 210) -> ppm -> png",
+   "unique_element": "split into two panes: 2 x split-tab > .child (CDP) and two side-by-side terminals, the focused one outlined rgb(59,130,246) solid 1px; marker FINAL125_SPLIT2_* in the right pane",
+   "cdp_state": {
+    "sidebar": {
+     "width": 260,
+     "cssWidth": "260px",
+     "collapsed": false,
+     "rect": {
+      "x": 0,
+      "y": 76,
+      "w": 260,
+      "h": 932
+     }
+    },
+    "selectedRow": {
+     "text": "🔌 C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+     "bg": "rgb(28, 36, 48)",
+     "shadow": "rgb(59, 130, 246) 3px 0px 0px 0px inset",
+     "rect": {
+      "x": 6,
+      "y": 148,
+      "w": 247,
+      "h": 40
+     }
+    },
+    "search": "",
+    "sessionsVisible": 8,
+    "sessionsTotal": 8,
+    "panes": 2,
+    "focusedPane": {
+     "outline": "rgb(59, 130, 246) solid 1px",
+     "rect": {
+      "x": 1092,
+      "y": 112,
+      "w": 828,
+      "h": 896
+     },
+     "cls": "ng-tns-c46-12 ng-star-inserted child multi-pane focused"
+    },
+    "tabCount": 8,
+    "activityDot": null,
+    "bar": null,
+    "settings": {
+     "open": false
+    },
+    "viewport": {
+     "w": 1920,
+     "h": 1032
+    }
+   },
+   "post_probe_agrees": {
+    "sidebar": {
+     "width": 260,
+     "cssWidth": "260px",
+     "collapsed": false,
+     "rect": {
+      "x": 0,
+      "y": 76,
+      "w": 260,
+      "h": 932
+     }
+    },
+    "selectedRow": {
+     "text": "🔌 C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+     "bg": "rgb(28, 36, 48)",
+     "shadow": "rgb(59, 130, 246) 3px 0px 0px 0px inset",
+     "rect": {
+      "x": 6,
+      "y": 148,
+      "w": 247,
+      "h": 40
+     }
+    },
+    "panes": 2,
+    "activityDot": null,
+    "settings": {
+     "open": false
+    },
+    "bar": null
+   },
+   "fresh_frame_guard": {
+    "refit": "OK 06:08:36 after rect=-8,-8,1928,1040 size=1936x1048",
+    "titlebar_strip_mean": 28.6,
+    "body_distinct_colors": 411
+   }
+  },
+  {
+   "id": "04",
+   "file": "ci-status/ui-final-96c0296f/04-split-4.png",
+   "shot_time": "2026-12-04T06:09:19.863+08:00",
+   "shot_epoch_ms": 1796335759863,
+   "shot_after_launch_ms": 305034,
+   "sha256": "e2a76c2312da34ae4be847668bfcef8b6dae01c898636c4251b70f53ea754f37",
+   "bytes": 148730,
+   "dimensions": "1920x1080",
+   "capture": "QMP screendump (qm monitor 210) -> ppm -> png",
+   "unique_element": "split into four panes: 4 x split-tab > .child (CDP) laid out 2x2, focused pane outlined rgb(59,130,246); marker FINAL125_SPLIT4_* in the bottom-right pane",
+   "cdp_state": {
+    "sidebar": {
+     "width": 260,
+     "cssWidth": "260px",
+     "collapsed": false,
+     "rect": {
+      "x": 0,
+      "y": 76,
+      "w": 260,
+      "h": 932
+     }
+    },
+    "selectedRow": {
+     "text": "🔌 C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+     "bg": "rgb(28, 36, 48)",
+     "shadow": "rgb(59, 130, 246) 3px 0px 0px 0px inset",
+     "rect": {
+      "x": 6,
+      "y": 468,
+      "w": 247,
+      "h": 40
+     }
+    },
+    "search": "",
+    "sessionsVisible": 9,
+    "sessionsTotal": 9,
+    "panes": 4,
+    "focusedPane": {
+     "outline": "rgb(59, 130, 246) solid 1px",
+     "rect": {
+      "x": 1092,
+      "y": 560,
+      "w": 828,
+      "h": 448
+     },
+     "cls": "ng-tns-c46-16 ng-star-inserted child multi-pane focused"
+    },
+    "tabCount": 9,
+    "activityDot": {
+     "color": "rgb(59, 130, 246)",
+     "rect": {
+      "x": 1579,
+      "y": 90,
+      "w": 8,
+      "h": 8
+     },
+     "visible": true,
+     "tabText": "9C:\\Windows\\SYSTEM32\\cmd.exe×"
+    },
+    "bar": null,
+    "settings": {
+     "open": false
+    },
+    "viewport": {
+     "w": 1920,
+     "h": 1032
+    }
+   },
+   "post_probe_agrees": {
+    "sidebar": {
+     "width": 260,
+     "cssWidth": "260px",
+     "collapsed": false,
+     "rect": {
+      "x": 0,
+      "y": 76,
+      "w": 260,
+      "h": 932
+     }
+    },
+    "selectedRow": {
+     "text": "🔌 C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+     "bg": "rgb(28, 36, 48)",
+     "shadow": "rgb(59, 130, 246) 3px 0px 0px 0px inset",
+     "rect": {
+      "x": 6,
+      "y": 468,
+      "w": 247,
+      "h": 40
+     }
+    },
+    "panes": 4,
+    "activityDot": null,
+    "settings": {
+     "open": false
+    },
+    "bar": null
+   },
+   "fresh_frame_guard": {
+    "refit": "OK 06:09:18 after rect=-8,-8,1928,1040 size=1936x1048",
+    "titlebar_strip_mean": 28.6,
+    "body_distinct_colors": 527
+   }
+  },
+  {
+   "id": "05",
+   "file": "ci-status/ui-final-96c0296f/05-proposal-bar.png",
+   "shot_time": "2026-12-04T06:10:14.136+08:00",
+   "shot_epoch_ms": 1796335814136,
+   "shot_after_launch_ms": 359307,
+   "sha256": "ac4a30b8a1caba2c2078a3a12c6c6f237d9b04499bd3dc9be1b9179513d27a31",
+   "bytes": 142272,
+   "dimensions": "1920x1080",
+   "capture": "QMP screendump (qm monitor 210) -> ppm -> png",
+   "unique_element": "pending proposal bar: section.smartssh-bar[data-state=proposed][data-risk=write] with the badge 「Hermes 提案」, the risk chip 「寫入」, command echo FINAL125_ACCEPT && hostname and the 批准/略過/全文 controls, fully inside the viewport",
+   "cdp_state": {
+    "sidebar": {
+     "width": 260,
+     "cssWidth": "260px",
+     "collapsed": false,
+     "rect": {
+      "x": 0,
+      "y": 76,
+      "w": 260,
+      "h": 932
+     }
+    },
+    "selectedRow": {
+     "text": "🔌 C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+     "bg": "rgb(28, 36, 48)",
+     "shadow": "rgb(59, 130, 246) 3px 0px 0px 0px inset",
+     "rect": {
+      "x": 6,
+      "y": 508,
+      "w": 247,
+      "h": 40
+     }
+    },
+    "search": "",
+    "sessionsVisible": 10,
+    "sessionsTotal": 10,
+    "panes": 1,
+    "focusedPane": {
+     "outline": "rgb(230, 233, 238) none 3px",
+     "rect": {
+      "x": 264,
+      "y": 112,
+      "w": 1656,
+      "h": 896
+     },
+     "cls": "ng-tns-c46-17 ng-star-inserted child focused"
+    },
+    "tabCount": 10,
+    "activityDot": {
+     "color": "rgb(59, 130, 246)",
+     "rect": {
+      "x": 1596,
+      "y": 90,
+      "w": 8,
+      "h": 8
+     },
+     "visible": true,
+     "tabText": "10C:\\Windows\\SYSTEM32\\cmd.exe×"
+    },
+    "bar": {
+     "state": "proposed",
+     "risk": "write",
+     "gate": "clean",
+     "badge": "Hermes 提案",
+     "riskChip": "寫入",
+     "buttons": [
+      "echo FINAL125_ACCEPT && hostname",
+      "批准 Enter",
+      "略過 Esc",
+      "全文 F"
+     ],
+     "text": "Hermes 提案 寫入 echo FINAL125_ACCEPT && hostname 批准 Enter 略過 Esc Esc＝略過 全文 F Final single-build acceptance: pending proposal bar",
+     "rect": {
+      "x": 272,
+      "y": 919,
+      "w": 1640,
+      "h": 81
+     },
+     "inView": true
+    },
+    "settings": {
+     "open": false
+    },
+    "viewport": {
+     "w": 1920,
+     "h": 1032
+    }
+   },
+   "post_probe_agrees": {
+    "sidebar": {
+     "width": 260,
+     "cssWidth": "260px",
+     "collapsed": false,
+     "rect": {
+      "x": 0,
+      "y": 76,
+      "w": 260,
+      "h": 932
+     }
+    },
+    "selectedRow": {
+     "text": "🔌 C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+     "bg": "rgb(28, 36, 48)",
+     "shadow": "rgb(59, 130, 246) 3px 0px 0px 0px inset",
+     "rect": {
+      "x": 6,
+      "y": 508,
+      "w": 247,
+      "h": 40
+     }
+    },
+    "panes": 1,
+    "activityDot": null,
+    "settings": {
+     "open": false
+    },
+    "bar": {
+     "state": "proposed",
+     "risk": "write",
+     "gate": "clean",
+     "badge": "Hermes 提案",
+     "riskChip": "寫入",
+     "buttons": [
+      "echo FINAL125_ACCEPT && hostname",
+      "批准 Enter",
+      "略過 Esc",
+      "全文 F"
+     ],
+     "text": "Hermes 提案 寫入 echo FINAL125_ACCEPT && hostname 批准 Enter 略過 Esc Esc＝略過 全文 F Final single-build acceptance: pending proposal bar",
+     "rect": {
+      "x": 272,
+      "y": 919,
+      "w": 1640,
+      "h": 81
+     },
+     "inView": true
+    }
+   },
+   "fresh_frame_guard": {
+    "refit": "OK 06:10:12 after rect=-8,-8,1928,1040 size=1936x1048",
+    "titlebar_strip_mean": 29.1,
+    "body_distinct_colors": 397
+   }
+  },
+  {
+   "id": "06",
+   "file": "ci-status/ui-final-96c0296f/06-settings-hermes.png",
+   "shot_time": "2026-12-04T06:14:45.959+08:00",
+   "shot_epoch_ms": 1796336085959,
+   "shot_after_launch_ms": 631130,
+   "sha256": "85e5d7d7841fc0e35cd36fbfba8a38924d5c04250f9d7206b23d53e370470fa5",
+   "bytes": 158937,
+   "dimensions": "1920x1080",
+   "capture": "QMP screendump (qm monitor 210) -> ppm -> png",
+   "unique_element": "Settings opened from the toolbar lands on the Hermes pane: active nav 「Hermes 連線」, the three group titles 「Relay 位址」「Profile」「憑證」 on screen and the endpoint printed as a text node [data-relay-url] = http://127.0.0.1:8791 (not only an input value)",
+   "cdp_state": {
+    "sidebar": {
+     "width": 260,
+     "cssWidth": "260px",
+     "collapsed": false,
+     "rect": {
+      "x": 0,
+      "y": 76,
+      "w": 260,
+      "h": 932
+     }
+    },
+    "selectedRow": {
+     "text": "🔌 Settings 本機",
+     "bg": "rgb(28, 36, 48)",
+     "shadow": "rgb(59, 130, 246) 3px 0px 0px 0px inset",
+     "rect": {
+      "x": 6,
+      "y": 548,
+      "w": 247,
+      "h": 40
+     }
+    },
+    "search": "",
+    "sessionsVisible": 11,
+    "sessionsTotal": 11,
+    "panes": 0,
+    "focusedPane": null,
+    "tabCount": 11,
+    "activityDot": {
+     "color": "rgb(59, 130, 246)",
+     "rect": {
+      "x": 1476,
+      "y": 90,
+      "w": 8,
+      "h": 8
+     },
+     "visible": true,
+     "tabText": "10C:\\Windows\\SYSTEM32\\cmd.exe - ping -n "
+    },
+    "bar": null,
+    "settings": {
+     "open": true,
+     "activeNav": "Hermes 連線",
+     "groupTitles": [
+      {
+       "text": "Relay 位址",
+       "rect": {
+        "x": 516,
+        "y": 177,
+        "w": 600,
+        "h": 16
+       },
+       "color": "rgb(230, 233, 238)"
+      },
+      {
+       "text": "Profile",
+       "rect": {
+        "x": 516,
+        "y": 330,
+        "w": 600,
+        "h": 16
+       },
+       "color": "rgb(230, 233, 238)"
+      },
+      {
+       "text": "憑證",
+       "rect": {
+        "x": 516,
+        "y": 482,
+        "w": 600,
+        "h": 16
+       },
+       "color": "rgb(230, 233, 238)"
+      }
+     ],
+     "relayText": {
+      "content": "http://127.0.0.1:8791",
+      "attr": "http://127.0.0.1:8791",
+      "rect": {
+       "x": 585,
+       "y": 286,
+       "w": 154,
+       "h": 19
+      },
+      "color": "rgb(230, 233, 238)"
+     },
+     "tokenInput": {
+      "type": "password",
+      "aria": "Relay token（只寫，不會回讀）",
+      "hasValue": false,
+      "placeholder": "已設定（留空＝保留）"
+     },
+     "chip": null,
+     "testButton": {
+      "rect": {
+       "x": 569,
+       "y": 650,
+       "w": 82,
+       "h": 35
+      },
+      "disabled": false
+     }
+    },
+    "viewport": {
+     "w": 1920,
+     "h": 1032
+    }
+   },
+   "post_probe_agrees": {
+    "sidebar": {
+     "width": 260,
+     "cssWidth": "260px",
+     "collapsed": false,
+     "rect": {
+      "x": 0,
+      "y": 76,
+      "w": 260,
+      "h": 932
+     }
+    },
+    "selectedRow": {
+     "text": "🔌 Settings 本機",
+     "bg": "rgb(28, 36, 48)",
+     "shadow": "rgb(59, 130, 246) 3px 0px 0px 0px inset",
+     "rect": {
+      "x": 6,
+      "y": 548,
+      "w": 247,
+      "h": 40
+     }
+    },
+    "panes": 0,
+    "activityDot": {
+     "color": "rgb(59, 130, 246)",
+     "rect": {
+      "x": 1476,
+      "y": 90,
+      "w": 8,
+      "h": 8
+     },
+     "visible": true,
+     "tabText": "10C:\\Windows\\SYSTEM32\\cmd.exe - ping -n "
+    },
+    "settings": {
+     "open": true,
+     "activeNav": "Hermes 連線",
+     "groupTitles": [
+      {
+       "text": "Relay 位址",
+       "rect": {
+        "x": 516,
+        "y": 177,
+        "w": 600,
+        "h": 16
+       },
+       "color": "rgb(230, 233, 238)"
+      },
+      {
+       "text": "Profile",
+       "rect": {
+        "x": 516,
+        "y": 330,
+        "w": 600,
+        "h": 16
+       },
+       "color": "rgb(230, 233, 238)"
+      },
+      {
+       "text": "憑證",
+       "rect": {
+        "x": 516,
+        "y": 482,
+        "w": 600,
+        "h": 16
+       },
+       "color": "rgb(230, 233, 238)"
+      }
+     ],
+     "relayText": {
+      "content": "http://127.0.0.1:8791",
+      "attr": "http://127.0.0.1:8791",
+      "rect": {
+       "x": 585,
+       "y": 286,
+       "w": 154,
+       "h": 19
+      },
+      "color": "rgb(230, 233, 238)"
+     },
+     "tokenInput": {
+      "type": "password",
+      "aria": "Relay token（只寫，不會回讀）",
+      "hasValue": false,
+      "placeholder": "已設定（留空＝保留）"
+     },
+     "chip": null,
+     "testButton": {
+      "rect": {
+       "x": 569,
+       "y": 650,
+       "w": 82,
+       "h": 35
+      },
+      "disabled": false
+     }
+    },
+    "bar": null
+   },
+   "fresh_frame_guard": {
+    "refit": "OK 06:14:44 after rect=-8,-8,1928,1040 size=1936x1048",
+    "titlebar_strip_mean": 29.1,
+    "body_distinct_colors": 617
+   }
+  },
+  {
+   "id": "07",
+   "file": "ci-status/ui-final-96c0296f/07-sidebar-search.png",
+   "shot_time": "2026-12-04T06:10:47.038+08:00",
+   "shot_epoch_ms": 1796335847038,
+   "shot_after_launch_ms": 392209,
+   "sha256": "1d59db4e033bd81ea080a86f4082aa47f47bfd5a3e8f1f2bfa9a43389d28163c",
+   "bytes": 85387,
+   "dimensions": "1920x1080",
+   "capture": "QMP screendump (qm monitor 210) -> ppm -> png",
+   "unique_element": "sidebar search: the search box holds 'power' and the session list is filtered to 1 visible button.session-item out of 10",
+   "cdp_state": {
+    "sidebar": {
+     "width": 260,
+     "cssWidth": "260px",
+     "collapsed": false,
+     "rect": {
+      "x": 0,
+      "y": 76,
+      "w": 260,
+      "h": 932
+     }
+    },
+    "selectedRow": null,
+    "search": "power",
+    "sessionsVisible": 1,
+    "sessionsTotal": 1,
+    "panes": 1,
+    "focusedPane": {
+     "outline": "rgb(230, 233, 238) none 3px",
+     "rect": {
+      "x": 264,
+      "y": 112,
+      "w": 1656,
+      "h": 896
+     },
+     "cls": "ng-tns-c46-17 ng-star-inserted child focused"
+    },
+    "tabCount": 10,
+    "activityDot": null,
+    "bar": null,
+    "settings": {
+     "open": false
+    },
+    "viewport": {
+     "w": 1920,
+     "h": 1032
+    }
+   },
+   "post_probe_agrees": {
+    "sidebar": {
+     "width": 260,
+     "cssWidth": "260px",
+     "collapsed": false,
+     "rect": {
+      "x": 0,
+      "y": 76,
+      "w": 260,
+      "h": 932
+     }
+    },
+    "selectedRow": null,
+    "panes": 1,
+    "activityDot": null,
+    "settings": {
+     "open": false
+    },
+    "bar": null
+   },
+   "fresh_frame_guard": {
+    "refit": "OK 06:10:45 after rect=-8,-8,1928,1040 size=1936x1048",
+    "titlebar_strip_mean": 29.1,
+    "body_distinct_colors": 186
+   }
+  },
+  {
+   "id": "08",
+   "file": "ci-status/ui-final-96c0296f/08-activity-dot.png",
+   "shot_time": "2026-12-04T06:14:02.393+08:00",
+   "shot_epoch_ms": 1796336042393,
+   "shot_after_launch_ms": 587564,
+   "sha256": "7223f409761c3ee04e695e1da261f45dd7d7b94d02df07b39c8511294e514c7e",
+   "bytes": 148246,
+   "dimensions": "1920x1080",
+   "capture": "QMP screendump (qm monitor 210) -> ppm -> png",
+   "unique_element": "activity dot: an 8x8 rgb(59,130,246) disc inside the tab header at (1596,90) while the tab prints FINAL125_DOT_*; the identical box is empty in 07",
+   "cdp_state": {
+    "sidebar": {
+     "width": 260,
+     "cssWidth": "260px",
+     "collapsed": false,
+     "rect": {
+      "x": 0,
+      "y": 76,
+      "w": 260,
+      "h": 932
+     }
+    },
+    "selectedRow": {
+     "text": "🔌 C:\\Windows\\SYSTEM32\\cmd.exe - ping -n 2 127.0.0.1 本機",
+     "bg": "rgb(28, 36, 48)",
+     "shadow": "rgb(59, 130, 246) 3px 0px 0px 0px inset",
+     "rect": {
+      "x": 6,
+      "y": 508,
+      "w": 247,
+      "h": 40
+     }
+    },
+    "search": "",
+    "sessionsVisible": 10,
+    "sessionsTotal": 10,
+    "panes": 1,
+    "focusedPane": {
+     "outline": "rgb(230, 233, 238) none 3px",
+     "rect": {
+      "x": 264,
+      "y": 112,
+      "w": 1656,
+      "h": 896
+     },
+     "cls": "ng-tns-c46-17 ng-star-inserted child focused"
+    },
+    "tabCount": 10,
+    "activityDot": {
+     "color": "rgb(59, 130, 246)",
+     "rect": {
+      "x": 1596,
+      "y": 90,
+      "w": 8,
+      "h": 8
+     },
+     "visible": true,
+     "tabText": "10C:\\Windows\\SYSTEM32\\cmd.exe - ping -n "
+    },
+    "bar": null,
+    "settings": {
+     "open": false
+    },
+    "viewport": {
+     "w": 1920,
+     "h": 1032
+    }
+   },
+   "post_probe_agrees": {
+    "sidebar": {
+     "width": 260,
+     "cssWidth": "260px",
+     "collapsed": false,
+     "rect": {
+      "x": 0,
+      "y": 76,
+      "w": 260,
+      "h": 932
+     }
+    },
+    "selectedRow": {
+     "text": "🔌 C:\\Windows\\SYSTEM32\\cmd.exe - ping -n 2 127.0.0.1 本機",
+     "bg": "rgb(28, 36, 48)",
+     "shadow": "rgb(59, 130, 246) 3px 0px 0px 0px inset",
+     "rect": {
+      "x": 6,
+      "y": 508,
+      "w": 247,
+      "h": 40
+     }
+    },
+    "panes": 1,
+    "activityDot": {
+     "color": "rgb(59, 130, 246)",
+     "rect": {
+      "x": 1596,
+      "y": 90,
+      "w": 8,
+      "h": 8
+     },
+     "visible": true,
+     "tabText": "10C:\\Windows\\SYSTEM32\\cmd.exe - ping -n "
+    },
+    "settings": {
+     "open": false
+    },
+    "bar": null
+   },
+   "fresh_frame_guard": {
+    "refit": "OK 06:13:56 after rect=-8,-8,1928,1040 size=1936x1048",
+    "titlebar_strip_mean": 29.1,
+    "body_distinct_colors": 502
+   }
+  },
+  {
+   "id": "09",
+   "file": "ci-status/ui-final-96c0296f/09-settings-connected.png",
+   "shot_time": "2026-12-04T06:15:11.769+08:00",
+   "shot_epoch_ms": 1796336111769,
+   "shot_after_launch_ms": 656940,
+   "sha256": "9e4e808a715689db1efa33d8754462e568d37d3ebd3f148dff40f9f52fcb667f",
+   "bytes": 163995,
+   "dimensions": "1920x1080",
+   "capture": "QMP screendump (qm monitor 210) -> ppm -> png",
+   "unique_element": "verdict chip: .settings-status .chip.chip-success reading 「成功」 with computed background rgb(34,197,94) and the message 「已連上 relay http://127.0.0.1:8791（8 個 tab 註冊中）。」",
+   "cdp_state": {
+    "sidebar": {
+     "width": 260,
+     "cssWidth": "260px",
+     "collapsed": false,
+     "rect": {
+      "x": 0,
+      "y": 76,
+      "w": 260,
+      "h": 932
+     }
+    },
+    "selectedRow": {
+     "text": "🔌 Settings 本機",
+     "bg": "rgb(28, 36, 48)",
+     "shadow": "rgb(59, 130, 246) 3px 0px 0px 0px inset",
+     "rect": {
+      "x": 6,
+      "y": 548,
+      "w": 247,
+      "h": 40
+     }
+    },
+    "search": "",
+    "sessionsVisible": 11,
+    "sessionsTotal": 11,
+    "panes": 0,
+    "focusedPane": null,
+    "tabCount": 11,
+    "activityDot": {
+     "color": "rgb(59, 130, 246)",
+     "rect": {
+      "x": 1476,
+      "y": 90,
+      "w": 8,
+      "h": 8
+     },
+     "visible": true,
+     "tabText": "10C:\\Windows\\SYSTEM32\\cmd.exe - ping -n "
+    },
+    "bar": null,
+    "settings": {
+     "open": true,
+     "activeNav": "Hermes 連線",
+     "groupTitles": [
+      {
+       "text": "Relay 位址",
+       "rect": {
+        "x": 516,
+        "y": 177,
+        "w": 600,
+        "h": 16
+       },
+       "color": "rgb(230, 233, 238)"
+      },
+      {
+       "text": "Profile",
+       "rect": {
+        "x": 516,
+        "y": 330,
+        "w": 600,
+        "h": 16
+       },
+       "color": "rgb(230, 233, 238)"
+      },
+      {
+       "text": "憑證",
+       "rect": {
+        "x": 516,
+        "y": 482,
+        "w": 600,
+        "h": 16
+       },
+       "color": "rgb(230, 233, 238)"
+      }
+     ],
+     "relayText": {
+      "content": "http://127.0.0.1:8791",
+      "attr": "http://127.0.0.1:8791",
+      "rect": {
+       "x": 585,
+       "y": 286,
+       "w": 154,
+       "h": 19
+      },
+      "color": "rgb(230, 233, 238)"
+     },
+     "tokenInput": {
+      "type": "password",
+      "aria": "Relay token（只寫，不會回讀）",
+      "hasValue": false,
+      "placeholder": "已設定（留空＝保留）"
+     },
+     "chip": {
+      "text": "成功",
+      "cls": "chip chip-success",
+      "code": "ok",
+      "bg": "rgb(34, 197, 94)",
+      "color": "rgb(15, 17, 21)",
+      "rect": {
+       "x": 516,
+       "y": 716,
+       "w": 44,
+       "h": 22
+      }
+     },
+     "testButton": {
+      "rect": {
+       "x": 569,
+       "y": 650,
+       "w": 82,
+       "h": 35
+      },
+      "disabled": false
+     }
+    },
+    "viewport": {
+     "w": 1920,
+     "h": 1032
+    }
+   },
+   "post_probe_agrees": {
+    "sidebar": {
+     "width": 260,
+     "cssWidth": "260px",
+     "collapsed": false,
+     "rect": {
+      "x": 0,
+      "y": 76,
+      "w": 260,
+      "h": 932
+     }
+    },
+    "selectedRow": {
+     "text": "🔌 Settings 本機",
+     "bg": "rgb(28, 36, 48)",
+     "shadow": "rgb(59, 130, 246) 3px 0px 0px 0px inset",
+     "rect": {
+      "x": 6,
+      "y": 548,
+      "w": 247,
+      "h": 40
+     }
+    },
+    "panes": 0,
+    "activityDot": {
+     "color": "rgb(59, 130, 246)",
+     "rect": {
+      "x": 1476,
+      "y": 90,
+      "w": 8,
+      "h": 8
+     },
+     "visible": true,
+     "tabText": "10C:\\Windows\\SYSTEM32\\cmd.exe - ping -n "
+    },
+    "settings": {
+     "open": true,
+     "activeNav": "Hermes 連線",
+     "groupTitles": [
+      {
+       "text": "Relay 位址",
+       "rect": {
+        "x": 516,
+        "y": 177,
+        "w": 600,
+        "h": 16
+       },
+       "color": "rgb(230, 233, 238)"
+      },
+      {
+       "text": "Profile",
+       "rect": {
+        "x": 516,
+        "y": 330,
+        "w": 600,
+        "h": 16
+       },
+       "color": "rgb(230, 233, 238)"
+      },
+      {
+       "text": "憑證",
+       "rect": {
+        "x": 516,
+        "y": 482,
+        "w": 600,
+        "h": 16
+       },
+       "color": "rgb(230, 233, 238)"
+      }
+     ],
+     "relayText": {
+      "content": "http://127.0.0.1:8791",
+      "attr": "http://127.0.0.1:8791",
+      "rect": {
+       "x": 585,
+       "y": 286,
+       "w": 154,
+       "h": 19
+      },
+      "color": "rgb(230, 233, 238)"
+     },
+     "tokenInput": {
+      "type": "password",
+      "aria": "Relay token（只寫，不會回讀）",
+      "hasValue": false,
+      "placeholder": "已設定（留空＝保留）"
+     },
+     "chip": {
+      "text": "成功",
+      "cls": "chip chip-success",
+      "code": "ok",
+      "bg": "rgb(34, 197, 94)",
+      "color": "rgb(15, 17, 21)",
+      "rect": {
+       "x": 516,
+       "y": 716,
+       "w": 44,
+       "h": 22
+      }
+     },
+     "testButton": {
+      "rect": {
+       "x": 569,
+       "y": 650,
+       "w": 82,
+       "h": 35
+      },
+      "disabled": false
+     }
+    },
+    "bar": null
+   },
+   "fresh_frame_guard": {
+    "refit": "OK 06:15:10 after rect=-8,-8,1928,1040 size=1936x1048",
+    "titlebar_strip_mean": 29.1,
+    "body_distinct_colors": 650
+   }
+  },
+  {
+   "id": "10",
+   "file": "ci-status/ui-final-96c0296f/10-split-focus.png",
+   "shot_time": "2026-12-04T06:15:48.391+08:00",
+   "shot_epoch_ms": 1796336148391,
+   "shot_after_launch_ms": 693562,
+   "sha256": "56116862ade726ccff2a2ebdc4fe696a006a13a3fff25985c68f6247ac7a0131",
+   "bytes": 162215,
+   "dimensions": "1920x1080",
+   "capture": "QMP screendump (qm monitor 210) -> ppm -> png",
+   "unique_element": "focused pane: 2-pane split with split-tab > .child.focused outline rgb(59,130,246) solid 1px on the right pane; the Settings tab was closed (no Settings tab in the tab bar) and marker FINAL125_FOCUS_* is in the focused pane",
+   "cdp_state": {
+    "sidebar": {
+     "width": 260,
+     "cssWidth": "260px",
+     "collapsed": false,
+     "rect": {
+      "x": 0,
+      "y": 76,
+      "w": 260,
+      "h": 932
+     }
+    },
+    "selectedRow": {
+     "text": "🔌 C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+     "bg": "rgb(28, 36, 48)",
+     "shadow": "rgb(59, 130, 246) 3px 0px 0px 0px inset",
+     "rect": {
+      "x": 6,
+      "y": 148,
+      "w": 247,
+      "h": 40
+     }
+    },
+    "search": "",
+    "sessionsVisible": 10,
+    "sessionsTotal": 10,
+    "panes": 2,
+    "focusedPane": {
+     "outline": "rgb(59, 130, 246) solid 1px",
+     "rect": {
+      "x": 1092,
+      "y": 112,
+      "w": 828,
+      "h": 896
+     },
+     "cls": "ng-tns-c46-12 ng-star-inserted child multi-pane focused"
+    },
+    "tabCount": 10,
+    "activityDot": {
+     "color": "rgb(59, 130, 246)",
+     "rect": {
+      "x": 1596,
+      "y": 90,
+      "w": 8,
+      "h": 8
+     },
+     "visible": true,
+     "tabText": "10C:\\Windows\\SYSTEM32\\cmd.exe - ping -n "
+    },
+    "bar": null,
+    "settings": {
+     "open": false
+    },
+    "viewport": {
+     "w": 1920,
+     "h": 1032
+    }
+   },
+   "post_probe_agrees": {
+    "sidebar": {
+     "width": 260,
+     "cssWidth": "260px",
+     "collapsed": false,
+     "rect": {
+      "x": 0,
+      "y": 76,
+      "w": 260,
+      "h": 932
+     }
+    },
+    "selectedRow": {
+     "text": "🔌 C:\\Windows\\SYSTEM32\\cmd.exe 本機",
+     "bg": "rgb(28, 36, 48)",
+     "shadow": "rgb(59, 130, 246) 3px 0px 0px 0px inset",
+     "rect": {
+      "x": 6,
+      "y": 148,
+      "w": 247,
+      "h": 40
+     }
+    },
+    "panes": 2,
+    "activityDot": {
+     "color": "rgb(59, 130, 246)",
+     "rect": {
+      "x": 1596,
+      "y": 90,
+      "w": 8,
+      "h": 8
+     },
+     "visible": true,
+     "tabText": "10C:\\Windows\\SYSTEM32\\cmd.exe - ping -n "
+    },
+    "settings": {
+     "open": false
+    },
+    "bar": null
+   },
+   "fresh_frame_guard": {
+    "refit": "OK 06:15:46 after rect=-8,-8,1928,1040 size=1936x1048",
+    "titlebar_strip_mean": 29.1,
+    "body_distinct_colors": 472
+   }
+  }
+ ],
+ "gates": {
+  "1_every_shot_after_launch": {
+   "pass": true,
+   "detail": {
+    "01": 147449,
+    "02": 230164,
+    "03": 262869,
+    "04": 305034,
+    "05": 359307,
+    "06": 631130,
+    "07": 392209,
+    "08": 587564,
+    "09": 656940,
+    "10": 693562
+   },
+   "launch_time": "2026-12-04T06:04:14.829+08:00"
+  },
+  "2_state_unique_element": {
+   "pass": true,
+   "detail": {
+    "01": "s",
+    "02": "s",
+    "03": "s",
+    "04": "s",
+    "05": "p",
+    "06": "S",
+    "07": "s",
+    "08": "a",
+    "09": "v",
+    "10": "f"
+   }
+  },
+  "3_all_sha256_distinct": {
+   "pass": true,
+   "count": 10,
+   "detail": [
+    "c195f8baf9d3d898",
+    "054d4149dbff9c9a",
+    "ba7896ec0267149e",
+    "e2a76c2312da34ae",
+    "ac4a30b8a1caba2c",
+    "85e5d7d7841fc0e3",
+    "1d59db4e033bd81e",
+    "7223f409761c3ee0",
+    "9e4e808a715689db",
+    "56116862ade726cc"
+   ]
+  },
+  "4_cdp_state_matches_pixels": {
+   "pass": true,
+   "detail": "every frame carries the same state its CDP probe reports: the pre-shot probe (written immediately before the screendump) and the post-shot probe (written immediately after) agree on sidebar width, selected row, panes, bar and settings; the pixels were then checked against those computed values: selected row rgb(28,36,48) present in 01 and absent in 02, the activity-dot box lit in 08 and empty in 07, the chip box green in 09 and empty in 06",
+   "pixels": {
+    "01_selected_row_rgb_28_36_48_pixels": 6393,
+    "02_same_band_rgb_28_36_48_pixels": 0,
+    "05_bar_region_non_black_samples": 591,
+    "07_dot_box_rgb_59_130_246_pixels": 0,
+    "08_dot_box_rgb_59_130_246_pixels": 44,
+    "06_chip_box_rgb_34_197_94_pixels": 0,
+    "09_chip_box_rgb_34_197_94_pixels": 693
+   }
+  },
+  "5_computed_values": {
+   "pass": true,
+   "selectedRow_backgroundColor": "rgb(28, 36, 48)",
+   "selectedRow_boxShadow": "rgb(59, 130, 246) 3px 0px 0px 0px inset",
+   "chip_backgroundColor": "rgb(34, 197, 94)",
+   "chip_class": "chip chip-success",
+   "chip_text": "成功",
+   "token_input_type": "password",
+   "token_input_placeholder": "已設定（留空＝保留）",
+   "relay_url_text_node": "http://127.0.0.1:8791",
+   "relay_url_text_attr": "http://127.0.0.1:8791",
+   "group_titles": [
+    "Relay 位址",
+    "Profile",
+    "憑證"
+   ],
+   "bar_badge": "Hermes 提案",
+   "bar_risk_chip": "寫入",
+   "bar_data_state": "proposed"
+  }
+ },
+ "checklist": {
+  "one_exe_for_all_ten_states": true,
+  "exe_hash_matches_before_deploy": true,
+  "qmp_real_machine_frames_1920x1080": true,
+  "no_cdp_page_capture_as_evidence": true,
+  "launch_time_recorded_from_the_same_launch": true,
+  "sidebar_expanded_and_collapsed": true,
+  "split_2_and_split_4": true,
+  "pending_bar_badge_string": true,
+  "settings_opens_on_hermes_pane": true,
+  "relay_url_readable_as_text": true,
+  "three_group_titles_relay_profile_credential": true,
+  "sidebar_search_filters_list": true,
+  "activity_dot_lit": true,
+  "test_connection_chip_green_rgb_34_197_94": true,
+  "focus_pane_outline_or_tab_close": "10-split-focus chosen (focused pane outline); the Settings tab close is visible in the same frame"
+ },
+ "overall": "PASS",
+ "deviations": [
+  "Capture order: shots 06 and 09 were taken after 07/08 (the file names follow the card's numbering). Reason: the activity dot lives 3 s, so 08 had to be grabbed immediately after its output, and the Settings steps were run afterwards. Every shot is still later than the single launch_time.",
+  "Launch flags include --disable-direct-composition in addition to --disable-gpu. With the card's original flag set this exe presented a black window after the 05:41 restart: the renderer painted correctly (a CDP Page.captureScreenshot of the same window showed the full UI) but DWM composited nothing to the display, so every QMP frame was a black void. The same exe had painted normally at 05:11 with the old flags; the flag was added as a presentation-only harness change, the exe is byte-identical (sha256 re-verified) and no product code, config or default was touched.",
+  "The VM-local test relay http://127.0.0.1:8791 is used (launcher env SMARTSSH_RELAY_URL), as in the previous cards; https://smartssh.dentools.dev was not used and no product default was changed.",
+  "The 10th slot is 10-split-focus (focused pane blue outline). It also shows the Settings tab already closed, so the tab-close path is visible in the same frame.",
+  "The ud2 profile restored the 8 tabs left by earlier runs, so the session list has 10-11 rows by the end; no product state was reset for the run.",
+  "App window title/tab names carry the shell path, not the product version; the build identity comes from the carved buildinfo and the sha256 chain."
+ ]
+}
