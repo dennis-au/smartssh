@@ -1,6 +1,10 @@
 hotkeys:
   toggle-fullscreen:
     - 'F11'
+  new-tab:
+    - 'Ctrl-Shift-T'
+  split-tab:
+    - 'Ctrl-Shift-D'
   close-tab:
     - 'Ctrl-Shift-W'
   toggle-sidebar:

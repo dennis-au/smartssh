@@ -24,6 +24,7 @@ import { escapeHint } from '../../../smartssh/core/escapeSkip.mjs'
     selector: 'smartssh-bar',
     template: `
     <section class="smartssh-bar"
+             id="proposal-bar"
              role="region"
              aria-label="SmartSSH proposal bar"
              [attr.data-state]="attrs['data-state']"

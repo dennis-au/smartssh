@@ -963,6 +963,9 @@ export class SplitTabComponent extends BaseTabComponent implements AfterViewInit
                 if (viewRef) {
                     const element = viewRef.rootNodes[0]
                     element.classList.toggle('child', true)
+                    // A single-pane tab is a `split-tab > .child` too; the accent focus frame must
+                    // only appear in a real split (card E).
+                    element.classList.toggle('multi-pane', this.getAllTabs().length > 1)
                     element.classList.toggle('maximized', child === this.maximizedTab)
                     element.classList.toggle('minimized', this.maximizedTab && child !== this.maximizedTab)
                     element.classList.toggle('focused', this._allFocusMode || child === this.focusedTab)

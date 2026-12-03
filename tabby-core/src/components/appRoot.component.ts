@@ -138,6 +138,12 @@ export class AppRootComponent {
                 this.toggleSidebar()
                 return
             }
+            // Card D / shortcuts: opening a tab does not need an active tab, so it is handled before
+            // the `activeTab` guard (a first launch has no tab and Ctrl+Shift+T must still work).
+            if (hotkey === 'new-tab') {
+                this.newConnection()
+                return
+            }
             if (hotkey.startsWith('tab-')) {
                 const index = parseInt(hotkey.split('-')[1])
                 if (index <= this.app.tabs.length) {
@@ -183,6 +189,10 @@ export class AppRootComponent {
                 }
                 if (hotkey === 'combine-tabs' && this.app.activeTab instanceof SplitTabComponent) {
                     this.app.combineTabsInto(this.app.activeTab)
+                }
+                // Ctrl+Shift+D: split the focused pane to the right.
+                if (hotkey === 'split-tab' && this.app.activeTab instanceof SplitTabComponent) {
+                    this.applySplit('v2')
                 }
             }
             if (hotkey === 'reopen-tab') {
@@ -497,7 +507,13 @@ export class AppRootComponent {
         }
     }
 
-    /** ＋ 新連線: the same command the Profiles toolbar button runs, so there is one path. */
+    /* ================================================================ tab bar + panes (cards D, E) */
+
+    /**
+     * ＋ 新連線 / Ctrl+Shift+T. The profile selector is the same command the Profiles button runs, so a
+     * new tab has one path whether the operator uses the mouse or the key. Failures are logged rather
+     * than thrown: a missing command must not take the tab strip down with it.
+     */
     async newConnection (): Promise<void> {
         try {
             const commands = await this.commands.getCommands({ tab: this.app.activeTab ?? undefined })
@@ -517,22 +533,32 @@ export class AppRootComponent {
         }
     }
 
-    /** True only when the active tab really has more than one pane (the accent outline's gate). */
+    /**
+     * True only when the active tab really has more than one pane: the 1px accent frame around the
+     * focused pane must not outline a single-pane terminal (card E).
+     */
     activeTabIsSplit (): boolean {
         const active = this.app.activeTab
         return active instanceof SplitTabComponent && active.getAllTabs().length > 1
     }
 
+    /** Ctrl+Shift+D: split the focused pane to the right (the 2-vertical layout). */
+    async splitActiveTab (): Promise<void> {
+        await this.applySplit('v2')
+    }
+
     /**
-     * ⿴ 分割 — the plan comes from workspaceLayout.splitPlan(), so "2 橫 / 2 直 / 4 格" is data and
-     * a ninth layout cannot be invented by the template.
+     * ⿴ 分割 — 2 橫 / 2 直 / 4 格. The plan comes from `splitPlan()` in
+     * smartssh/core/workspaceLayout.mjs, so the template cannot invent a fourth layout and a 4-pane
+     * grid is literally "split right, then split each pane down". Each step re-reads the focused tab,
+     * because `splitTab()` moves focus.
      */
     async applySplit (kind: string): Promise<void> {
         const active = this.app.activeTab
         if (!(active instanceof SplitTabComponent)) {
             return
         }
-        let plan
+        let plan: { panes: number, steps: Array<{ direction: string, on: string }> }
         try {
             plan = splitPlan(kind)
         } catch (error) {
@@ -548,7 +574,7 @@ export class AppRootComponent {
                     }
                     await active.splitTab(target, step.direction as any)
                 } else {
-                    // 'each': split every pane that exists before this step, so a 4-grid is 2×2.
+                    // 'each': the panes that exist when the step starts, so grid4 becomes 2×2.
                     for (const tab of active.getAllTabs().slice()) {
                         await active.splitTab(tab, step.direction as any)
                     }

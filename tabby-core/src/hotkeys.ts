@@ -24,6 +24,14 @@ export class AppHotkeyProvider extends HotkeyProvider {
             name: this.translate.instant('Rename tab'),
         },
         {
+            id: 'new-tab',
+            name: this.translate.instant('Open a new connection in a new tab'),
+        },
+        {
+            id: 'split-tab',
+            name: this.translate.instant('Split the focused pane to the right'),
+        },
+        {
             id: 'toggle-sidebar',
             name: this.translate.instant('Show or hide the workspace sidebar'),
         },

@@ -8,11 +8,38 @@
         cursor: ns-resize;
         height: 10px;
         margin-top: -5px;
+
+        // E. The divider the operator sees is 1px of --sms-border, centred in a 10px hit area so a
+        // 1px line stays easy to grab. The hit area itself is transparent.
+        &::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            right: 0;
+            top: 4px;
+            height: 1px;
+            background: var(--sms-border);
+        }
     }
 
     &.h {
         cursor: ew-resize;
         width: 10px;
         margin-left: -5px;
+
+        &::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 4px;
+            width: 1px;
+            background: var(--sms-border);
+        }
+    }
+
+    // While dragging, the line turns accent so the operator can see which divider is moving.
+    &.active::after {
+        background: var(--sms-accent);
     }
 }

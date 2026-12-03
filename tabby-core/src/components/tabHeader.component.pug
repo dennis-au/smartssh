@@ -1,6 +1,9 @@
 .colorbar([style.background-color]='tab.color', *ngIf='tab.color != null')
 .progressbar([style.width]='progress + "%"', *ngIf='progress != null')
 .activity-indicator(*ngIf='tab.activity$|async')
+//- D. 3s activity dot: lights on new output and extinguishes itself. The class is what the layout
+//- contract looks for; the 3s timer lives in TabHeaderComponent.
+<span class="activity-dot" *ngIf="activityDot" role="img" aria-label="有新輸出" title="有新輸出"></span>
 .conn-dot(
     *ngIf='connection !== "unknown"',
     [class.disconnected]='connection === "disconnected"',

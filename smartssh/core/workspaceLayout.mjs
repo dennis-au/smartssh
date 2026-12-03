@@ -1,5 +1,11 @@
-// contract: v61
-// workspaceLayout.mjs — the MobaXterm-style workspace's pure half (card t_275502a5).
+// contract: v62
+// workspaceLayout.mjs — the MobaXterm-style workspace's pure half.
+//
+// Two implementation cards own this file and they own different exports:
+//   * the window chrome (t_18685c76): sidebar width contract, session search/grouping,
+//     sessionEndpoint, statusModel, the proposal-history ring;
+//   * the interaction layer (t_32adb8a2): ACTIVITY_DOT_TTL_MS/activityDotVisible, splitPlan /
+//     SPLIT_MIN_RATIO / resizeSplitRatios, TAB_MENU_* / tabCloseTargets, WORKBENCH_SHORTCUTS.
 //
 // Everything a layout decision needs is a function here so the contract test exercises the code the
 // app actually runs: the sidebar width contract (260 default, 200–400 drag, 0 collapsed), the
@@ -172,6 +178,42 @@ export function splitPlan (kind) {
   return { panes: plan.panes, steps: plan.steps.map(step => ({ ...step })) }
 }
 
+/* ---------------------------------------------------------------- split layouts (card E) */
+
+/**
+ * A split divider may never eat a pane. The ratio floor is the same number the drag code used
+ * before it moved here, so a 4-pane grid cannot collapse one pane to nothing.
+ */
+export const SPLIT_MIN_RATIO = 0.1
+
+/**
+ * Move divider `index` (1-based, between pane index-1 and pane index) by `delta`, a fraction of the
+ * container measured in the divider's axis. Both neighbours keep at least SPLIT_MIN_RATIO, the rest
+ * of the panes are untouched, and the sum stays 1 so the layout cannot drift.
+ *
+ * This is the arithmetic the spanner's mouseup used to inline; it lives here so "dragging resizes
+ * the panes" is a behaviour a test can run without an Electron window.
+ */
+export function resizeSplitRatios (ratios, index, delta) {
+  const list = Array.isArray(ratios) ? ratios.map(Number) : []
+  if (list.length < 2 || !Number.isInteger(index) || index < 1 || index >= list.length) {
+    return list
+  }
+  if (!list.every(Number.isFinite)) {
+    return list
+  }
+  const amount = Number.isFinite(Number(delta)) ? Number(delta) : 0
+  const before = list[index - 1]
+  const after = list[index]
+  const maxUp = after - SPLIT_MIN_RATIO
+  const maxDown = before - SPLIT_MIN_RATIO
+  const applied = Math.max(-maxDown, Math.min(maxUp, amount))
+  list[index - 1] = before + applied
+  list[index] = after - applied
+  return list
+}
+
+
 /**
  * Newest-first ring of proposals. Re-sending an id updates it in place (the bar re-publishes on
  * every state change), and the cap drops the oldest entry, so "最近的 20 個" is literally the list.
@@ -237,3 +279,53 @@ export function statusModel ({ user, host, latencyMs, relayUrl, version, armed }
 
   return { left, mid: midShort, midFull: mid, midShort, right, armed: !!armed }
 }
+
+/* ---------------------------------------------------------------- tab bar (card D) */
+
+/** The three tab-bar context-menu actions, in menu order. */
+export const TAB_MENU_ACTIONS = Object.freeze(['others', 'all', 'split'])
+export const TAB_MENU_LABELS = Object.freeze({
+  others: '關閉其他',
+  all: '關閉全部',
+  split: '分割此 tab',
+})
+
+/**
+ * Which tabs a context-menu action closes. `current` is the tab the menu was opened on, so
+ * 關閉其他 can never close the tab the operator right-clicked, and the result is a copy: the caller
+ * iterates while `app.tabs` mutates underneath it.
+ */
+export function tabCloseTargets (tabs, action, current) {
+  const list = Array.isArray(tabs) ? tabs : []
+  if (action === 'others') {
+    return list.filter(tab => tab !== current)
+  }
+  if (action === 'all') {
+    return list.slice()
+  }
+  return []
+}
+
+/* ---------------------------------------------------------------- shortcuts */
+
+/**
+ * The workbench's own keys. Ctrl+Shift+W (close tab) and Ctrl+, (settings) already exist in Tabby;
+ * they are listed here so one table names every shortcut the workbench promises and the binding
+ * test can prove each one is really bound in configDefaults.
+ */
+export const WORKBENCH_SHORTCUTS = Object.freeze({
+  'new-tab': Object.freeze(['Ctrl-Shift-T']),
+  'close-tab': Object.freeze(['Ctrl-Shift-W']),
+  'split-tab': Object.freeze(['Ctrl-Shift-D']),
+  'settings': Object.freeze(['Ctrl-,']),
+  'skip-proposal': Object.freeze(['Esc']),
+})
+
+/** macOS spells the same bindings with ⌘ where Windows/Linux use Ctrl. */
+export const WORKBENCH_SHORTCUTS_MACOS = Object.freeze({
+  'new-tab': Object.freeze(['⌘-T']),
+  'close-tab': Object.freeze(['⌘-W']),
+  'split-tab': Object.freeze(['⌘-Shift-D']),
+  'settings': Object.freeze(['⌘-,']),
+  'skip-proposal': Object.freeze(['Esc']),
+})

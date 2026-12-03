@@ -2,6 +2,7 @@
 import { Component, Input, HostBinding, ElementRef, Output, EventEmitter } from '@angular/core'
 import { SelfPositioningComponent } from './selfPositioning.component'
 import { SplitContainer } from './splitTab.component'
+import { resizeSplitRatios } from '../../../smartssh/core/workspaceLayout.mjs'
 
 /** @hidden */
 @Component({
@@ -52,14 +53,13 @@ export class SplitTabSpannerComponent extends SelfPositioningComponent {
                 document.removeEventListener('mouseup', offHandler)
                 this.element.nativeElement.parentElement.removeEventListener('mousemove', dragHandler)
 
-                let diff = (current - start) / (this.isVertical ? this.element.nativeElement.parentElement.clientHeight : this.element.nativeElement.parentElement.clientWidth)
+                const delta = (current - start) / (this.isVertical ? this.element.nativeElement.parentElement.clientHeight : this.element.nativeElement.parentElement.clientWidth)
 
-                diff = Math.max(diff, -this.container.ratios[this.index - 1] + 0.1)
-                diff = Math.min(diff, this.container.ratios[this.index] - 0.1)
-
-                if (diff) {
-                    this.container.ratios[this.index - 1] += diff
-                    this.container.ratios[this.index] -= diff
+                // Dragging a divider resizes the two panes it separates and nothing else. The
+                // arithmetic (and the 0.1 floor that stops a pane collapsing to nothing) lives in
+                // smartssh/core/workspaceLayout.mjs so a test can run it without this window.
+                if (Number.isFinite(delta) && delta) {
+                    this.container.ratios = resizeSplitRatios(this.container.ratios, this.index, delta)
                     this.change.emit()
                 }
             }

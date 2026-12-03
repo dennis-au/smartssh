@@ -95,7 +95,8 @@ title-bar(id='titlebar',
         [class.tabs-titlebar-enabled]='isTitleBarNeeded()',
         [class.tabs-on-right]='hasVerticalTabs() && config.store.appearance.tabsLocation == "right"',
     )
-        //- D. Tab 列 36px — the row is 36px; a tab header itself keeps its own height.
+        //- D. Tab bar 36px: the tab row (#tabbar) holds the tabs, the ＋ new-tab control and the
+        //- existing tab-strip toolbar buttons. Heights come from --sms-tabbar-height.
         .tab-bar#tabbar(
             *ngIf='!hostWindow.isFullscreen || config.store.appearance.tabsInFullscreen',
             [class.tab-bar-no-controls-overlay]='hostApp.platform == Platform.macOS',
@@ -124,7 +125,9 @@ title-bar(id='titlebar',
                     [ngbTooltip]='tab.customTitle || tab.title'
                 )
 
-            button.tab-new(type='button', (click)='newConnection()', aria-label='新分頁（New tab）', title='新分頁') ＋
+            //- ＋ at the end of the tab strip: the same new-connection path as Ctrl+Shift+T and the
+            //- toolbar's 「＋ 新連線」, so there is one way to open a tab.
+            button.tab-new(type='button', (click)='newConnection()', aria-label='新分頁（New tab）', title='新分頁（Ctrl+Shift+T）') ＋
 
             .btn-group.background
                 .d-flex(
@@ -185,7 +188,8 @@ title-bar(id='titlebar',
                 && hostApp.platform == Platform.Linux',
             )
 
-        //- E. 終端區 — split panes live inside tab-body; the proposal bar floats at its bottom.
+        //- E. Terminal area: the tab bodies live here and a split tab draws its panes and 1px
+        //- dividers inside. The proposal bar floats at the bottom of this area.
         .content#terminal([class.split-active]='activeTabIsSplit()')
             start-page.content-tab.content-tab-active(*ngIf='ready && app.tabs.length == 0')
 
