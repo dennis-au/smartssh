@@ -1,0 +1,86 @@
+{
+  "file": "ci-status/ci-status-step-fb3fc576.json",
+  "purpose": "Acceptance record for the 'Commit status' step fix: a feature-branch run must not redden the build, and a main-branch run must still write its ci-status evidence back.",
+  "workflow": ".github/workflows/smartssh-win.yml",
+  "fix": {
+    "branch": "wt/ci-status-step",
+    "branch_commit": "cbcb3a5b0bff5bd2a6a8b4deb374c4c7f7ff3bce",
+    "main_branch": "smartssh",
+    "main_commit": "fb3fc5766722f59b1b8c3451e3fd6b501a91e15d",
+    "sha8": "fb3fc576",
+    "diff_vs_main_base": "1 file changed, 30 insertions(+), 4 deletions(-) — .github/workflows/smartssh-win.yml only",
+    "rules": [
+      "non-main ref (not refs/heads/smartssh and not a v* tag): echo one skip line and exit 0 — no commit, no push",
+      "main branch / tag: unchanged pull --rebase --autostash + push, but a rebase conflict falls back to 'git merge --no-edit -X ours origin/smartssh' (this commit only carries ci-status/)",
+      "an exhausted push retry is a ::warning:: with exit 0, never a red build",
+      "no --force and no --force-with-lease anywhere in the step"
+    ]
+  },
+  "local_sandbox": {
+    "harness": "extracts the step's run: block from the shipped YAML and executes it in throwaway git repos with a local bare origin",
+    "passed": 18,
+    "total": 18,
+    "cases": [
+      "feature ref (refs/heads/wt/ci-status-step): exit 0, skip line, no commit, nothing pushed to smartssh",
+      "pull_request ref (refs/pull/7/merge): exit 0, skip line",
+      "main clean: pushed on attempt 1, ci-status file appears on origin/smartssh",
+      "main add/add conflict on the same ci-status file: rebase conflict -> merge -X ours -> pushed on attempt 1 (merge fallback), exit 0",
+      "tag ref (refs/tags/v1.0.258): not skipped, pushed",
+      "no changes: 'nothing to commit', exit 0",
+      "reverse proof: the previous step text in the same conflict sandbox exits 1 after 3 attempts (the reported bug reproduced)"
+    ]
+  },
+  "repo_suites": {
+    "smartssh/verify/workflow-triggers.test.mjs": "29/29 passed",
+    "smartssh/verify/installer-config.test.mjs": "40/40 passed",
+    "yaml_parse": "js-yaml parsed jobs.portable.steps = 14, Commit status shell=bash if=always()"
+  },
+  "runs": [
+    {
+      "kind": "feature-branch",
+      "number": 120,
+      "id": 47151565829,
+      "event": "workflow_dispatch",
+      "ref": "refs/heads/wt/ci-status-step",
+      "head_branch": "wt/ci-status-step",
+      "head_sha": "cbcb3a5b0bff5bd2a6a8b4deb374c4c7f7ff3bce",
+      "conclusion": "success",
+      "started_at": "2026-12-03T16:31:21Z",
+      "completed_at": "2026-12-03T16:48:40Z",
+      "commit_status_step": "success",
+      "publish_status_step": "success",
+      "skip_message": "ci-status skip: ref 'refs/heads/wt/ci-status-step' is not refs/heads/smartssh and not a v*/tag ref — not committing or pushing (evidence is in 'Publish status' and the uploaded artifact)",
+      "log_evidence": "job log line printed verbatim right after the step group: ci-status skip: ref 'refs/heads/wt/ci-status-step' is not refs/heads/smartssh and not a v*/tag ref — not committing or pushing (evidence is in 'Publish status' and the uploaded artifact)",
+      "pushed_to_main": false,
+      "ci_status_file_on_main": false,
+      "artifact": {
+        "name": "smartssh-win-exes",
+        "id": 15750677132,
+        "bytes": 271878785,
+        "digest": "sha256:b177101e8c290dd78bc05398ce3c7b365fb03fe74ba61186ccce05098c537c7a"
+      }
+    },
+    {
+      "kind": "main-push",
+      "number": 121,
+      "id": 47151673057,
+      "event": "push",
+      "ref": "refs/heads/smartssh",
+      "head_branch": "smartssh",
+      "head_sha": "fb3fc5766722f59b1b8c3451e3fd6b501a91e15d",
+      "conclusion": "success",
+      "started_at": "2026-12-03T16:31:54Z",
+      "completed_at": "2026-12-03T16:46:24Z",
+      "commit_status_step": "success",
+      "log_evidence": "status pushed on attempt 1  (fb3fc57..1378555  HEAD -> smartssh)",
+      "ci_status_file": "ci-status/121.json",
+      "ci_status_commit": "1378555",
+      "artifact": {
+        "name": "smartssh-win-exes",
+        "id": 15751008149,
+        "bytes": 265,
+        "digest": "sha256:5c4b102e9f7dd979805a20fb7499d1eb468afadc86c5fd139ae12454dd85a549"
+      }
+    }
+  ]
+}
