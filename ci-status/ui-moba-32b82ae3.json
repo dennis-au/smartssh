@@ -1,0 +1,225 @@
+{
+ "kind": "ui-moba-screenshots",
+ "task": "t_156c2726",
+ "generatedAt": "2026-12-03T23:40:00+08:00",
+ "machine": "VM 210 win-accept (Proxmox 210), session 1 interactive (stduser), 1920x1080 display",
+ "sha8": "32b82ae3",
+ "commit": "32b82ae3de5dac7fc910f05acb8027e058bb984a",
+ "branch": "wt/t_156c2726",
+ "testedArtifact": {
+  "file": "smartssh-0.0.0-dev-portable-x64.exe",
+  "build": "sms.118",
+  "base": "0.0.0-dev",
+  "commit": "32b82ae",
+  "sha256": "8159B3F23F039532D57C1A4BCBB4E545822643F4D2048FCAADF0A9420EB715B5",
+  "sizeBytes": 127870113,
+  "identity": "CI artifact-sha256.txt == host sha256sum == VM 210 certutil SHA256（三邊逐字相同）",
+  "ci_run": "https://github.com/dennis-au/smartssh/actions/runs/47133622302 (run #118)",
+  "ci_note": "job conclusion=failure 只因 step 13 Commit status（GITHUB_TOKEN 推 status 失敗）；install/tests/webpack/portable/NSIS/hash/upload 全部 success"
+ },
+ "merge": {
+  "parents": {
+   "chrome": "3ffbf11 (wt/t_18685c76)",
+   "interaction": "3e26471 (wt/t_32adb8a2)"
+  },
+  "resolve": "union merge；workspaceLayout.mjs 併合兩個分支嘅 exports；appRoot/hotkeys/theme 取兩邊並集；tab-interaction.test.mjs 的「Ctrl+B 不屬於本卡」守衛改成只禁 'Ctrl-Shift-B' 字面（合併後側欄卡合法提供 toggle-sidebar）",
+  "suites": {
+   "ui-moba-layout": "16/16 pass",
+   "tab-interaction": "14/14 pass",
+   "test-all": "80/80 files pass"
+  }
+ },
+ "capture": {
+  "method": "CDP Page.captureScreenshot，Emulation.setDeviceMetricsOverride 1920x1080 dpr=1",
+  "relay": "local serveRelay.mjs on 127.0.0.1:8791（relay 程式未改動，sha256 與 repo 相同）",
+  "proposal": {
+   "id": "944ac4b1-c864-49ec-ae2e-c1fc9f75cd6a",
+   "status": 200,
+   "armed": {
+    "tab_id": "5f04bb36-6e33-4713-b218-23788c9a3f7a",
+    "prompt": {
+     "trusted": true,
+     "samples": 2
+    }
+   }
+  },
+  "driver": "C:/work/uimoba/drive2.mjs（腳本輸出 C:/work/uimoba/shots/drive-state2.json）"
+ },
+ "screenshots": [
+  {
+   "path": "ci-status/ui-moba-32b82ae3/01-sidebar-expanded.png",
+   "demonstrates": "側欄展開：工具列／260px 側欄（搜尋＋session 樹）／tab 列／終端／狀態列同屏",
+   "checklist": [
+    "六區佈局齊全（titlebar/toolbar/sidebar/tabbar/terminal/statusbar）",
+    "側欄 260px、session 樹有選中項",
+    "狀態列三個欄位"
+   ],
+   "verdict": "PASS",
+   "evidence": {
+    "width": 1920,
+    "height": 1080,
+    "bytes": 82846,
+    "tabs": 3,
+    "panes": 1,
+    "sidebar_collapsed": false,
+    "proposal_bar_state": null
+   }
+  },
+  {
+   "path": "ci-status/ui-moba-32b82ae3/02-sidebar-collapsed.png",
+   "demonstrates": "側欄收合（Ctrl+B）：--sidebar-w → 0，終端區變闊",
+   "checklist": [
+    "Ctrl+B 收合至 0",
+    "#sidebar.collapsed"
+   ],
+   "verdict": "PASS",
+   "evidence": {
+    "width": 1920,
+    "height": 1080,
+    "bytes": 67742,
+    "tabs": 3,
+    "panes": 1,
+    "sidebar_collapsed": true,
+    "proposal_bar_state": null
+   }
+  },
+  {
+   "path": "ci-status/ui-moba-32b82ae3/03-split-2.png",
+   "demonstrates": "2 分割（分割 → 2 直）：兩個 pane＋1px 分隔線",
+   "checklist": [
+    "panes = 2",
+    "focused pane 外框"
+   ],
+   "verdict": "PASS",
+   "evidence": {
+    "width": 1920,
+    "height": 1080,
+    "bytes": 102680,
+    "tabs": 3,
+    "panes": 2,
+    "sidebar_collapsed": false,
+    "proposal_bar_state": null
+   }
+  },
+  {
+   "path": "ci-status/ui-moba-32b82ae3/04-split-4.png",
+   "demonstrates": "4 分割（分割 → 4 格）：2×2 四個 pane",
+   "checklist": [
+    "panes = 4"
+   ],
+   "verdict": "PASS",
+   "evidence": {
+    "width": 1920,
+    "height": 1080,
+    "bytes": 106634,
+    "tabs": 4,
+    "panes": 4,
+    "sidebar_collapsed": false,
+    "proposal_bar_state": null
+   }
+  },
+  {
+   "path": "ci-status/ui-moba-32b82ae3/05-proposal-bar.png",
+   "demonstrates": "提案 bar：pending proposal（state=proposed, risk=write），三個標籤按鈕",
+   "checklist": [
+    "bar state=proposed",
+    "批准／略過／全文 三個具 aria-label 控制",
+    "指令文字顯示"
+   ],
+   "verdict": "PASS",
+   "evidence": {
+    "width": 1920,
+    "height": 1080,
+    "bytes": 100884,
+    "tabs": 5,
+    "panes": 1,
+    "sidebar_collapsed": false,
+    "proposal_bar_state": "proposed"
+   }
+  },
+  {
+   "path": "ci-status/ui-moba-32b82ae3/06-settings.png",
+   "demonstrates": "設定頁（Ctrl+,）：Application settings 分頁",
+   "checklist": [
+    "設定頁開啟",
+    "側欄/tab bar/狀態列仍在"
+   ],
+   "verdict": "PASS",
+   "evidence": {
+    "width": 1920,
+    "height": 1080,
+    "bytes": 139549,
+    "tabs": 6,
+    "panes": 0,
+    "sidebar_collapsed": false,
+    "proposal_bar_state": "proposed"
+   }
+  }
+ ],
+ "checklist": [
+  {
+   "item": "選中側欄項的 3px accent 直條",
+   "expected": "button.session-item.selected 帶 inset 3px 0 0 0 #3b82f6，畫面見到藍色直條",
+   "observed": "DOM 內 button.session-item.selected 數量 = 1；側欄有 3 行但冇一行有 selected class／box-shadow；1920×1080 圖上亦見唔到藍色直條",
+   "verdict": "FAIL"
+  },
+  {
+   "item": "tab 活動藍點（3 秒）",
+   "expected": "有輸出後 tab header 出現 span.activity-dot（#3b82f6），3 秒後熄滅",
+   "observed": "打完 echo 後 3.5 秒內 span.activity-dot 從未出現（activityDot=None）；原始碼 tabHeader 讀 this.tab.binaryOutput$/activity$，但 app.tabs 每項都係 SplitTabComponent wrapper，冇呢兩個成員",
+   "verdict": "FAIL"
+  },
+  {
+   "item": "狀態列三個欄位",
+   "expected": "左 user@host · latency／中 relay URL（截短）／右 version · armed，高 24px",
+   "observed": "left='local@本機' mid='http://127.0.0.1:8791' right='v0.0.0-dev · 未武裝' height=24px",
+   "verdict": "PASS"
+  },
+  {
+   "item": "relay chip 顏色",
+   "expected": "relay 正常時標題列 chip 綠色「連線：正常」",
+   "observed": "標題列 chip 全程紅色 '離線：relay 中斷' (data-relay=offline, rgb(239, 68, 68))，同一個窗 tab 自己嘅 chip 卻係 '連線：正常' (online)，relay GET /v1/tabs 亦有 heartbeat_count>0（連線其實正常）；titleBar 讀 app.activeTab（wrapper）嘅 smartsshConnection=undefined → 永遠 offline",
+   "verdict": "FAIL"
+  },
+  {
+   "item": "提案 bar 三個控制有標籤",
+   "expected": "section.smartssh-bar 有 批准（Approve）／略過（Skip · 拒絕）／全文（Full text），state=proposed",
+   "observed": "bar state=proposed risk=write；按鈕 aria-label：[\"指令：echo UI_MOBA_ACCEPT && hostname\", \"批准（Approve）\", \"略過（Skip · 拒絕）\", \"全文（Full text）\"]",
+   "verdict": "PASS"
+  }
+ ],
+ "blocked": [],
+ "findings": [
+  {
+   "severity": "major",
+   "where": "tabby-core/src/components/tabHeader.component.ts:66",
+   "what": "活動點讀 this.tab.binaryOutput$/activity$，但 tab-header 綁定 app.tabs 的 SplitTabComponent wrapper（app.service.ts wrapAndAddTab），兩者皆 undefined ⇒ 藍點永遠唔會出現",
+   "evidence": "實機：打完 echo 後 3.5s 內 span.activity-dot 0 次；she 圖 01/03/04 都冇藍點"
+  },
+  {
+   "severity": "major",
+   "where": "tabby-core/src/components/titleBar.component.ts:33-47",
+   "what": "標題列 relay/armed chip 讀 app.activeTab（wrapper）嘅 smartsshConnection/smartsshArmed ⇒ 永遠 offline／未武裝，與 tab 自身 chip（綠 連線：正常）及 relay heartbeat 矛盾",
+   "evidence": "六張圖 title chip 全部「離線：relay 中斷」rgb(239,68,68)；tab chip「連線：正常」；relay /v1/tabs heartbeat_count>0"
+  },
+  {
+   "severity": "major",
+   "where": "tabby-core/src/components/appRoot.component.ts sessions getter",
+   "what": "側欄冇任何一行有 selected class，3px accent 直條與 #1c2430 選中底色都未出現（source-level 契約測試過，但實機 DOM 冇）",
+   "evidence": "六張圖 button.session-item.selected = 0；1920×1080 圖上見唔到藍色直條"
+  },
+  {
+   "severity": "minor",
+   "where": "appRoot.component.ts openSettings() → hostApp.requestSettingsUI()",
+   "what": "工具列「設定」掣呼叫嘅 requestSettingsUI 在 HostAppService 係空方法、Electron 冇 override ⇒ 撳掣唔會開設定；只有 Ctrl+, 有效",
+   "evidence": "撳工具列設定後 tab 列表不變；Ctrl+, 才開 Settings 分頁（shot 06）"
+  }
+ ],
+ "overall": "FAIL",
+ "overallNote": "六張 1920×1080 圖全部拍到且非空白，提案 bar 與設定頁都到得；但五個視覺檢查項中「活動藍點」「relay chip 顏色」「3px accent 直條」三項在實機 FAIL（原始碼層面契約測試過但 render 唔到），故整體 FAIL。",
+ "notTested": [
+  "relay/protocol 行為（本卡只改 UI，未改也未驗 relay 語義）",
+  "側欄拖 200–400px、Ctrl+Shift+T/W/D 實按（只驗 Ctrl+B 與 Ctrl+,）",
+  "深/淺色主題、非 100% scaling、其他 DPI"
+ ]
+}
