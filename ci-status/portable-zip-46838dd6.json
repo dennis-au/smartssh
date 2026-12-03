@@ -1,0 +1,349 @@
+{
+  "proof": "SmartSSH -portable-zip: unzip once, run Smart SSH.exe (no installer, no per-launch SFX extraction)",
+  "task": "t_90628173",
+  "captured_at_hkt": "2026-12-03T21:37:00+08:00",
+  "artifact": {
+    "name": "smartssh-0.0.0-dev-portable-zip-x64.zip",
+    "bytes": 192951090,
+    "sha256": "46838DD6DEA122261A30DC5600B3EDCE2330C0AB32D2AE440C59B8F693A1FF8D",
+    "entries": 1889,
+    "directory_entries": 327,
+    "file_entries": 1562,
+    "backslashed_entries": 0,
+    "top_level": "SmartSSH-0.0.0-dev/",
+    "exe_in_zip": "Smart SSH.exe",
+    "provenance": {
+      "run": 115,
+      "run_id": 47107631321,
+      "workflow": "smartssh-win.yml",
+      "event": "workflow_dispatch",
+      "commit": "ab66ab6a",
+      "artifact_bundle": "smartssh-win-exes",
+      "artifact_id": 15721992358,
+      "artifact_bundle_bytes": 464185189,
+      "artifact_bundle_digest": "sha256:372d20cef335a39958302e64dd6d4e3033f7ff174cf8a66cdfecb3ce6c3e076b",
+      "inner_path": "dist/smartssh-0.0.0-dev-portable-zip-x64.zip",
+      "hash_binding": "inner zip sha256 recomputed on the Hermes host after downloading the run-115 artifact bundle through the authenticated API (the bundle digest above binds the download to this run)",
+      "note": "run 115 finished the zip and self-check (1889 entries / 184 MB) and uploaded it, then the step exited 1 because robocopy returns 1 (files copied) and powershell surfaced $LASTEXITCODE; that exit-code fix is commit 9ef7342 and was NOT re-dispatched (PM scope: no new CI run)."
+    },
+    "selfcheck_output": "portable zip: smartssh-0.0.0-dev-portable-zip-x64.zip 1889 entries 184MB dir=SmartSSH-0.0.0-dev/ exe=Smart SSH.exe"
+  },
+  "environment": {
+    "guest": "VM 210 WIN-ACCEPT, 192.168.0.33 (the old .32 has no route), Windows PowerShell 5.1.26100.1591, node v22.23.5",
+    "session": "app launched into the active console session 1 as stduser; the ssh login (win-accept\\hermes) lacks SeTcbPrivilege, so WTSQueryUserToken returns 1314 — the launcher runs once as SYSTEM through a scheduled task (removed afterwards)",
+    "extraction": "Expand-Archive of the zip, exactly the operator's flow (one top-level folder)",
+    "cdp": "http://127.0.0.1:9444",
+    "no_other_worker": "other_smart_ssh_instances=0 at both launches; two PM-unblocked runs did not share the VM",
+    "relay": "https://smartssh.dentools.dev (token supplied through the relay token file, never printed, never in argv)",
+    "target": "test01 192.168.0.196:22 root publickey"
+  },
+  "startup": {
+    "definition": "t0 = the instant before Start-Process of Smart SSH.exe; t_end = the first HTTP 200 from :9444/json/version (same definition as R6/UAT)",
+    "extract_seconds": 46.42,
+    "first_launch": {
+      "seconds": 18.283,
+      "ms": 18283,
+      "create_process_ms": 13760,
+      "app_boot_ms": 4523,
+      "gate": "<= 10 s",
+      "gate_result": "FAIL (18.283 s)",
+      "evidence": "launch-cold.log",
+      "t0_epoch_ms": 1796304068559,
+      "note": "the 13.8 s is spent inside CreateProcess on the first touch of the 240 MB unsigned exe (cold file cache + Defender real-time scan; real-time protection is ON and no Defender operational event is written for a clean scan). The app itself needed only 4.5 s from process creation to a CDP-answering window."
+    },
+    "second_launch": {
+      "seconds": 3.225,
+      "ms": 3225,
+      "create_process_ms": 169,
+      "app_boot_ms": 3056,
+      "gate": "target 2-5 s",
+      "gate_result": "PASS",
+      "evidence": "launch-warm.log",
+      "t0_epoch_ms": 1796304182433,
+      "note": "same tree, second start: CreateProcess 0.17 s (file cache warm), app 3.06 s to a CDP-answering window. This is the steady-state number the 7z SFX portable could never reach (measured 45-140 s)."
+    },
+    "raw_logs": {
+      "cold": "2026-12-03T21:21:03.7145195+08:00 whoami=win-accept\\stduser session=1\n2026-12-03T21:21:03.7297127+08:00 tag=cold exe=C:\\work\\smartssh-zip\\SmartSSH-0.0.0-dev\\Smart SSH.exe port=9444\n2026-12-03T21:21:05.9266694+08:00 preflight_port_open=False\n2026-12-03T21:21:08.5444035+08:00 other_smart_ssh_instances=0 cpu_load=9 free_mb=1614\n2026-12-03T21:21:08.5555281+08:00 measure_env_set=False\n2026-12-03T21:21:22.3158001+08:00 pid=10660\n2026-12-03T21:21:26.8680726+08:00 cdp_seen=True ms=18283 t0=1796304068559\n2026-12-03T21:21:26.8710607+08:00 DONE\n",
+      "warm": "2026-12-03T21:22:58.4058208+08:00 whoami=win-accept\\stduser session=1\n2026-12-03T21:22:58.4214434+08:00 tag=warm exe=C:\\work\\smartssh-zip\\SmartSSH-0.0.0-dev\\Smart SSH.exe port=9444\n2026-12-03T21:23:00.4886075+08:00 preflight_port_open=False\n2026-12-03T21:23:02.4182334+08:00 other_smart_ssh_instances=0 cpu_load=6 free_mb=1681\n2026-12-03T21:23:02.4304029+08:00 measure_env_set=False\n2026-12-03T21:23:02.5991851+08:00 pid=2172\n2026-12-03T21:23:05.6888614+08:00 cdp_seen=True ms=3225 t0=1796304182433\n2026-12-03T21:23:05.6989700+08:00 DONE\n",
+      "session1": "2026-12-03T21:20:10.8752736+08:00 admin_whoami=win-accept\\hermes tag=cold\n2026-12-03T21:20:11.2720268+08:00 add-type=ok\n2026-12-03T21:20:11.2772107+08:00 console_session=1\n2026-12-03T21:20:11.2806666+08:00 cmd=powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\\work\\zipaccept\\run-app.ps1 -Exe \"C:\\work\\smartssh-zip\\SmartSSH-0.0.0-dev\\Smart SSH.exe\" -Tag cold -Port 9444\n2026-12-03T21:20:11.2859037+08:00 launch=WTSQueryUserToken failed 1314\n2026-12-03T21:20:11.2876591+08:00 DONE\n2026-12-03T21:21:00.4373626+08:00 admin_whoami=nt authority\\system tag=cold\n2026-12-03T21:21:01.3370984+08:00 add-type=ok\n2026-12-03T21:21:01.4220414+08:00 console_session=1\n2026-12-03T21:21:01.4251137+08:00 cmd=powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\\work\\zipaccept\\run-app.ps1 -Exe \"C:\\work\\smartssh-zip\\SmartSSH-0.0.0-dev\\Smart SSH.exe\" -Tag cold -Port 9444\n2026-12-03T21:21:01.6654443+08:00 launch=launched pid=5448\n2026-12-03T21:21:01.6704320+08:00 DONE\n2026-12-03T21:22:56.6596854+08:00 admin_whoami=nt authority\\system tag=warm\n2026-12-03T21:22:56.9206492+08:00 add-type=ok\n2026-12-03T21:22:56.9258698+08:00 console_session=1\n2026-12-03T21:22:56.9293491+08:00 cmd=powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\\work\\zipaccept\\run-app.ps1 -Exe \"C:\\work\\smartssh-zip\\SmartSSH-0.0.0-dev\\Smart SSH.exe\" -Tag warm -Port 9444\n2026-12-03T21:22:56.9571891+08:00 launch=launched pid=2256\n2026-12-03T21:22:56.9624222+08:00 DONE\n"
+    }
+  },
+  "relay": {
+    "endpoint": "https://smartssh.dentools.dev",
+    "app_state": "連線：正常 (green chip in the tab bar, visible in every screenshot)",
+    "profiles_reported": 10,
+    "profiles": [
+      "code-guy",
+      "designer",
+      "hactl",
+      "investingandtrading",
+      "marketing",
+      "marketing-and-research",
+      "personal",
+      "product-tester",
+      "project-manager",
+      "work"
+    ],
+    "app_sentence": "relay https://smartssh.dentools.dev 回報 10 個 profile。",
+    "profile_selected": "project-manager",
+    "token": "stored in a 0600 file on the guest; never printed, never in argv, never in a screenshot (settings page shows 「已設定（留空＝保留）」)",
+    "screenshot": "portable-zip-46838dd6-p4-relay-settings.png"
+  },
+  "ssh": {
+    "profile": "test01 (from <exe dir>\\data\\config.yaml)",
+    "host": "192.168.0.196:22",
+    "user": "root",
+    "host_key": "ssh-ed25519 Q1CUjDanSYkcrnZLf25w8ILN+UP88kqgwwmbyOJlShM= accepted once",
+    "typed": "echo SMARTSSH_PORTABLE_ZIP_OK_9f3c",
+    "terminal": "Last login: Thu Dec  3 17:46:44 2026 from 192.168.0.33\n[root@test01 ~]# echo SMARTSSH_PORTABLE_ZIP_OK_9f3c\nSMARTSSH_PORTABLE_ZIP_OK_9f3c\n[root@test01 ~]# ",
+    "verdict": "PASS",
+    "screenshot": "portable-zip-46838dd6-p2-ssh-echo.png"
+  },
+  "agent_read": {
+    "tab_id": "e27d7010-84f6-4a9f-9681-eeb8f482ba60",
+    "request": {
+      "method": "POST",
+      "path": "/v1/context.request",
+      "body": {
+        "tab_id": "e27d7010-84f6-4a9f-9681-eeb8f482ba60",
+        "session_id": "e27d7010-84f6-4a9f-9681-eeb8f482ba60",
+        "want_text": true
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "request_id": "fffea225-d752-4842-bb02-24009378c824",
+          "expires_at": 1796304608932,
+          "want_text": true
+        }
+      }
+    },
+    "consent": "the app rendered 「Hermes 想讀取此 terminal 的內容」 and 允許讀取一次 was clicked over CDP (screenshot p3)",
+    "read": {
+      "method": "GET",
+      "path": "/v1/tabs/e27d7010-84f6-4a9f-9681-eeb8f482ba60/context?include=text&session_id=e27d7010-84f6-4a9f-9681-eeb8f482ba60",
+      "response": {
+        "status": 200,
+        "line_count": 4,
+        "redacted_segments": 0,
+        "truncated_lines": 0,
+        "text_state": "delivered",
+        "range": {
+          "fromLine": 1,
+          "toLine": 4
+        },
+        "burned_at": 1796304502534,
+        "terminal_text": "Last login: Thu Dec  3 17:46:44 2026 from 192.168.0.33\n[root@test01 ~]# echo SMARTSSH_PORTABLE_ZIP_OK_9f3c\nSMARTSSH_PORTABLE_ZIP_OK_9f3c\n[root@test01 ~]# ",
+        "error": null
+      }
+    },
+    "verdict": "PASS — the echo line is in terminal_text; the relay burned the entry immediately after the single read (read-once)",
+    "harness_note": "the first read burned an entry but the helper looked for a field named text instead of terminal_text (the wire field in relay/state.mjs); the helper was fixed and the flow repeated once, which is the request/read pair quoted here",
+    "screenshots": [
+      "portable-zip-46838dd6-p3-consent.png"
+    ]
+  },
+  "portability": {
+    "user_data_root": "C:\\work\\smartssh-zip\\SmartSSH-0.0.0-dev\\data",
+    "config_yaml": {
+      "bytes": 2651,
+      "sha256": "309A62718614FD7E852AD397A973A57868F83E15907204D8D47D53F7D7D3DB7E"
+    },
+    "config_has_test01_profile": true,
+    "config_key_path": "C:\\work\\zipaccept\\id_ed25519",
+    "data_entries": [
+      ".updaterId",
+      "blob_storage",
+      "Code Cache",
+      "config.yaml",
+      "config.yaml.backup",
+      "Crashpad",
+      "DawnGraphiteCache",
+      "DawnWebGPUCache",
+      "DevToolsActivePort",
+      "DIPS",
+      "DIPS-wal",
+      "GPUCache",
+      "Local State",
+      "Local Storage",
+      "lockfile",
+      "log.txt",
+      "main-process-errors.log",
+      "Network",
+      "plugins",
+      "Preferences",
+      "README.txt",
+      "sentry",
+      "Shared Dictionary",
+      "SharedStorage",
+      "SharedStorage-wal",
+      "ssh-profiles-cache.json",
+      "window.json"
+    ],
+    "appdata": {
+      "roaming_smart_ssh": false,
+      "local_smart_ssh": false,
+      "roaming_items_matching": null,
+      "local_items_matching": null
+    },
+    "registry_for_this_folder": {
+      "hkcu": "End of search: 0 match(es) found.",
+      "hklm": "HKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{01A0CFD3-A6F3-4F0C-80FF-0CEE00B23031}\r\n    Path    REG_SZ    \\smartssh-armed4\r\n    URI    REG_SZ    \\smartssh-armed4\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{14F3C43A-FD36-40E1-A797-785800C605C3}\r\n    Path    REG_SZ    \\smartssh-probe\r\n    URI    REG_SZ    \\smartssh-probe\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{191F7784-9D74-43A4-ACF1-3BE751C8BC07}\r\n    Path    REG_SZ    \\smartssh-tm249b\r\n    URI    REG_SZ    \\smartssh-tm249b\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{22F74316-CD72-4B9E-B0C3-98FFC5BBFE25}\r\n    Path    REG_SZ    \\smartssh-shot8\r\n    URI    REG_SZ    \\smartssh-shot8\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{28667E94-BA58-458B-8E5C-07216C3B7040}\r\n    Path    REG_SZ    \\smartssh-tm248\r\n    URI    REG_SZ    \\smartssh-tm248\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{2CE90824-6ED9-4CBD-BF56-44B3F54A7597}\r\n    Path    REG_SZ    \\smartssh-m245d\r\n    URI    REG_SZ    \\smartssh-m245d\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{2DC8C0C6-85DF-4218-A0CF-F9139DBEDF3F}\r\n    Path    REG_SZ    \\smartssh-launch\r\n    URI    REG_SZ    \\smartssh-launch\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{3800E6C0-2747-4374-A070-5E50ECD70BC1}\r\n    Path    REG_SZ    \\smartssh-m246\r\n    URI    REG_SZ    \\smartssh-m246\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{38E4219C-C9A8-40CF-B2DF-1A976ECF5429}\r\n    Path    REG_SZ    \\smartssh-tm\r\n    URI    REG_SZ    \\smartssh-tm\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{4B0CD80A-6A0C-4F2D-8553-B277A6F45B00}\r\n    Path    REG_SZ    \\smartssh-m245c\r\n    URI    REG_SZ    \\smartssh-m245c\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{4CF9A86E-7C42-4036-B898-5A53A76C407A}\r\n    Path    REG_SZ    \\smartssh-shot5\r\n    URI    REG_SZ    \\smartssh-shot5\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{517BE21A-7935-4E78-B342-FC5846F58727}\r\n    Path    REG_SZ    \\SmartSSHHttpDirect\r\n    URI    REG_SZ    \\SmartSSHHttpDirect\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{55A7D7FF-5B21-4F0E-804E-3806F9531930}\r\n    Path    REG_SZ    \\smartssh-diag2\r\n    URI    REG_SZ    \\smartssh-diag2\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{5A1F3D30-E1DC-47D8-BE02-FEE9739B6489}\r\n    Path    REG_SZ    \\smartssh-s246\r\n    URI    REG_SZ    \\smartssh-s246\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{7B8F05F4-334D-4B3E-8015-F684A94265F3}\r\n    Path    REG_SZ    \\smartssh-armed5\r\n    URI    REG_SZ    \\smartssh-armed5\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{895DE20D-E75D-4992-8957-DB40F43722B7}\r\n    Path    REG_SZ    \\smartssh-shot3\r\n    URI    REG_SZ    \\smartssh-shot3\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{954D6E31-62DB-4CE9-A826-BE0D117A94FC}\r\n    Path    REG_SZ    \\smartsshshot\r\n    URI    REG_SZ    \\smartsshshot\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{98C41248-92A6-4BC4-AD49-7F8769D2A79B}\r\n    Path    REG_SZ    \\smartssh-armed\r\n    URI    REG_SZ    \\smartssh-armed\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{A7145FDA-6993-4AF6-8CF3-17F27E927B96}\r\n    Path    REG_SZ    \\smartssh-check245d\r\n    URI    REG_SZ    \\smartssh-check245d\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{A893C65B-9366-458B-9B46-B83FFAF3B892}\r\n    Path    REG_SZ    \\smartssh-shot4\r\n    URI    REG_SZ    \\smartssh-shot4\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{ABEDF596-0BEE-4D29-8347-A199092D33CC}\r\n    Path    REG_SZ    \\smartssh-shot7\r\n    URI    REG_SZ    \\smartssh-shot7\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{B0DBFFA2-0046-4C5E-949F-795511B119CC}\r\n    Path    REG_SZ    \\smartssh-armed3\r\n    URI    REG_SZ    \\smartssh-armed3\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{B90A0527-80D2-40E6-974F-265EE1DFFB26}\r\n    Path    REG_SZ    \\smartssh-verify-measure\r\n    URI    REG_SZ    \\smartssh-verify-measure\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{BF7FA2E5-DFA2-4B5C-8C47-80EDA102EA0A}\r\n    Path    REG_SZ    \\smartssh-launch2\r\n    URI    REG_SZ    \\smartssh-launch2\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{D539534A-520B-45F2-9D9C-9FFB2B433E29}\r\n    Path    REG_SZ    \\smartssh-c246\r\n    URI    REG_SZ    \\smartssh-c246\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{D5BF41EA-74ED-4279-BBBE-60321C1AC278}\r\n    Path    REG_SZ    \\smartssh-m245b\r\n    URI    REG_SZ    \\smartssh-m245b\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{DE7B1711-6F5B-4D57-8BDB-C4613F1C70BE}\r\n    Path    REG_SZ    \\smartssh-m245\r\n    URI    REG_SZ    \\smartssh-m245\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{E6BBC34C-A2B8-48BD-A173-11F72CDB3E4D}\r\n    Path    REG_SZ    \\smartssh-verify-task\r\n    URI    REG_SZ    \\smartssh-verify-task\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{E8737C56-359E-41B1-BB00-155F8BFBABC1}\r\n    Path    REG_SZ    \\smartssh-armed6\r\n    URI    REG_SZ    \\smartssh-armed6\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{E9A23CA9-7851-45D4-B28E-BEAB94D56CA5}\r\n    Path    REG_SZ    \\smartssh-armed7\r\n    URI    REG_SZ    \\smartssh-armed7\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{F170DCDE-6DC0-47C2-9393-C32CDE0F8397}\r\n    Path    REG_SZ    \\smartssh-shot9\r\n    URI    REG_SZ    \\smartssh-shot9\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{F5B18334-C24C-4F60-B01A-B066EBBE79D2}\r\n    Path    REG_SZ    \\SmartSSHRelayW22\r\n    URI    REG_SZ    \\SmartSSHRelayW22\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{F6A7A839-64C0-4B8F-95C9-1D7562A716D4}\r\n    Path    REG_SZ    \\smartssh-shot6\r\n    URI    REG_SZ    \\smartssh-shot6\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{F8C5C91B-1EBD-41D1-AB0B-0AD70F1BC244}\r\n    Path    REG_SZ    \\smartssh244\r\n    URI    REG_SZ    \\smartssh244\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{F931A76C-102A-4425-944D-B0EC4ADDD66B}\r\n    Path    REG_SZ    \\smartssh-m245e\r\n    URI    REG_SZ    \\smartssh-m245e\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{FA5AC73A-C283-4DF1-A21A-370D112D6244}\r\n    Path    REG_SZ    \\smartssh-armed2\r\n    URI    REG_SZ    \\smartssh-armed2\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{FC88EF7B-F870-4F3F-A36E-DF62D59C00D9}\r\n    Path    REG_SZ    \\SmartSSH-UI\r\n    URI    REG_SZ    \\SmartSSH-UI\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\smartssh-armed\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\smartssh-armed2\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\smartssh-armed3\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\smartssh-armed4\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\smartssh-armed5\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\smartssh-armed6\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\smartssh-armed7\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\smartssh-c246\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\smartssh-check245d\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\smartssh-diag2\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\smartssh-launch\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\smartssh-launch2\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\smartssh-m245\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\smartssh-m245b\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\smartssh-m245c\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\smartssh-m245d\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\smartssh-m245e\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\smartssh-m246\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\smartssh-probe\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\smartssh-s246\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\smartssh-shot3\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\smartssh-shot4\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\smartssh-shot5\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\smartssh-shot6\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\smartssh-shot7\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\smartssh-shot8\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\smartssh-shot9\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\smartssh-tm\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\smartssh-tm248\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\smartssh-tm249b\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\SmartSSH-UI\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\smartssh-verify-measure\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\smartssh-verify-task\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\smartssh244\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\SmartSSHHttpDirect\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\SmartSSHRelayW22\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\smartsshshot\r\n\r\nEnd of search: 111 match(es) found."
+    },
+    "verdict": "PASS — every byte the app wrote (config, Chromium profile, caches, logs) is inside the extracted folder; %APPDATA%\\Smart SSH and %LOCALAPPDATA%\\Smart SSH do not exist for stduser",
+    "raw": {
+      "app_dir": "C:\\work\\smartssh-zip\\SmartSSH-0.0.0-dev",
+      "data_dir_exists": true,
+      "data_dir": "C:\\work\\smartssh-zip\\SmartSSH-0.0.0-dev\\data",
+      "entries": [
+        ".updaterId",
+        "blob_storage",
+        "Code Cache",
+        "config.yaml",
+        "config.yaml.backup",
+        "Crashpad",
+        "DawnGraphiteCache",
+        "DawnWebGPUCache",
+        "DevToolsActivePort",
+        "DIPS",
+        "DIPS-wal",
+        "GPUCache",
+        "Local State",
+        "Local Storage",
+        "lockfile",
+        "log.txt",
+        "main-process-errors.log",
+        "Network",
+        "plugins",
+        "Preferences",
+        "README.txt",
+        "sentry",
+        "Shared Dictionary",
+        "SharedStorage",
+        "SharedStorage-wal",
+        "ssh-profiles-cache.json",
+        "window.json"
+      ],
+      "config_yaml": {
+        "bytes": 2651,
+        "sha256": "309A62718614FD7E852AD397A973A57868F83E15907204D8D47D53F7D7D3DB7E"
+      },
+      "config_has_test01": true,
+      "config_key_path": "C:\\work\\zipaccept\\id_ed25519",
+      "known_hosts": null,
+      "ssh_profiles_cache": "C:\\work\\smartssh-zip\\SmartSSH-0.0.0-dev\\data\\ssh-profiles-cache.json",
+      "processes": [
+        {
+          "id": 7248,
+          "start": "12/03/2026 21:23:08",
+          "path": "C:\\work\\smartssh-zip\\SmartSSH-0.0.0-dev\\resources\\app.asar.unpacked\\node_modules\\node-pty\\build\\Release\\conpty\\OpenConsole.exe"
+        },
+        {
+          "id": 1488,
+          "start": "12/03/2026 21:23:04",
+          "path": "C:\\work\\smartssh-zip\\SmartSSH-0.0.0-dev\\Smart SSH.exe"
+        },
+        {
+          "id": 2172,
+          "start": "12/03/2026 21:23:02",
+          "path": "C:\\work\\smartssh-zip\\SmartSSH-0.0.0-dev\\Smart SSH.exe"
+        },
+        {
+          "id": 4672,
+          "start": "12/03/2026 21:23:03",
+          "path": "C:\\work\\smartssh-zip\\SmartSSH-0.0.0-dev\\Smart SSH.exe"
+        },
+        {
+          "id": 5956,
+          "start": "12/03/2026 21:23:02",
+          "path": "C:\\work\\smartssh-zip\\SmartSSH-0.0.0-dev\\Smart SSH.exe"
+        },
+        {
+          "id": 9964,
+          "start": "12/03/2026 21:23:03",
+          "path": "C:\\work\\smartssh-zip\\SmartSSH-0.0.0-dev\\Smart SSH.exe"
+        }
+      ],
+      "appdata": {
+        "roaming_smart_ssh": false,
+        "local_smart_ssh": false,
+        "roaming_items_matching": null,
+        "local_items_matching": null
+      },
+      "registry": {
+        "hkcu_smartssh_hits": "End of search: 0 match(es) found.",
+        "hklm_smartssh_hits": "HKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{01A0CFD3-A6F3-4F0C-80FF-0CEE00B23031}\r\n    Path    REG_SZ    \\smartssh-armed4\r\n    URI    REG_SZ    \\smartssh-armed4\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{14F3C43A-FD36-40E1-A797-785800C605C3}\r\n    Path    REG_SZ    \\smartssh-probe\r\n    URI    REG_SZ    \\smartssh-probe\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{191F7784-9D74-43A4-ACF1-3BE751C8BC07}\r\n    Path    REG_SZ    \\smartssh-tm249b\r\n    URI    REG_SZ    \\smartssh-tm249b\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{22F74316-CD72-4B9E-B0C3-98FFC5BBFE25}\r\n    Path    REG_SZ    \\smartssh-shot8\r\n    URI    REG_SZ    \\smartssh-shot8\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{28667E94-BA58-458B-8E5C-07216C3B7040}\r\n    Path    REG_SZ    \\smartssh-tm248\r\n    URI    REG_SZ    \\smartssh-tm248\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{2CE90824-6ED9-4CBD-BF56-44B3F54A7597}\r\n    Path    REG_SZ    \\smartssh-m245d\r\n    URI    REG_SZ    \\smartssh-m245d\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{2DC8C0C6-85DF-4218-A0CF-F9139DBEDF3F}\r\n    Path    REG_SZ    \\smartssh-launch\r\n    URI    REG_SZ    \\smartssh-launch\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{3800E6C0-2747-4374-A070-5E50ECD70BC1}\r\n    Path    REG_SZ    \\smartssh-m246\r\n    URI    REG_SZ    \\smartssh-m246\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{38E4219C-C9A8-40CF-B2DF-1A976ECF5429}\r\n    Path    REG_SZ    \\smartssh-tm\r\n    URI    REG_SZ    \\smartssh-tm\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{4B0CD80A-6A0C-4F2D-8553-B277A6F45B00}\r\n    Path    REG_SZ    \\smartssh-m245c\r\n    URI    REG_SZ    \\smartssh-m245c\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{4CF9A86E-7C42-4036-B898-5A53A76C407A}\r\n    Path    REG_SZ    \\smartssh-shot5\r\n    URI    REG_SZ    \\smartssh-shot5\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{517BE21A-7935-4E78-B342-FC5846F58727}\r\n    Path    REG_SZ    \\SmartSSHHttpDirect\r\n    URI    REG_SZ    \\SmartSSHHttpDirect\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{55A7D7FF-5B21-4F0E-804E-3806F9531930}\r\n    Path    REG_SZ    \\smartssh-diag2\r\n    URI    REG_SZ    \\smartssh-diag2\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{5A1F3D30-E1DC-47D8-BE02-FEE9739B6489}\r\n    Path    REG_SZ    \\smartssh-s246\r\n    URI    REG_SZ    \\smartssh-s246\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{7B8F05F4-334D-4B3E-8015-F684A94265F3}\r\n    Path    REG_SZ    \\smartssh-armed5\r\n    URI    REG_SZ    \\smartssh-armed5\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{895DE20D-E75D-4992-8957-DB40F43722B7}\r\n    Path    REG_SZ    \\smartssh-shot3\r\n    URI    REG_SZ    \\smartssh-shot3\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{954D6E31-62DB-4CE9-A826-BE0D117A94FC}\r\n    Path    REG_SZ    \\smartsshshot\r\n    URI    REG_SZ    \\smartsshshot\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{98C41248-92A6-4BC4-AD49-7F8769D2A79B}\r\n    Path    REG_SZ    \\smartssh-armed\r\n    URI    REG_SZ    \\smartssh-armed\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{A7145FDA-6993-4AF6-8CF3-17F27E927B96}\r\n    Path    REG_SZ    \\smartssh-check245d\r\n    URI    REG_SZ    \\smartssh-check245d\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{A893C65B-9366-458B-9B46-B83FFAF3B892}\r\n    Path    REG_SZ    \\smartssh-shot4\r\n    URI    REG_SZ    \\smartssh-shot4\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{ABEDF596-0BEE-4D29-8347-A199092D33CC}\r\n    Path    REG_SZ    \\smartssh-shot7\r\n    URI    REG_SZ    \\smartssh-shot7\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{B0DBFFA2-0046-4C5E-949F-795511B119CC}\r\n    Path    REG_SZ    \\smartssh-armed3\r\n    URI    REG_SZ    \\smartssh-armed3\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{B90A0527-80D2-40E6-974F-265EE1DFFB26}\r\n    Path    REG_SZ    \\smartssh-verify-measure\r\n    URI    REG_SZ    \\smartssh-verify-measure\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{BF7FA2E5-DFA2-4B5C-8C47-80EDA102EA0A}\r\n    Path    REG_SZ    \\smartssh-launch2\r\n    URI    REG_SZ    \\smartssh-launch2\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{D539534A-520B-45F2-9D9C-9FFB2B433E29}\r\n    Path    REG_SZ    \\smartssh-c246\r\n    URI    REG_SZ    \\smartssh-c246\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{D5BF41EA-74ED-4279-BBBE-60321C1AC278}\r\n    Path    REG_SZ    \\smartssh-m245b\r\n    URI    REG_SZ    \\smartssh-m245b\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{DE7B1711-6F5B-4D57-8BDB-C4613F1C70BE}\r\n    Path    REG_SZ    \\smartssh-m245\r\n    URI    REG_SZ    \\smartssh-m245\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{E6BBC34C-A2B8-48BD-A173-11F72CDB3E4D}\r\n    Path    REG_SZ    \\smartssh-verify-task\r\n    URI    REG_SZ    \\smartssh-verify-task\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{E8737C56-359E-41B1-BB00-155F8BFBABC1}\r\n    Path    REG_SZ    \\smartssh-armed6\r\n    URI    REG_SZ    \\smartssh-armed6\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{E9A23CA9-7851-45D4-B28E-BEAB94D56CA5}\r\n    Path    REG_SZ    \\smartssh-armed7\r\n    URI    REG_SZ    \\smartssh-armed7\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{F170DCDE-6DC0-47C2-9393-C32CDE0F8397}\r\n    Path    REG_SZ    \\smartssh-shot9\r\n    URI    REG_SZ    \\smartssh-shot9\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{F5B18334-C24C-4F60-B01A-B066EBBE79D2}\r\n    Path    REG_SZ    \\SmartSSHRelayW22\r\n    URI    REG_SZ    \\SmartSSHRelayW22\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{F6A7A839-64C0-4B8F-95C9-1D7562A716D4}\r\n    Path    REG_SZ    \\smartssh-shot6\r\n    URI    REG_SZ    \\smartssh-shot6\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{F8C5C91B-1EBD-41D1-AB0B-0AD70F1BC244}\r\n    Path    REG_SZ    \\smartssh244\r\n    URI    REG_SZ    \\smartssh244\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{F931A76C-102A-4425-944D-B0EC4ADDD66B}\r\n    Path    REG_SZ    \\smartssh-m245e\r\n    URI    REG_SZ    \\smartssh-m245e\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{FA5AC73A-C283-4DF1-A21A-370D112D6244}\r\n    Path    REG_SZ    \\smartssh-armed2\r\n    URI    REG_SZ    \\smartssh-armed2\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tasks\\{FC88EF7B-F870-4F3F-A36E-DF62D59C00D9}\r\n    Path    REG_SZ    \\SmartSSH-UI\r\n    URI    REG_SZ    \\SmartSSH-UI\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\smartssh-armed\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\smartssh-armed2\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\smartssh-armed3\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\smartssh-armed4\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\smartssh-armed5\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\smartssh-armed6\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\smartssh-armed7\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\smartssh-c246\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\smartssh-check245d\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\smartssh-diag2\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\smartssh-launch\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\smartssh-launch2\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\smartssh-m245\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\smartssh-m245b\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\smartssh-m245c\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\smartssh-m245d\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\smartssh-m245e\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\smartssh-m246\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\smartssh-probe\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\smartssh-s246\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\smartssh-shot3\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\smartssh-shot4\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\smartssh-shot5\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\smartssh-shot6\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\smartssh-shot7\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\smartssh-shot8\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\smartssh-shot9\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\smartssh-tm\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\smartssh-tm248\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\smartssh-tm249b\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\SmartSSH-UI\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\smartssh-verify-measure\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\smartssh-verify-task\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\smartssh244\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\SmartSSHHttpDirect\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\SmartSSHRelayW22\r\n\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\smartsshshot\r\n\r\nEnd of search: 111 match(es) found.",
+        "hkcu_uninstall_smart": [
+          "Smart SSH 0.0.0-dev"
+        ]
+      },
+      "ok": true
+    }
+  },
+  "uninstall": {
+    "method": "stop the app, then delete C:\\work\\smartssh-zip (remove.ps1, scoped to that folder)",
+    "before": {
+      "file_count": 1613,
+      "total_bytes": 508038496,
+      "appdata_smart_ssh": false,
+      "localappdata_smart_ssh": false,
+      "reg_hkcu_zip_hits": "End of search: 0 match(es) found.",
+      "reg_hklm_zip_hits": "End of search: 0 match(es) found."
+    },
+    "after": {
+      "dest_exists": false,
+      "process_count": 0,
+      "appdata_smart_ssh": false,
+      "localappdata_smart_ssh": false,
+      "reg_hkcu_zip_hits": "End of search: 0 match(es) found.",
+      "reg_hklm_zip_hits": "End of search: 0 match(es) found.",
+      "uninstall_entries_with_smart": [
+        "Smart SSH 0.0.0-dev"
+      ]
+    },
+    "verdict": "PASS — the folder is gone, no process remains, no AppData entry, and `reg query ... /f smartssh-zip` finds 0 matches in HKCU and HKLM",
+    "pre_existing_note": "the only registry item that mentions Smart SS* is HKCU\\...\\Uninstall\\0a4b361b-… (name 「Smart SSH 0.0.0-dev」), which points at C:\\Users\\hermes\\AppData\\Local\\Programs\\Smart SSH and belongs to the earlier setup.exe acceptance run under the hermes account — it predates this zip run and was NOT created by it. PM allowed skipping the registry check; it was run anyway.",
+    "connection_store_note": "the product keeps its Hermes connection profile/token in %USERPROFILE%\\.config\\smartssh (by design, 0600 file, not AppData and not registry); the two files this run seeded there were deleted during cleanup",
+    "raw": {
+      "dest": "C:\\work\\smartssh-zip",
+      "running_processes": null,
+      "before": {
+        "file_count": 1613,
+        "total_bytes": 508038496,
+        "appdata_smart_ssh": false,
+        "localappdata_smart_ssh": false,
+        "reg_hkcu_zip_hits": "End of search: 0 match(es) found.",
+        "reg_hklm_zip_hits": "End of search: 0 match(es) found."
+      },
+      "after": {
+        "dest_exists": false,
+        "process_count": 0,
+        "appdata_smart_ssh": false,
+        "localappdata_smart_ssh": false,
+        "reg_hkcu_zip_hits": "End of search: 0 match(es) found.",
+        "reg_hklm_zip_hits": "End of search: 0 match(es) found.",
+        "uninstall_entries_with_smart": [
+          "Smart SSH 0.0.0-dev"
+        ]
+      },
+      "ok": true
+    }
+  },
+  "screenshots": {
+    "p1_startup": "portable-zip-46838dd6-p1-startup.png",
+    "p2_ssh_echo": "portable-zip-46838dd6-p2-ssh-echo.png",
+    "p3_consent": "portable-zip-46838dd6-p3-consent.png",
+    "p4_relay_settings": "portable-zip-46838dd6-p4-relay-settings.png"
+  },
+  "verdict": {
+    "artifact_ok": true,
+    "first_start_gate_10s": "FAIL (18.283 s, first touch of the 240 MB exe)",
+    "second_start_2_5s": "PASS (3.225 s)",
+    "relay": "PASS (10 profiles)",
+    "ssh_echo": "PASS",
+    "agent_read": "PASS",
+    "data_portable": "PASS",
+    "uninstall_delete_folder": "PASS",
+    "overall": "DEGRADED — the deliverable works and the second launch is 3.2 s, but the very first launch after a fresh extraction on VM 210 takes 18.3 s, so the card's <=10 s first-start gate is NOT met on this hardware."
+  }
+}
