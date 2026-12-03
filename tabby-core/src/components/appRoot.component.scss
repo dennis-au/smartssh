@@ -96,6 +96,35 @@ $tab-border-radius: 4px;
     display: flex;
     width: 100%;
 
+    // ＋ at the end of the strip. Same radius and hover surface as the tab-strip toolbar buttons,
+    // but a 24px control so it never stretches to the row's full height.
+    .tab-new {
+        flex: none;
+        align-self: center;
+        height: 24px;
+        min-width: 28px;
+        margin: 0 6px;
+        padding: 0 8px;
+        border: 1px solid transparent;
+        border-radius: var(--sms-radius-control);
+        background: transparent;
+        color: var(--sms-fg-dim);
+        font-size: 15px;
+        line-height: 1;
+        cursor: pointer;
+        transition: background 120ms ease-out, color 120ms ease-out;
+
+        &:hover {
+            background: var(--sms-panel);
+            color: var(--sms-fg);
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--sms-accent);
+            outline-offset: 1px;
+        }
+    }
+
     .btn-tab-bar {
         line-height: calc(var(--tabs-height) + 2px);
         height: var(--tabs-height);
@@ -164,6 +193,25 @@ $tab-border-radius: 4px;
 
     .cdk-drop-list-dragging tab-header:not(.cdk-drag-placeholder) {
         transition: transform 250ms cubic-bezier(0, 0, 0.2, 1);
+    }
+}
+
+// D. The tab-bar region is 36px (`--sms-tabbar-height`); the tab headers keep their own 28px height
+// inside the row, which the older redesign contract pins. Written as its own rule because the
+// layout contract reads `#tabbar` as a region selector, not only as a class.
+#tabbar {
+    height: var(--sms-tabbar-height);
+}
+
+// E. The terminal area hosts the pane grid; a split tab paints its dividers and focus frame inside.
+#terminal {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+
+    > .content-tab {
+        flex: 1 1 auto;
+        min-height: 0;
     }
 }
 

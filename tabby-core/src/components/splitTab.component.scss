@@ -34,3 +34,12 @@
 ::ng-deep .resizing split-tab > .child {
     transition: none;
 }
+
+// E. The focused pane carries a 1px accent frame, but only in a real split: a single-pane tab is
+// also a `split-tab > .child`, and outlining it would draw a frame around the whole terminal.
+// `multi-pane` is set by splitTab.component.ts when the tab has more than one pane.
+::ng-deep split-tab > .child.focused.multi-pane {
+    outline: 1px solid var(--sms-accent);
+    outline-offset: -1px;
+}
+

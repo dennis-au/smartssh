@@ -1,6 +1,10 @@
 hotkeys:
   toggle-fullscreen:
     - 'Ctrl+⌘+F'
+  new-tab:
+    - '⌘-T'
+  split-tab:
+    - '⌘-Shift-D'
   close-tab:
     - '⌘-W'
   reopen-tab:

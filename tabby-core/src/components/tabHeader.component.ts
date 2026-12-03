@@ -11,6 +11,7 @@ import { ConfigService } from '../services/config.service'
 import { BaseComponent } from './base.component'
 import { MenuItemOptions } from '../api/menu'
 import { PlatformService } from '../api/platform'
+import { ACTIVITY_DOT_TTL_MS, TAB_MENU_LABELS, tabCloseTargets } from '../../../smartssh/core/workspaceLayout.mjs'
 
 /** @hidden */
 @Component({
@@ -29,6 +30,10 @@ export class TabHeaderComponent extends BaseComponent {
      * closed. `unknown` draws no dot, so a tab that never connected claims nothing.
      */
     connection: 'connected' | 'disconnected' | 'unknown' = 'unknown'
+
+    /** D. The 3s activity dot: lit by new output, extinguished by its own timer. */
+    activityDot = false
+    private activityDotTimer: any = null
 
     @HostBinding('attr.role') role = 'tab'
     @HostBinding('attr.aria-selected') get ariaSelected (): string { return this.active ? 'true' : 'false' }
@@ -54,6 +59,27 @@ export class TabHeaderComponent extends BaseComponent {
     }
 
     ngOnInit () {
+        // D. 3s activity dot. The terminal tab publishes every output chunk on `binaryOutput$`;
+        // auditTime(120) folds a burst into one pulse so 4 MB of `cat` restarts the timer once per
+        // 120ms instead of thousands of times. A non-terminal tab has no `binaryOutput$` and falls
+        // back to the boolean `activity$`, so the dot still works for other tab kinds.
+        const output$: any = (this.tab as any)?.binaryOutput$
+        if (output$?.pipe) {
+            this.subscribeUntilDestroyed(output$.pipe(auditTime(120)), () => {
+                this.zone.run(() => this.pulseActivityDot())
+            })
+        } else {
+            const activity$: any = (this.tab as any)?.activity$
+            if (activity$?.subscribe) {
+                this.subscribeUntilDestroyed(activity$, (active: boolean) => {
+                    if (active) {
+                        this.zone.run(() => this.pulseActivityDot())
+                    }
+                })
+            }
+        }
+        this.subscribeUntilDestroyed(this.tab.destroyed$, () => this.clearActivityDotTimer())
+
         this.subscribeUntilDestroyed(this.tab.progress$.pipe(
             auditTime(300),
         ), progress => {
@@ -86,6 +112,24 @@ export class TabHeaderComponent extends BaseComponent {
         }
     }
 
+    /** Light the dot and restart its 3s life. A new burst restarts; it never stacks timers. */
+    private pulseActivityDot (): void {
+        this.clearActivityDotTimer()
+        this.activityDot = true
+        this.activityDotTimer = setTimeout(() => {
+            this.activityDotTimer = null
+            this.zone.run(() => { this.activityDot = false })
+        }, ACTIVITY_DOT_TTL_MS)
+    }
+
+    private clearActivityDotTimer (): void {
+        if (this.activityDotTimer) {
+            clearTimeout(this.activityDotTimer)
+            this.activityDotTimer = null
+        }
+        this.activityDot = false
+    }
+
     async buildContextMenu (): Promise<MenuItemOptions[]> {
         let items: MenuItemOptions[] = []
         // Top-level tab menu
@@ -106,7 +150,57 @@ export class TabHeaderComponent extends BaseComponent {
                 }
             }
         }
-        return items.slice(1)
+        // D. The three workbench actions on the tab the operator right-clicked. Closing goes through
+        // `app.closeTab()` one tab at a time (a tab may still refuse to close), and the list of
+        // targets comes from `tabCloseTargets()`, which can never include the current tab for
+        // 關閉其他.
+        const workbench: MenuItemOptions[] = [
+            {
+                label: TAB_MENU_LABELS.others,
+                enabled: this.app.tabs.length > 1,
+                click: () => this.closeTabs('others'),
+            },
+            {
+                label: TAB_MENU_LABELS.all,
+                click: () => this.closeTabs('all'),
+            },
+            {
+                label: TAB_MENU_LABELS.split,
+                enabled: this.tab instanceof SplitTabComponent,
+                click: () => this.splitThisTab(),
+            },
+            { type: 'separator' },
+        ]
+        return workbench.concat(items.slice(1))
+    }
+
+    /** 關閉其他 / 關閉全部. Iterates a copy: each close removes the tab from `app.tabs`. */
+    private async closeTabs (action: 'others' | 'all'): Promise<void> {
+        const targets = tabCloseTargets(this.app.tabs, action, this.tab)
+        for (const tab of targets) {
+            try {
+                await this.app.closeTab(tab, true)
+            } catch (error) {
+                // One wave-off must not stop the rest of the batch.
+                console.warn('tab close failed', error)
+            }
+        }
+    }
+
+    /** 分割此 tab: split the focused pane of the tab the menu was opened on, to the right. */
+    private async splitThisTab (): Promise<void> {
+        if (!(this.tab instanceof SplitTabComponent)) {
+            return
+        }
+        const target = this.tab.getFocusedTab()
+        if (!target) {
+            return
+        }
+        try {
+            await this.tab.splitTab(target, 'r')
+        } catch (error) {
+            console.warn('split this tab failed', error)
+        }
     }
 
     onTabDragStart (tab: BaseTabComponent) {

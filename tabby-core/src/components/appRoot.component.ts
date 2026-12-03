@@ -18,6 +18,7 @@ import { TabBodyComponent } from './tabBody.component'
 import { SplitTabComponent } from './splitTab.component'
 import { AppService, Command, CommandLocation, FileTransfer, HostWindowService, PlatformService } from '../api'
 import { dblclickAction } from '../../../smartssh/core/titlebarDblclick.mjs'
+import { splitPlan } from '../../../smartssh/core/workspaceLayout.mjs'
 
 function makeTabAnimation (dimension: string, size: number) {
     return [
@@ -96,6 +97,12 @@ export class AppRootComponent {
         this.logger.info('v', platform.getAppVersion())
 
         this.hotkeys.hotkey$.subscribe((hotkey: string) => {
+            // Card D / shortcuts: opening a tab does not need an active tab, so it is handled before
+            // the `activeTab` guard (a first launch has no tab and Ctrl+Shift+T must still work).
+            if (hotkey === 'new-tab') {
+                this.newConnection()
+                return
+            }
             if (hotkey.startsWith('tab-')) {
                 const index = parseInt(hotkey.split('-')[1])
                 if (index <= this.app.tabs.length) {
@@ -141,6 +148,10 @@ export class AppRootComponent {
                 }
                 if (hotkey === 'combine-tabs' && this.app.activeTab instanceof SplitTabComponent) {
                     this.app.combineTabsInto(this.app.activeTab)
+                }
+                // Ctrl+Shift+D: split the focused pane to the right.
+                if (hotkey === 'split-tab' && this.app.activeTab instanceof SplitTabComponent) {
+                    this.applySplit('v2')
                 }
             }
             if (hotkey === 'reopen-tab') {
@@ -320,5 +331,73 @@ export class AppRootComponent {
      */
     protected isTitleBarNeeded (): boolean {
         return this.config.store.appearance.frame !== 'native'
+    }
+
+    /* ================================================================ tab bar + panes (cards D, E) */
+
+    /**
+     * ＋ / Ctrl+Shift+T. The profile selector is the same command the Profiles button runs, so a new
+     * tab has one path whether the operator uses the mouse or the key. Failures are logged rather
+     * than thrown: a missing command must not take the tab strip down with it.
+     */
+    async newConnection (): Promise<void> {
+        try {
+            const commands = await this.commands.getCommands({ tab: this.app.activeTab ?? undefined })
+            const command = commands.find(x => x.id === 'core:profile-selector')
+            await command?.run?.()
+        } catch (error) {
+            this.logger.warn('newConnection failed', error)
+        }
+    }
+
+    /**
+     * True only when the active tab really has more than one pane: the 1px accent frame around the
+     * focused pane must not outline a single-pane terminal (card E).
+     */
+    activeTabIsSplit (): boolean {
+        const active = this.app.activeTab
+        return active instanceof SplitTabComponent && active.getAllTabs().length > 1
+    }
+
+    /** Ctrl+Shift+D: split the focused pane to the right (the 2-vertical layout). */
+    async splitActiveTab (): Promise<void> {
+        await this.applySplit('v2')
+    }
+
+    /**
+     * 2 橫 / 2 直 / 4 格. The plan is data (`splitPlan()` in smartssh/core/workspaceLayout.mjs), so the
+     * template cannot invent a fourth layout and a 4-pane grid is literally "split right, then split
+     * each pane down". Each step re-reads the focused tab, because `splitTab()` moves focus.
+     */
+    async applySplit (kind: string): Promise<void> {
+        const active = this.app.activeTab
+        if (!(active instanceof SplitTabComponent)) {
+            return
+        }
+        let plan: { panes: number, steps: Array<{ direction: string, on: string }> }
+        try {
+            plan = splitPlan(kind)
+        } catch (error) {
+            this.logger.warn('unknown split layout', error)
+            return
+        }
+        try {
+            for (const step of plan.steps) {
+                if (step.on === 'active') {
+                    const target = active.getFocusedTab()
+                    if (!target) {
+                        return
+                    }
+                    await active.splitTab(target, step.direction as any)
+                } else {
+                    // 'each': the panes that exist when the step starts, so grid4 becomes 2×2.
+                    for (const tab of active.getAllTabs().slice()) {
+                        await active.splitTab(tab, step.direction as any)
+                    }
+                }
+            }
+        } catch (error) {
+            this.logger.warn('applySplit failed', error)
+        }
     }
 }
