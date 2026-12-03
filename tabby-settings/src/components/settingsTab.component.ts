@@ -59,6 +59,15 @@ export class SettingsTabComponent extends BaseTabComponent {
         this.settingsProviders = this.settingsProviders.filter(x => !!x.getComponentType())
         this.settingsProviders.sort((a, b) => a.weight - b.weight + a.title.localeCompare(b.title))
 
+        // Which pane an unqualified 「設定」 lands on. `TabsService.create()` Object.assigns the tab's
+        // `inputs` AFTER construction, so an explicit pane (settings-tab.* hotkey) still overrides
+        // this; with no input the provider that claims `defaultActive` is what the operator sees.
+        // The product's own screen is the Hermes connection — a Settings window that opens on
+        // Application hides the relay URL, the profile picker and the credential field behind a nav
+        // click (regression found on VM 210, run 124).
+        const defaultProvider = this.settingsProviders.find(x => x.defaultActive)
+        this.activeTab = defaultProvider?.id ?? 'application'
+
         this.configDefaults = yaml.dump(config.getDefaults())
 
         const onConfigChange = () => {

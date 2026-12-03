@@ -18,6 +18,8 @@ export class HermesConnectionSettingsTabProvider extends SettingsTabProvider {
     icon = 'plug'
     title = this.translate.instant('Hermes 連線')
     weight = -10
+    /** An unqualified 「設定」 opens here: relay URL, profile and credential are the product's screen. */
+    defaultActive = true
 
     constructor (private translate: TranslateService) { super() }
 

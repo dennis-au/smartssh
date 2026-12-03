@@ -20,6 +20,12 @@ div.smartssh-settings
                 spellcheck='false',
                 aria-label='Relay 位址（Relay URL）',
             )
+        //- The endpoint as TEXT, not only as an input value: a screenshot of this page has to let a
+        //- human read the relay URL without focusing or selecting a field. One text node bound to the
+        //- same `relayUrl` the input edits, so the sentence and the field can never disagree.
+        p.relay-current.mt-1
+            span.relay-current-label 目前 relay：
+            code.relay-url-text([attr.data-relay-url]='relayUrl') {{relayUrl}}
 
     //- Group 2 — which Hermes profile this app talks to, with its loading / empty / error states.
     section.settings-group(aria-labelledby='hermes-group-profile')
@@ -74,8 +80,13 @@ div.smartssh-settings
     //- The verdict: a colour chip for the tone plus one human sentence. The code stays on the chip
     //- for the acceptance probe (data-hermes-status), the wording comes from the core module.
     .settings-status.mt-3(*ngIf='view.verdict.message')
+        //- Three chip states, named: idle (no verdict yet / advisory warning), success (green), error
+        //- (red). `chip-danger`/`chip-warn` stay as aliases so the older acceptance probes and the
+        //- ui-redesign contract keep matching; the background is what the screenshot check reads.
         span.chip(
+            [class.chip-idle]="view.verdict.tone !== 'success' && view.verdict.tone !== 'danger'",
             [class.chip-success]="view.verdict.tone === 'success'",
+            [class.chip-error]="view.verdict.tone === 'danger'",
             [class.chip-danger]="view.verdict.tone === 'danger'",
             [class.chip-warn]="view.verdict.tone === 'warning'",
             [attr.data-hermes-status]='view.verdict.code',
