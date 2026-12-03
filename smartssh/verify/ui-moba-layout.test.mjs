@@ -37,6 +37,9 @@ import {
   pushProposalHistory,
   proposalHistorySummary,
   statusModel,
+  sessionEndpoint,
+  sessionHost,
+  LOCAL_HOST,
 } from '../core/workspaceLayout.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -264,6 +267,23 @@ test('proposal history keeps the newest 20 with its terminal outcome', () => {
   const counts = proposalHistorySummary(list)
   assert.equal(counts.total, 20)
   assert.equal(counts.executed, 1)
+})
+
+test('the sidebar reads the host off a split-wrapped tab, not the wrapper', () => {
+  // A tab opened from a profile is wrapped in a SplitTabComponent; the host lives on a child.
+  const sshTab = { profile: { type: 'ssh', options: { host: '192.168.0.33', user: 'hermes' } } }
+  const wrapper = { profile: { type: 'split', options: {} }, getAllTabs: () => [sshTab], title: 'test01' }
+  assert.deepEqual(sessionEndpoint(wrapper), { user: 'hermes', host: '192.168.0.33' })
+  assert.equal(sessionHost(wrapper), '192.168.0.33')
+  // Nested splits (a 4-pane grid) still resolve, and a local shell has no host at all.
+  const nested = { getAllTabs: () => [{ getAllTabs: () => [sshTab] }] }
+  assert.equal(sessionHost(nested), '192.168.0.33')
+  assert.equal(sessionHost({ profile: { type: 'local', options: {} }, getAllTabs: () => [] }), LOCAL_HOST)
+  assert.equal(sessionHost(null), LOCAL_HOST)
+  // A cycle in the split tree must terminate instead of recursing forever.
+  const a = { getAllTabs: () => [b] }
+  const b = { getAllTabs: () => [a] }
+  assert.equal(sessionHost(a), LOCAL_HOST)
 })
 
 test('the status bar renders user@host · latency, a shortened relay URL and version + armed', () => {

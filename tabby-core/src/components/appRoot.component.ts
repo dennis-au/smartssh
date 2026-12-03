@@ -27,6 +27,8 @@ import {
     groupSessions,
     splitPlan,
     statusModel,
+    sessionEndpoint,
+    LOCAL_HOST,
 } from '../../../smartssh/core/workspaceLayout.mjs'
 import { getProposalHistory } from '../../../smartssh/app/proposalService.mjs'
 
@@ -378,14 +380,14 @@ export class AppRootComponent {
         const active = this.app.activeTab
         return this.app.tabs.map(tab => {
             const anyTab: any = tab
-            const host = anyTab?.session?.profile?.options?.host ??
-                anyTab?.profile?.options?.host ??
-                anyTab?.getFocusedTab?.()?.session?.profile?.options?.host
+            // A tab is always wrapped in a SplitTabComponent, so the profile with the host lives on
+            // a child: sessionEndpoint() walks the split tree instead of reading the wrapper.
+            const host = sessionEndpoint(anyTab).host
             return {
                 id: anyTab?.id ?? anyTab?.title ?? '',
                 name: tab.customTitle || tab.title || 'terminal',
-                host: host ? String(host) : '本機',
-                folder: host ? 'SSH' : '本機',
+                host,
+                folder: host === LOCAL_HOST ? LOCAL_HOST : 'SSH',
                 active: tab === active,
                 tab,
             }
@@ -399,22 +401,22 @@ export class AppRootComponent {
 
     /** The SSH/SFTP panel exists only once a remote session does (card C). */
     get ftpVisible (): boolean {
-        return this.sessions.some(session => session.host !== '本機')
+        return this.sessions.some(session => session.host !== LOCAL_HOST)
     }
 
     get ftpPath (): string {
-        const remote = this.sessions.find(session => session.host !== '本機')
+        const remote = this.sessions.find(session => session.host !== LOCAL_HOST)
         return remote ? `${remote.host}:~` : ''
     }
 
     /** The 24px status bar, one model for left/middle/right. */
     get status (): any {
         const anyTab: any = this.app.activeTab
-        const options: any = anyTab?.session?.profile?.options ?? anyTab?.profile?.options ?? {}
+        const endpoint = sessionEndpoint(anyTab)
         const relayUrl = String((globalThis as any).__smartsshRelayUrl ?? '')
         return statusModel({
-            user: options.user ?? 'local',
-            host: options.host ?? 'local',
+            user: endpoint.user || 'local',
+            host: endpoint.host,
             latencyMs: (globalThis as any).__smartsshRelayLatencyMs ?? null,
             relayUrl,
             version: this.appVersion,

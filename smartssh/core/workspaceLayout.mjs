@@ -55,6 +55,57 @@ export const EMPTY_SESSIONS = Object.freeze({
   hint: '按「新連線」開始',
 })
 
+/** The folder/label the sidebar uses for a shell on this machine. */
+export const LOCAL_HOST = '本機'
+
+/**
+ * The `user@host` a tab actually points at.
+ *
+ * A tab opened from a profile is always wrapped in a `SplitTabComponent` (`AppService.openNewTab`
+ * does the wrapping, and multi-pane splits nest further), so the profile carrying `options.host`
+ * lives on a *child* tab, never on the wrapper. Reading `tab.profile.options.host` therefore
+ * reported every SSH session as a local shell — the sidebar said `本機`, the SSH/SFTP panel never
+ * appeared and a host search matched nothing. Walk the split tree instead.
+ */
+export function sessionEndpoint (tab) {
+  const seen = new Set()
+  const walk = node => {
+    if (!node || typeof node !== 'object' || seen.has(node)) {
+      return null
+    }
+    seen.add(node)
+    const options = node.session?.profile?.options ?? node.profile?.options
+    if (options && typeof options.host === 'string' && options.host.trim()) {
+      return {
+        user: typeof options.user === 'string' ? options.user.trim() : '',
+        host: options.host.trim(),
+      }
+    }
+    let children = null
+    try {
+      children = typeof node.getAllTabs === 'function' ? node.getAllTabs() : null
+    } catch {
+      children = null
+    }
+    if (Array.isArray(children)) {
+      for (const child of children) {
+        const hit = walk(child)
+        if (hit) {
+          return hit
+        }
+      }
+    }
+    return null
+  }
+  return walk(tab) ?? { user: '', host: LOCAL_HOST }
+}
+
+/** The secondary line of a sidebar session; a tab without a remote profile is this machine. */
+export function sessionHost (tab) {
+  return sessionEndpoint(tab).host
+}
+
+
 /**
  * Instant filter over the session tree. Name and host are both searched (an operator looking for
  * `10.0.0.11` should not have to know which field held it), case-insensitively, and the input array
