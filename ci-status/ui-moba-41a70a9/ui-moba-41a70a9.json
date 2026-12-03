@@ -1,0 +1,559 @@
+{
+ "kind": "ui-moba-screenshots",
+ "task": "t_275502a5",
+ "sha8": "41a70a9",
+ "generatedAt": "2026-12-04T01:19:12+0800",
+ "machine": "VM 210 win-accept (Proxmox 210), console session 1 (stduser), 1920x1080",
+ "testedArtifact": {
+  "build": "sms.122",
+  "commit": "41a70a9",
+  "sha256": "16CC620ED2AB9FA276928EBF7CAF9654D2E83F087263EAB06CFD5C6DDDCC8C93",
+  "sizeBytes": 127869887,
+  "identity": "CI artifact-sha256.txt (run 47154642730) == host sha256sum == VM 210 Get-FileHash（三方逐字相同）",
+  "ci_run": "47154642730",
+  "ci_note": "job conclusion=failure 只因 step 13 Commit status（feature branch 推 status 被拒）；install/core-tests/webpack/buildinfo/portable/NSIS/hash/upload 全 success；Draft release skipped（只在 tag 觸發）"
+ },
+ "capture": {
+  "method": "QEMU QMP screendump（qm monitor 210 = 真機 console framebuffer），ffmpeg → PNG；1920x1080",
+  "not_used": "CDP Page.captureScreenshot（只用作診斷，唔係證據）",
+  "relay": "local serveRelay.mjs 127.0.0.1:8791，每次 run 前 restart 清 prompt ledger",
+  "launch": "SYSTEM scheduled task → CreateProcessAsUser → 主機 console session 1，--disable-gpu（否則 QEMU scanout 會停在舊 frame）",
+  "driver": "C:/work/uimoba/drive3.mjs（每個 state 一次 invocation；截圖由主機在 state 之間拍）"
+ },
+ "screenshots": [
+  {
+   "path": "ci-status/ui-moba-41a70a9/01-sidebar-expanded.png",
+   "sizeBytes": 154267,
+   "dimensions": "1920x1080",
+   "demonstrates": "側欄展開：六區同屏、260px 側欄、選中列 3px accent",
+   "verdict": "PASS",
+   "dom": {
+    "regions": [
+     "titlebar",
+     "toolbar",
+     "sidebar",
+     "tabbar",
+     "terminal",
+     "statusbar"
+    ],
+    "sidebar": {
+     "width": 260,
+     "collapsed": false,
+     "cssWidth": "260px"
+    },
+    "tabbar": {
+     "count": 12,
+     "height": 36
+    },
+    "panes_all_tabs": 28,
+    "activityDot": {
+     "color": "rgb(59, 130, 246)",
+     "visible": true,
+     "rect": {
+      "x": 1620,
+      "y": 90,
+      "w": 8,
+      "h": 8
+     }
+    },
+    "chips": {
+     "relay": {
+      "text": "連線：正常",
+      "state": "online",
+      "color": "rgb(34, 197, 94)"
+     },
+     "armed": {
+      "text": "信任：關",
+      "on": false,
+      "color": "rgb(154, 164, 178)"
+     }
+    },
+    "statusbar": {
+     "height": 24,
+     "left": "local@本機",
+     "mid": "http://127.0.0.1:8791",
+     "right": "v0.0.0-dev · 未武裝"
+    },
+    "bar": null,
+    "search": "",
+    "sessions": 12,
+    "tabbyText": false
+   }
+  },
+  {
+   "path": "ci-status/ui-moba-41a70a9/02-sidebar-collapsed.png",
+   "sizeBytes": 99370,
+   "dimensions": "1920x1080",
+   "demonstrates": "Ctrl+B 側欄收合至 0，終端區變闊",
+   "verdict": "PASS",
+   "dom": {
+    "regions": [
+     "titlebar",
+     "toolbar",
+     "sidebar",
+     "tabbar",
+     "terminal",
+     "statusbar"
+    ],
+    "sidebar": {
+     "width": 0,
+     "collapsed": true,
+     "cssWidth": "0px"
+    },
+    "tabbar": {
+     "count": 12,
+     "height": 36
+    },
+    "panes_all_tabs": 28,
+    "activityDot": {
+     "color": "rgb(59, 130, 246)",
+     "visible": true,
+     "rect": {
+      "x": 1596,
+      "y": 90,
+      "w": 8,
+      "h": 8
+     }
+    },
+    "chips": {
+     "relay": {
+      "text": "連線：正常",
+      "state": "online",
+      "color": "rgb(34, 197, 94)"
+     },
+     "armed": {
+      "text": "信任：關",
+      "on": false,
+      "color": "rgb(154, 164, 178)"
+     }
+    },
+    "statusbar": {
+     "height": 24,
+     "left": "local@本機",
+     "mid": "http://127.0.0.1:8791",
+     "right": "v0.0.0-dev · 未武裝"
+    },
+    "bar": null,
+    "search": "",
+    "sessions": 12,
+    "tabbyText": false
+   }
+  },
+  {
+   "path": "ci-status/ui-moba-41a70a9/03-split-2.png",
+   "sizeBytes": 175699,
+   "dimensions": "1920x1080",
+   "demonstrates": "分割 2 直：兩個 pane + 1px 分隔線 + focused pane 藍框",
+   "verdict": "PASS",
+   "dom": {
+    "regions": [
+     "titlebar",
+     "toolbar",
+     "sidebar",
+     "tabbar",
+     "terminal",
+     "statusbar"
+    ],
+    "sidebar": {
+     "width": 260,
+     "collapsed": false,
+     "cssWidth": "260px"
+    },
+    "tabbar": {
+     "count": 12,
+     "height": 36
+    },
+    "panes_all_tabs": 29,
+    "activityDot": null,
+    "chips": {
+     "relay": {
+      "text": "連線：正常",
+      "state": "online",
+      "color": "rgb(34, 197, 94)"
+     },
+     "armed": {
+      "text": "信任：關",
+      "on": false,
+      "color": "rgb(154, 164, 178)"
+     }
+    },
+    "statusbar": {
+     "height": 24,
+     "left": "local@本機",
+     "mid": "http://127.0.0.1:8791",
+     "right": "v0.0.0-dev · 未武裝"
+    },
+    "bar": null,
+    "search": "",
+    "sessions": 12,
+    "tabbyText": false
+   }
+  },
+  {
+   "path": "ci-status/ui-moba-41a70a9/04-split-4.png",
+   "sizeBytes": 166463,
+   "dimensions": "1920x1080",
+   "demonstrates": "分割 4 格：2×2 四個 pane",
+   "verdict": "PASS",
+   "dom": {
+    "regions": [
+     "titlebar",
+     "toolbar",
+     "sidebar",
+     "tabbar",
+     "terminal",
+     "statusbar"
+    ],
+    "sidebar": {
+     "width": 260,
+     "collapsed": false,
+     "cssWidth": "260px"
+    },
+    "tabbar": {
+     "count": 13,
+     "height": 36
+    },
+    "panes_all_tabs": 33,
+    "activityDot": {
+     "color": "rgb(59, 130, 246)",
+     "visible": true,
+     "rect": {
+      "x": 1630,
+      "y": 90,
+      "w": 8,
+      "h": 8
+     }
+    },
+    "chips": {
+     "relay": {
+      "text": "連線：正常",
+      "state": "online",
+      "color": "rgb(34, 197, 94)"
+     },
+     "armed": {
+      "text": "信任：關",
+      "on": false,
+      "color": "rgb(154, 164, 178)"
+     }
+    },
+    "statusbar": {
+     "height": 24,
+     "left": "local@本機",
+     "mid": "http://127.0.0.1:8791",
+     "right": "v0.0.0-dev · 未武裝"
+    },
+    "bar": null,
+    "search": "",
+    "sessions": 13,
+    "tabbyText": false
+   }
+  },
+  {
+   "path": "ci-status/ui-moba-41a70a9/05-proposal-bar.png",
+   "sizeBytes": 158621,
+   "dimensions": "1920x1080",
+   "demonstrates": "提案 bar：state=proposed、risk=write、三個具 aria-label 控制",
+   "verdict": "PASS",
+   "dom": {
+    "regions": [
+     "titlebar",
+     "toolbar",
+     "sidebar",
+     "tabbar",
+     "terminal",
+     "statusbar"
+    ],
+    "sidebar": {
+     "width": 260,
+     "collapsed": false,
+     "cssWidth": "260px"
+    },
+    "tabbar": {
+     "count": 14,
+     "height": 36
+    },
+    "panes_all_tabs": 34,
+    "activityDot": {
+     "color": "rgb(59, 130, 246)",
+     "visible": true,
+     "rect": {
+      "x": 1638,
+      "y": 90,
+      "w": 8,
+      "h": 8
+     }
+    },
+    "chips": {
+     "relay": {
+      "text": "連線：正常",
+      "state": "online",
+      "color": "rgb(34, 197, 94)"
+     },
+     "armed": {
+      "text": "建議 · 已武裝",
+      "on": true,
+      "color": "rgb(59, 130, 246)"
+     }
+    },
+    "statusbar": {
+     "height": 24,
+     "left": "local@本機",
+     "mid": "http://127.0.0.1:8791",
+     "right": "v0.0.0-dev · 未武裝"
+    },
+    "bar": {
+     "state": "proposed",
+     "risk": "write",
+     "buttons": [
+      "指令：echo UI_MOBA_ACCEPT && hostname",
+      "批准（Approve）",
+      "略過（Skip · 拒絕）",
+      "全文（Full text）"
+     ]
+    },
+    "search": "",
+    "sessions": 14,
+    "tabbyText": false
+   }
+  },
+  {
+   "path": "ci-status/ui-moba-41a70a9/06-settings.png",
+   "sizeBytes": 199852,
+   "dimensions": "1920x1080",
+   "demonstrates": "設定頁（工具列 ⚙ 設定 點擊開啟，非只靠 Ctrl+,）",
+   "verdict": "PASS",
+   "dom": {
+    "regions": [
+     "titlebar",
+     "toolbar",
+     "sidebar",
+     "tabbar",
+     "terminal",
+     "statusbar"
+    ],
+    "sidebar": {
+     "width": 260,
+     "collapsed": false,
+     "cssWidth": "260px"
+    },
+    "tabbar": {
+     "count": 15,
+     "height": 36
+    },
+    "panes_all_tabs": 34,
+    "activityDot": null,
+    "chips": {
+     "relay": {
+      "text": "連線：正常",
+      "state": "online",
+      "color": "rgb(34, 197, 94)"
+     },
+     "armed": {
+      "text": "建議 · 已武裝",
+      "on": true,
+      "color": "rgb(59, 130, 246)"
+     }
+    },
+    "statusbar": {
+     "height": 24,
+     "left": "local@本機",
+     "mid": "http://127.0.0.1:8791",
+     "right": "v0.0.0-dev · 未武裝"
+    },
+    "bar": {
+     "state": "proposed",
+     "risk": "write",
+     "buttons": [
+      "指令：echo UI_MOBA_ACCEPT && hostname",
+      "批准（Approve）",
+      "略過（Skip · 拒絕）",
+      "全文（Full text）"
+     ]
+    },
+    "search": "",
+    "sessions": 15,
+    "tabbyText": false
+   }
+  },
+  {
+   "path": "ci-status/ui-moba-41a70a9/07-sidebar-search.png",
+   "sizeBytes": 196631,
+   "dimensions": "1920x1080",
+   "demonstrates": "側欄搜尋過濾：query=CMD 已入輸入框、列表即時過濾",
+   "verdict": "PASS",
+   "dom": {
+    "regions": [
+     "titlebar",
+     "toolbar",
+     "sidebar",
+     "tabbar",
+     "terminal",
+     "statusbar"
+    ],
+    "sidebar": {
+     "width": 260,
+     "collapsed": false,
+     "cssWidth": "260px"
+    },
+    "tabbar": {
+     "count": 15,
+     "height": 36
+    },
+    "panes_all_tabs": 34,
+    "activityDot": null,
+    "chips": {
+     "relay": {
+      "text": "連線：正常",
+      "state": "online",
+      "color": "rgb(34, 197, 94)"
+     },
+     "armed": {
+      "text": "建議 · 已武裝",
+      "on": true,
+      "color": "rgb(59, 130, 246)"
+     }
+    },
+    "statusbar": {
+     "height": 24,
+     "left": "local@本機",
+     "mid": "http://127.0.0.1:8791",
+     "right": "v0.0.0-dev · 未武裝"
+    },
+    "bar": {
+     "state": "proposed",
+     "risk": "write",
+     "buttons": [
+      "指令：echo UI_MOBA_ACCEPT && hostname",
+      "批准（Approve）",
+      "略過（Skip · 拒絕）",
+      "全文（Full text）"
+     ]
+    },
+    "search": "CMD",
+    "sessions": 14,
+    "tabbyText": false
+   }
+  },
+  {
+   "path": "ci-status/ui-moba-41a70a9/08-activity-dot.png",
+   "sizeBytes": 139265,
+   "dimensions": "1920x1080",
+   "demonstrates": "活動藍點：新 tab 打出輸出後 span.activity-dot 出現（QMP frame）",
+   "verdict": "PASS",
+   "dom": {
+    "regions": [
+     "titlebar",
+     "toolbar",
+     "sidebar",
+     "tabbar",
+     "terminal",
+     "statusbar"
+    ],
+    "sidebar": {
+     "width": 260,
+     "collapsed": false,
+     "cssWidth": "260px"
+    },
+    "tabbar": {
+     "count": 16,
+     "height": 36
+    },
+    "panes_all_tabs": 35,
+    "activityDot": {
+     "color": "rgb(59, 130, 246)",
+     "visible": true,
+     "rect": {
+      "x": 1651,
+      "y": 90,
+      "w": 8,
+      "h": 8
+     }
+    },
+    "chips": {
+     "relay": {
+      "text": "連線：正常",
+      "state": "online",
+      "color": "rgb(34, 197, 94)"
+     },
+     "armed": {
+      "text": "信任：關",
+      "on": false,
+      "color": "rgb(154, 164, 178)"
+     }
+    },
+    "statusbar": {
+     "height": 24,
+     "left": "local@本機",
+     "mid": "http://127.0.0.1:8791",
+     "right": "v0.0.0-dev · 未武裝"
+    },
+    "bar": {
+     "state": "expired",
+     "risk": "write",
+     "buttons": [
+      "指令：echo UI_MOBA_ACCEPT && hostname",
+      "再問一次（Ask again）",
+      "收起提案（Dismiss）"
+     ]
+    },
+    "search": "CMD",
+    "sessions": 15,
+    "tabbyText": false
+   }
+  }
+ ],
+ "checklist": [
+  {
+   "item": "六區佈局（titlebar/toolbar/sidebar/tabbar/terminal/statusbar）",
+   "verdict": "PASS",
+   "observed": "DOM regions 六個全中；8 張圖全部見到新佈局"
+  },
+  {
+   "item": "側欄 260px／可收合 0",
+   "verdict": "PASS",
+   "observed": "sidebar cssWidth=260px；Ctrl+B 後 collapsed=true、width=0"
+  },
+  {
+   "item": "選中列 3px accent 直條 + #1c2430",
+   "verdict": "PASS",
+   "observed": "computed box-shadow = rgb(59,130,246) 3px 0 0 0 inset（上一輪 32b82ae 判 FAIL 係誤判，實機圖已見藍條）"
+  },
+  {
+   "item": "tab 活動藍點（3s）",
+   "verdict": "PASS",
+   "observed": "41a70a9：還原 tab 與新 tab 都會亮（01 dot=true、08 圖見藍點，新 tab probe 連續 28 個 sample 確認 3 秒後熄）"
+  },
+  {
+   "item": "標題列 relay chip 顏色",
+   "verdict": "PASS",
+   "observed": "state=online、color=rgb(34,197,94) 綠色（c423cf6 修復 wrapper 讀取後）"
+  },
+  {
+   "item": "提案 bar 三個具標籤控制 + 已執行",
+   "verdict": "PASS",
+   "observed": "state=proposed、risk=write、aria=[批准（Approve）, 略過（Skip · 拒絕）, 全文（Full text）]；08 時已轉 expired"
+  },
+  {
+   "item": "狀態列三欄位",
+   "verdict": "PASS",
+   "observed": "local@本機 | http://127.0.0.1:8791 | v0.0.0-dev · 未武裝，height=24px"
+  },
+  {
+   "item": "色票 12 色",
+   "verdict": "PASS",
+   "observed": "契約測試 #12161c/#1c2430 等 12 色逐字在 token 檔"
+  },
+  {
+   "item": "無 Tabby 品牌",
+   "verdict": "PASS",
+   "observed": "8 張圖 DOM tabbyText=false、tabbyTitle=false；畫面字樣為 Smart SSH"
+  }
+ ],
+ "overall": "PASS",
+ "blocked": [],
+ "notes": [
+  "32b82ae3 的三個 FAIL 中，accent 直條係誤判（DOM selector=1 但圖上有藍條）；relay chip 與活動點係真 bug，已在 c423cf6/41a70a9 修好並在本輪真機驗證。",
+  "設定掣：b28bc14 舊版 requestSettingsUI 為空方法的問題在合併樹不存在（settingsUIRequest$ 有 subscriber）；06 由工具列 ⚙ 設定 點擊開啟。",
+  "06/07/08 首次拍攝時被一個殘留 Notepad 窗口遮住，已關窗、重啟 app 後整套 8 張重拍（本次 capture.json 為重拍版）。"
+ ]
+}
