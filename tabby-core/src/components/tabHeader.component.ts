@@ -11,7 +11,7 @@ import { ConfigService } from '../services/config.service'
 import { BaseComponent } from './base.component'
 import { MenuItemOptions } from '../api/menu'
 import { PlatformService } from '../api/platform'
-import { ACTIVITY_DOT_TTL_MS, TAB_MENU_LABELS, tabCloseTargets } from '../../../smartssh/core/workspaceLayout.mjs'
+import { ACTIVITY_DOT_TTL_MS, TAB_MENU_LABELS, tabCloseTargets, resolveSessionTab } from '../../../smartssh/core/workspaceLayout.mjs'
 
 /** @hidden */
 @Component({
@@ -63,13 +63,18 @@ export class TabHeaderComponent extends BaseComponent {
         // auditTime(120) folds a burst into one pulse so 4 MB of `cat` restarts the timer once per
         // 120ms instead of thousands of times. A non-terminal tab has no `binaryOutput$` and falls
         // back to the boolean `activity$`, so the dot still works for other tab kinds.
-        const output$: any = (this.tab as any)?.binaryOutput$
+        //
+        // The tab header is bound to `app.tabs`, which only holds SplitTabComponent wrappers — the
+        // wrapper has no `binaryOutput$`, so reading `this.tab` directly never lit the dot even
+        // while the leaf terminal was streaming. Resolve to the tab that owns the session first.
+        const sessionTab: any = resolveSessionTab(this.tab) ?? this.tab
+        const output$: any = sessionTab?.binaryOutput$
         if (output$?.pipe) {
             this.subscribeUntilDestroyed(output$.pipe(auditTime(120)), () => {
                 this.zone.run(() => this.pulseActivityDot())
             })
         } else {
-            const activity$: any = (this.tab as any)?.activity$
+            const activity$: any = sessionTab?.activity$
             if (activity$?.subscribe) {
                 this.subscribeUntilDestroyed(activity$, (active: boolean) => {
                     if (active) {
@@ -90,11 +95,11 @@ export class TabHeaderComponent extends BaseComponent {
 
         // The dot is a fact about the session, never about the tab's title: read the session the
         // terminal tab publishes, flip red on closed$, and leave the dot absent until there is one.
-        const sessionSource: any = (this.tab as any)?.sessionChanged$
+        const sessionSource: any = sessionTab?.sessionChanged$
         if (sessionSource?.subscribe) {
             this.subscribeUntilDestroyed(sessionSource, (session: any) => this.applySession(session))
         } else {
-            this.applySession((this.tab as any)?.session ?? null)
+            this.applySession(sessionTab?.session ?? null)
         }
     }
 

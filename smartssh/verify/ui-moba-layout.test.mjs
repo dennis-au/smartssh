@@ -41,6 +41,7 @@ const FILES = {
   appRootTs: 'tabby-core/src/components/appRoot.component.ts',
   titleBarPug: 'tabby-core/src/components/titleBar.component.pug',
   titleBarScss: 'tabby-core/src/components/titleBar.component.scss',
+  titleBarTs: 'tabby-core/src/components/titleBar.component.ts',
   tabHeaderPug: 'tabby-core/src/components/tabHeader.component.pug',
   tabHeaderScss: 'tabby-core/src/components/tabHeader.component.scss',
   tabHeaderTs: 'tabby-core/src/components/tabHeader.component.ts',
@@ -455,4 +456,73 @@ test('mutant: dropping a new palette value turns the palette check red', () => {
   const mutant = tokens.replace('    --sms-sidebar: #12161c;\n', '')
   assert.notEqual(mutant, tokens, 'the mutant must actually delete the #12161c token')
   assert.throws(() => assertPalette(mutant), /#12161c/)
+})
+
+/* ================================================ split-wrapper session resolution (runtime fix)
+ *
+ * The VM 210 run proved the layout renders, but two live indicators stayed dark: the tab activity
+ * dot and the title bar's relay chip. Both read per-session members off `this.tab` /
+ * `app.activeTab`, which are always `SplitTabComponent` wrappers (AppService.wrapAndAddTab) and
+ * carry none of them. These assertions pin the resolution that fixes it:
+ *   1. behaviour — `resolveSessionTab()` walks a wrapper (nested, focused, cyclic) to the leaf;
+ *   2. wiring — the tab header and the title bar call it before reading session state.
+ * A source-only check would pass on a helper nobody calls, and a behaviour-only check would pass on
+ * components that still read the wrapper, so both live here.
+ */
+
+function assertSessionResolution (mjs, tabHeaderTs, titleBarTs) {
+  assert.ok(mjs, 'smartssh/core/workspaceLayout.mjs must exist')
+  assert.equal(typeof mjs.resolveSessionTab, 'function',
+    'workspaceLayout.mjs must export resolveSessionTab() to see through a split wrapper')
+
+  const leaf = { id: 'leaf', binaryOutput$: {}, smartsshConnection: 'online' }
+  const wrapper = { id: 'wrapper', getAllTabs: () => [leaf] }
+  assert.equal(mjs.resolveSessionTab(wrapper), leaf,
+    'a SplitTabComponent wrapper must resolve to the leaf tab that owns the session')
+  assert.equal(mjs.resolveSessionTab(leaf), leaf,
+    'a leaf tab is its own session tab')
+  assert.equal(mjs.resolveSessionTab(null), null,
+    'no tab resolves to no session tab')
+
+  const a = { id: 'a' }
+  const b = { id: 'b' }
+  const inner = { id: 'inner', getAllTabs: () => [a, b], focusedTab: b }
+  const outer = { id: 'outer', getAllTabs: () => [inner], focusedTab: inner }
+  assert.equal(mjs.resolveSessionTab(outer), b,
+    'a nested 4-pane split resolves to the focused leaf pane')
+
+  const cyclic = { id: 'cyclic', getAllTabs: () => [cyclic] }
+  assert.equal(mjs.resolveSessionTab(cyclic), null,
+    'a cyclic split tree resolves to null instead of hanging')
+
+  assert.match(tabHeaderTs, /resolveSessionTab\(this\.tab\)/,
+    'the tab header must resolve its SplitTabComponent wrapper before subscribing to output')
+  assert.doesNotMatch(tabHeaderTs, /\(this\.tab as any\)\?\.binaryOutput\$/,
+    'the tab header must not read binaryOutput$ off the split wrapper')
+  assert.match(titleBarTs, /resolveSessionTab\(this\.app\.activeTab\)/,
+    'the title bar must resolve the active split wrapper before reading the relay chips')
+  assert.doesNotMatch(titleBarTs, /activeTab as any as SmartsshTabState/,
+    'the title bar must not read smartsshConnection off the split wrapper')
+}
+
+test('a split wrapper resolves to the leaf tab that owns the session', () => {
+  assert.doesNotThrow(() => assertSessionResolution(layout, read(FILES.tabHeaderTs), read(FILES.titleBarTs)))
+})
+
+test('mutant: reading session state off the split wrapper turns the resolver check red', () => {
+  const tabHeaderTs = read(FILES.tabHeaderTs)
+  const titleBarTs = read(FILES.titleBarTs)
+  assert.doesNotThrow(() => assertSessionResolution(layout, tabHeaderTs, titleBarTs))
+
+  const mutantHeader = tabHeaderTs
+    .replace('resolveSessionTab(this.tab) ?? this.tab', 'this.tab as any')
+  assert.notEqual(mutantHeader, tabHeaderTs, 'the mutant must actually drop the wrapper resolution')
+  assert.throws(() => assertSessionResolution(layout, mutantHeader, titleBarTs),
+    /must resolve its SplitTabComponent wrapper/)
+
+  const mutantTitle = titleBarTs
+    .replace('const active: any = resolveSessionTab(this.app.activeTab)', 'const active: any = this.app.activeTab')
+  assert.notEqual(mutantTitle, titleBarTs, 'the mutant must actually drop the title-bar resolution')
+  assert.throws(() => assertSessionResolution(layout, tabHeaderTs, mutantTitle),
+    /must resolve the active split wrapper/)
 })

@@ -111,6 +111,41 @@ export function sessionHost (tab) {
   return sessionEndpoint(tab).host
 }
 
+/**
+ * The tab that actually owns the live session, seen through the split wrapper.
+ *
+ * `app.tabs` only ever holds `SplitTabComponent` wrappers (AppService.wrapAndAddTab), and the
+ * wrapper publishes none of the per-session members: no `binaryOutput$`, no `sessionChanged$`, no
+ * `smartsshConnection`. Reading them off the wrapper therefore reported "offline"/"unarmed" and
+ * never lit the activity dot even though the leaf terminal was streaming and relayed. Walk to the
+ * leaf that owns the session instead — the wrapper's `getAllTabs()` already flattens nesting — and
+ * prefer the focused pane so a split reports the pane the operator is typing in.
+ */
+export function resolveSessionTab (tab) {
+  const seen = new Set()
+  let node = tab
+  while (node && typeof node === 'object' && !seen.has(node)) {
+    seen.add(node)
+    let children = null
+    try {
+      children = typeof node.getAllTabs === 'function' ? node.getAllTabs() : null
+    } catch {
+      children = null
+    }
+    if (!Array.isArray(children) || children.length === 0) {
+      return node
+    }
+    let next = null
+    try {
+      next = node.focusedTab ?? null
+    } catch {
+      next = null
+    }
+    node = next && children.includes(next) ? next : children[0]
+  }
+  return null
+}
+
 
 /**
  * Instant filter over the session tree. Name and host are both searched (an operator looking for
