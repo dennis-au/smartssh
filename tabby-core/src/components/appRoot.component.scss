@@ -11,9 +11,12 @@
     animation: 0.5s ease-out fadeIn;
     transition: 0.25s background;
 
-    // 28px tab bar (design spec): the title bar above it is 32px, drawn by title-bar.
-    --tabs-height: var(--sms-tabbar-height, 28px);
+    // 36px tab row (MobaXterm layout, card t_275502a5): the row is 36px while a tab header keeps
+    // its own 28px height, so the accent underline still sits on the row's baseline.
+    --tabs-height: var(--sms-tabbar-height, 36px);
     --side-tab-width: calc(200px * var(--spaciness));
+    // The sidebar's width variable. Dragging rewrites it inline (200–400); Ctrl+B collapses to 0.
+    --sidebar-w: var(--sms-sidebar-w, 260px);
 }
 
 $tab-border-radius: 4px;
@@ -226,4 +229,456 @@ hotkey-hint {
 .btn-tab-bar:focus-visible {
     outline: 2px solid var(--sms-accent);
     outline-offset: -2px;
+}
+
+/* ================================================================ MobaXterm workspace (t_275502a5)
+ *
+ * Six regions top to bottom: #titlebar 32px, #toolbar 44px, then a flex row of #sidebar 260px and
+ * the tab-bar + #terminal stack, then #statusbar 24px. Every colour is a var(--sms-*) token; the
+ * sidebar width is the --sidebar-w variable so a drag and Ctrl+B are the same mechanism.
+ */
+
+// B. 工具列 44px
+.toolbar {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 44px;
+    padding: 0 10px;
+    box-sizing: border-box;
+    background: var(--sms-panel);
+    border-bottom: 1px solid var(--sms-border);
+    -webkit-app-region: no-drag;
+
+    .tool-spacer {
+        flex: 1 1 auto;
+        min-width: 4px;
+    }
+
+    .tool-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 32px;
+        padding: 0 12px;
+        box-sizing: border-box;
+        border: 1px solid transparent;
+        border-radius: 8px;
+        background: transparent;
+        color: var(--sms-fg);
+        font-size: 13px;
+        line-height: 1;
+        cursor: pointer;
+        transition: background 0.12s ease-out, transform 0.06s ease-out;
+
+        .tool-key {
+            font-size: 13px;
+            color: var(--sms-fg-dim);
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--sms-accent);
+            outline-offset: -2px;
+        }
+
+        &.open {
+            background: var(--sms-selected);
+        }
+
+        .hist-count {
+            min-width: 16px;
+            padding: 0 4px;
+            border-radius: 8px;
+            background: var(--sms-accent);
+            color: white;
+            font-size: 11px;
+            line-height: 16px;
+            text-align: center;
+        }
+    }
+}
+
+// The proposal history drawer drops from the toolbar's right edge.
+.proposal-history {
+    position: absolute;
+    top: 76px;
+    right: 10px;
+    z-index: 20;
+    width: 420px;
+    max-height: 320px;
+    overflow-y: auto;
+    padding: 8px;
+    box-sizing: border-box;
+    border: 1px solid var(--sms-border);
+    border-radius: 10px;
+    background: var(--sms-panel);
+    box-shadow: var(--sms-shadow-bar);
+    color: var(--sms-fg);
+    font-size: 12px;
+
+    .ph-head {
+        padding: 4px 6px 8px;
+        color: var(--sms-fg-dim);
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+    }
+
+    .ph-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 4px 6px;
+        border-radius: 6px;
+
+        &:hover {
+            background: var(--sms-selected);
+        }
+
+        .ph-cmd {
+            flex: 1 1 auto;
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+            font-family: var(--sms-font-mono);
+        }
+
+        .ph-state {
+            flex: none;
+            padding: 0 6px;
+            border-radius: 8px;
+            border: 1px solid var(--sms-border);
+            color: var(--sms-fg-dim);
+            font-size: 11px;
+            line-height: 16px;
+
+            &[data-terminal='executed'] {
+                border-color: var(--sms-success);
+                color: var(--sms-success);
+            }
+
+            &[data-terminal='dismissed'],
+            &[data-terminal='rejected'] {
+                border-color: var(--sms-danger);
+                color: var(--sms-danger);
+            }
+        }
+    }
+
+    .ph-empty {
+        padding: 10px 6px;
+        color: var(--sms-fg-dim);
+    }
+}
+
+// C. 側欄 — width comes from --sidebar-w so the drag and the collapse cannot disagree.
+.sidebar {
+    flex: 0 0 var(--sidebar-w);
+    width: var(--sidebar-w);
+    min-width: 0;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--sms-sidebar);
+    border-right: 1px solid var(--sms-border);
+
+    .sidebar-head {
+        flex: none;
+        padding: 6px;
+        box-sizing: border-box;
+    }
+
+    .sidebar-search {
+        width: 100%;
+        height: 32px;
+        padding: 0 8px;
+        box-sizing: border-box;
+        border: 1px solid var(--sms-border);
+        border-radius: 8px;
+        background: var(--sms-panel);
+        color: var(--sms-fg);
+        font-size: 12px;
+
+        &::placeholder {
+            color: var(--sms-fg-dim);
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--sms-accent);
+            outline-offset: -2px;
+        }
+    }
+
+    .sidebar-tree {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        overflow-x: hidden;
+        padding: 0 6px 6px;
+    }
+
+    .session-folder {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        width: 100%;
+        height: 28px;
+        padding: 0 6px;
+        box-sizing: border-box;
+        border: none;
+        border-radius: 6px;
+        background: transparent;
+        color: var(--sms-fg-dim);
+        font-size: 11px;
+        text-align: left;
+        cursor: pointer;
+
+        .folder-caret {
+            width: 10px;
+        }
+
+        &:hover {
+            background: var(--sms-selected);
+        }
+    }
+
+    // 40px rows: 16px icon, 13px name, 11px dim host. The selected row is the MobaXterm marker the
+    // card asks for: #1c2430 background plus a 3px accent bar on the left edge.
+    .session-item {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        min-height: 40px;
+        padding: 2px 8px 2px 10px;
+        box-sizing: border-box;
+        border: none;
+        background: transparent;
+        color: var(--sms-fg);
+        text-align: left;
+        cursor: pointer;
+
+        &.hidden {
+            display: none;
+        }
+
+        .session-icon {
+            flex: none;
+            width: 16px;
+            font-size: 13px;
+            line-height: 16px;
+            text-align: center;
+        }
+
+        .session-text {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+
+        .session-name {
+            font-size: 13px;
+            line-height: 17px;
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+
+        .session-host {
+            font-size: 11px;
+            line-height: 14px;
+            color: var(--sms-fg-dim);
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--sms-accent);
+            outline-offset: -2px;
+        }
+    }
+
+    .session-empty {
+        padding: 18px 10px;
+        text-align: center;
+
+        .session-empty-title {
+            color: var(--sms-fg);
+            font-size: 13px;
+        }
+
+        .session-empty-hint {
+            margin-top: 4px;
+            color: var(--sms-fg-dim);
+            font-size: 11px;
+        }
+    }
+
+    .sidebar-ftp {
+        flex: none;
+        height: 180px;
+        display: flex;
+        flex-direction: column;
+        border-top: 1px solid var(--sms-border);
+        background: var(--sms-panel);
+
+        &.ftp-collapsed {
+            height: auto;
+        }
+
+        .ftp-head {
+            flex: none;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 28px;
+            padding: 0 10px;
+            border: none;
+            background: transparent;
+            color: var(--sms-fg-dim);
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            cursor: pointer;
+
+            &:hover {
+                color: var(--sms-fg);
+            }
+        }
+
+        .ftp-body {
+            flex: 1 1 auto;
+            min-height: 0;
+            padding: 4px 10px;
+            color: var(--sms-fg-dim);
+            font-size: 11px;
+            overflow-y: auto;
+        }
+
+        .ftp-path {
+            font-family: var(--sms-font-mono);
+            color: var(--sms-fg);
+        }
+    }
+}
+
+// Flat selectors for the three states the layout contract pins: a nested `&:hover` is the same rule
+// at runtime, but the contract test reads source text and a nested form is needlessly ambiguous.
+.sidebar.collapsed {
+    width: 0;
+    flex-basis: 0;
+    border-right: none;
+}
+
+.tool-btn:hover {
+    background: var(--sms-selected);
+}
+
+.tool-btn:active {
+    transform: translateY(1px);
+}
+
+.session-item:hover {
+    background: var(--sms-selected);
+}
+
+.session-item.selected {
+    background: var(--sms-selected);
+    box-shadow: inset 3px 0 0 0 var(--sms-accent);
+}
+
+.sidebar-resizer {
+    flex: 0 0 4px;
+    width: 4px;
+    cursor: col-resize;
+    background: transparent;
+
+    &.hidden {
+        display: none;
+    }
+
+    &:hover {
+        background: var(--sms-accent);
+    }
+}
+
+.window.h-100.d-flex {
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+// D. Tab 列 36px
+#tabbar {
+    flex: none;
+    height: 36px;
+    box-sizing: border-box;
+    background: var(--sms-panel);
+    border-bottom: 1px solid var(--sms-border);
+
+    .tab-new {
+        flex: none;
+        width: 28px;
+        height: 26px;
+        margin: 5px 2px 0 4px;
+        border: 1px solid transparent;
+        border-radius: 6px;
+        background: transparent;
+        color: var(--sms-fg-dim);
+        font-size: 15px;
+        line-height: 1;
+        cursor: pointer;
+
+        &:hover {
+            background: var(--sms-selected);
+            color: var(--sms-fg);
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--sms-accent);
+            outline-offset: -2px;
+        }
+    }
+}
+
+// E. 終端區 — the split focus frame lives in splitTab.component.scss (it owns `.child`).
+
+// G. 狀態列 24px
+.statusbar {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 24px;
+    padding: 0 10px;
+    box-sizing: border-box;
+    background: var(--sms-panel);
+    border-top: 1px solid var(--sms-border);
+    color: var(--sms-fg-dim);
+    font-size: 11px;
+    user-select: none;
+
+    .status-left {
+        flex: 0 1 auto;
+        color: var(--sms-fg);
+        white-space: nowrap;
+    }
+
+    .status-mid {
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        text-align: center;
+        font-family: var(--sms-font-mono);
+    }
+
+    .status-right {
+        flex: 0 0 auto;
+        white-space: nowrap;
+    }
 }

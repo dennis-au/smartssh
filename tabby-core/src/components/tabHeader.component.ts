@@ -11,6 +11,7 @@ import { ConfigService } from '../services/config.service'
 import { BaseComponent } from './base.component'
 import { MenuItemOptions } from '../api/menu'
 import { PlatformService } from '../api/platform'
+import { ACTIVITY_DOT_TTL_MS } from '../../../smartssh/core/workspaceLayout.mjs'
 
 /** @hidden */
 @Component({
@@ -29,6 +30,10 @@ export class TabHeaderComponent extends BaseComponent {
      * closed. `unknown` draws no dot, so a tab that never connected claims nothing.
      */
     connection: 'connected' | 'disconnected' | 'unknown' = 'unknown'
+
+    /** The 3s activity dot (card D, t_275502a5): on while new output is arriving, off after 3s. */
+    activityDot = false
+    private activityDotTimer: any = null
 
     @HostBinding('attr.role') role = 'tab'
     @HostBinding('attr.aria-selected') get ariaSelected (): string { return this.active ? 'true' : 'false' }
@@ -54,6 +59,16 @@ export class TabHeaderComponent extends BaseComponent {
     }
 
     ngOnInit () {
+        // 3s activity dot: every output byte lights it, and the timer is the only thing that turns it
+        // off, so a burst of output does not leave a permanently lit dot.
+        const activity = (this.tab as any)?.activity$
+        if (activity?.subscribe) {
+            this.subscribeUntilDestroyed(activity, (active: boolean) => {
+                this.zone.run(() => this.setActivityDot(active))
+            })
+        }
+        this.subscribeUntilDestroyed(this.destroyed$, () => this.setActivityDot(false))
+
         this.subscribeUntilDestroyed(this.tab.progress$.pipe(
             auditTime(300),
         ), progress => {
@@ -83,6 +98,21 @@ export class TabHeaderComponent extends BaseComponent {
             this.subscribeUntilDestroyed(session.closed$, () => {
                 this.zone.run(() => { this.connection = 'disconnected' })
             })
+        }
+    }
+
+    /** Light/hide the 3s dot. A new burst restarts the timer instead of stacking another one. */
+    private setActivityDot (active: boolean): void {
+        if (this.activityDotTimer) {
+            clearTimeout(this.activityDotTimer)
+            this.activityDotTimer = null
+        }
+        this.activityDot = active
+        if (active) {
+            this.activityDotTimer = setTimeout(() => {
+                this.activityDotTimer = null
+                this.zone.run(() => { this.activityDot = false })
+            }, ACTIVITY_DOT_TTL_MS)
         }
     }
 

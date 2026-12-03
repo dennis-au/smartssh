@@ -18,6 +18,27 @@ import { TabBodyComponent } from './tabBody.component'
 import { SplitTabComponent } from './splitTab.component'
 import { AppService, Command, CommandLocation, FileTransfer, HostWindowService, PlatformService } from '../api'
 import { dblclickAction } from '../../../smartssh/core/titlebarDblclick.mjs'
+import {
+    SIDEBAR_DEFAULT,
+    sidebarWidth as computeSidebarWidth,
+    resizeSidebarWidth,
+    toggleSidebarCollapsed,
+    filterSessions,
+    groupSessions,
+    splitPlan,
+    statusModel,
+} from '../../../smartssh/core/workspaceLayout.mjs'
+import { getProposalHistory } from '../../../smartssh/app/proposalService.mjs'
+
+/** One row of the workspace sidebar: an open tab seen as a session. */
+interface SidebarSession {
+    id: string
+    name: string
+    host: string
+    folder: string
+    active: boolean
+    tab: BaseTabComponent
+}
 
 function makeTabAnimation (dimension: string, size: number) {
     return [
@@ -78,6 +99,19 @@ export class AppRootComponent {
     activeTransfers: FileTransfer[] = []
     private logger: Logger
 
+    /* ---------------------------------------------------------------- workspace (t_275502a5) */
+    /** Ctrl+B collapses to 0; the drag rewrites `sideWidth` inside 200–400. */
+    sidebarCollapsed = false
+    sideWidth = SIDEBAR_DEFAULT
+    sidebarQuery = ''
+    ftpCollapsed = false
+    historyOpen = false
+    proposalHistory: any[] = []
+    private collapsedFolders = new Set<string>()
+    private sidebarResizeCleanup: (() => void) | null = null
+    private appVersion = ''
+    private historyTimer: any = null
+
     constructor (
         private hotkeys: HotkeysService,
         private commands: CommandService,
@@ -93,9 +127,15 @@ export class AppRootComponent {
     ) {
         // document.querySelector('app-root')?.remove()
         this.logger = log.create('main')
-        this.logger.info('v', platform.getAppVersion())
+        this.appVersion = platform.getAppVersion()
+        this.logger.info('v', this.appVersion)
 
         this.hotkeys.hotkey$.subscribe((hotkey: string) => {
+            // Ctrl+B works with or without a tab open: the sidebar is part of the chrome.
+            if (hotkey === 'toggle-sidebar') {
+                this.toggleSidebar()
+                return
+            }
             if (hotkey.startsWith('tab-')) {
                 const index = parseInt(hotkey.split('-')[1])
                 if (index <= this.app.tabs.length) {
@@ -320,5 +360,200 @@ export class AppRootComponent {
      */
     protected isTitleBarNeeded (): boolean {
         return this.config.store.appearance.frame !== 'native'
+    }
+
+    /* ================================================================ workspace (card t_275502a5) */
+
+    /** Rendered sidebar width: 0 when collapsed, otherwise the clamped drag value. */
+    get sidebarWidth (): number {
+        return computeSidebarWidth({ width: this.sideWidth, collapsed: this.sidebarCollapsed })
+    }
+
+    /**
+     * The sidebar's session tree. A session is an open tab: the name is what the operator sees on the
+     * tab, the secondary line is the SSH host (or 本機 for a local shell), and the folder separates
+     * the two so a search cannot hide a whole class of connection.
+     */
+    get sessions (): SidebarSession[] {
+        const active = this.app.activeTab
+        return this.app.tabs.map(tab => {
+            const anyTab: any = tab
+            const host = anyTab?.session?.profile?.options?.host ??
+                anyTab?.profile?.options?.host ??
+                anyTab?.getFocusedTab?.()?.session?.profile?.options?.host
+            return {
+                id: anyTab?.id ?? anyTab?.title ?? '',
+                name: tab.customTitle || tab.title || 'terminal',
+                host: host ? String(host) : '本機',
+                folder: host ? 'SSH' : '本機',
+                active: tab === active,
+                tab,
+            }
+        })
+    }
+
+    /** Search + folder grouping run on the pure module so the tree and its test agree. */
+    get sessionGroups (): Array<{ folder: string, children: SidebarSession[] }> {
+        return groupSessions(filterSessions(this.sessions, this.sidebarQuery)) as any
+    }
+
+    /** The SSH/SFTP panel exists only once a remote session does (card C). */
+    get ftpVisible (): boolean {
+        return this.sessions.some(session => session.host !== '本機')
+    }
+
+    get ftpPath (): string {
+        const remote = this.sessions.find(session => session.host !== '本機')
+        return remote ? `${remote.host}:~` : ''
+    }
+
+    /** The 24px status bar, one model for left/middle/right. */
+    get status (): any {
+        const anyTab: any = this.app.activeTab
+        const options: any = anyTab?.session?.profile?.options ?? anyTab?.profile?.options ?? {}
+        const relayUrl = String((globalThis as any).__smartsshRelayUrl ?? '')
+        return statusModel({
+            user: options.user ?? 'local',
+            host: options.host ?? 'local',
+            latencyMs: (globalThis as any).__smartsshRelayLatencyMs ?? null,
+            relayUrl,
+            version: this.appVersion,
+            armed: anyTab?.smartsshArmed === true,
+        })
+    }
+
+    onSidebarQuery (query: string): void {
+        this.sidebarQuery = query ?? ''
+    }
+
+    toggleSidebar (): void {
+        this.sidebarCollapsed = toggleSidebarCollapsed(this.sidebarCollapsed)
+    }
+
+    toggleFolder (folder: string): void {
+        if (this.collapsedFolders.has(folder)) {
+            this.collapsedFolders.delete(folder)
+        } else {
+            this.collapsedFolders.add(folder)
+        }
+    }
+
+    isFolderCollapsed (folder: string): boolean {
+        return this.collapsedFolders.has(folder)
+    }
+
+    selectSession (session: SidebarSession): void {
+        this.app.selectTab(session.tab)
+    }
+
+    toggleFtp (): void {
+        this.ftpCollapsed = !this.ftpCollapsed
+    }
+
+    /**
+     * Drag the sidebar between 200 and 400px. The listeners live on `window` (a fast drag leaves the
+     * 4px handle immediately) and are removed on mouseup so they cannot accumulate.
+     */
+    startSidebarResize (event: MouseEvent): void {
+        event.preventDefault()
+        const startX = event.clientX
+        const startWidth = this.sideWidth
+        this.sidebarResizeCleanup?.()
+        const move = (moveEvent: MouseEvent): void => {
+            this.sideWidth = resizeSidebarWidth(startWidth, moveEvent.clientX - startX)
+        }
+        const up = (): void => {
+            window.removeEventListener('mousemove', move)
+            window.removeEventListener('mouseup', up)
+            this.sidebarResizeCleanup = null
+        }
+        window.addEventListener('mousemove', move)
+        window.addEventListener('mouseup', up)
+        this.sidebarResizeCleanup = up
+    }
+
+    toggleHistory (): void {
+        this.historyOpen = !this.historyOpen
+        if (this.historyOpen) {
+            this.refreshProposalHistory()
+            // The drawer stays live while open: a proposal that finishes updates its row.
+            if (!this.historyTimer) {
+                this.historyTimer = setInterval(() => this.refreshProposalHistory(), 1000)
+            }
+        } else if (this.historyTimer) {
+            clearInterval(this.historyTimer)
+            this.historyTimer = null
+        }
+    }
+
+    /** Newest first, read from the service's ring (the ring itself is append order). */
+    refreshProposalHistory (): void {
+        try {
+            this.proposalHistory = getProposalHistory().slice().reverse()
+        } catch {
+            this.proposalHistory = []
+        }
+    }
+
+    /** ＋ 新連線: the same command the Profiles toolbar button runs, so there is one path. */
+    async newConnection (): Promise<void> {
+        try {
+            const commands = await this.commands.getCommands({ tab: this.app.activeTab ?? undefined })
+            const command = commands.find(x => x.id === 'core:profile-selector')
+            await command?.run?.()
+        } catch (error) {
+            this.logger.warn('newConnection failed', error)
+        }
+    }
+
+    /** ⚙ 設定: ask whichever plugin owns Preferences to open it (tabby-settings). */
+    openSettings (): void {
+        try {
+            this.hostApp.requestSettingsUI()
+        } catch (error) {
+            this.logger.warn('openSettings failed', error)
+        }
+    }
+
+    /** True only when the active tab really has more than one pane (the accent outline's gate). */
+    activeTabIsSplit (): boolean {
+        const active = this.app.activeTab
+        return active instanceof SplitTabComponent && active.getAllTabs().length > 1
+    }
+
+    /**
+     * ⿴ 分割 — the plan comes from workspaceLayout.splitPlan(), so "2 橫 / 2 直 / 4 格" is data and
+     * a ninth layout cannot be invented by the template.
+     */
+    async applySplit (kind: string): Promise<void> {
+        const active = this.app.activeTab
+        if (!(active instanceof SplitTabComponent)) {
+            return
+        }
+        let plan
+        try {
+            plan = splitPlan(kind)
+        } catch (error) {
+            this.logger.warn('unknown split layout', error)
+            return
+        }
+        try {
+            for (const step of plan.steps) {
+                if (step.on === 'active') {
+                    const target = active.getFocusedTab()
+                    if (!target) {
+                        return
+                    }
+                    await active.splitTab(target, step.direction as any)
+                } else {
+                    // 'each': split every pane that exists before this step, so a 4-grid is 2×2.
+                    for (const tab of active.getAllTabs().slice()) {
+                        await active.splitTab(tab, step.direction as any)
+                    }
+                }
+            }
+        } catch (error) {
+            this.logger.warn('applySplit failed', error)
+        }
     }
 }

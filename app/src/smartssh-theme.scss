@@ -12,7 +12,9 @@
 
 :root {
     --sms-bg: #0f1115;
+    --sms-sidebar: #12161c;
     --sms-panel: #161a20;
+    --sms-selected: #1c2430;
     --sms-border: #242a33;
     --sms-fg: #e6e9ee;
     --sms-fg-dim: #9aa4b2;
@@ -25,8 +27,11 @@
     --sms-radius-bar: 10px;
     --sms-radius-control: 8px;
     --sms-titlebar-height: 32px;
+    --sms-toolbar-height: 44px;
     --sms-bar-height: 56px;
-    --sms-tabbar-height: 28px;
+    --sms-tabbar-height: 36px;
+    --sms-statusbar-height: 24px;
+    --sms-sidebar-w: 260px;
     --sms-font-mono: 'Cascadia Mono', Consolas, monospace;
     --sms-shadow-bar: 0 6px 18px rgba(0, 0, 0, 0.38);
 }
@@ -34,7 +39,9 @@
 @media (prefers-color-scheme: light) {
     :root {
         --sms-bg: #f6f7f9;
+        --sms-sidebar: #eef1f5;
         --sms-panel: #ffffff;
+        --sms-selected: #e3e8ef;
         --sms-border: #d5dae1;
         --sms-fg: #14181e;
         --sms-fg-dim: #5b6673;

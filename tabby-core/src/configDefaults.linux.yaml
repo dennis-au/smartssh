@@ -3,6 +3,10 @@ hotkeys:
     - 'F11'
   close-tab:
     - 'Ctrl-Shift-W'
+  toggle-sidebar:
+    - 'Ctrl-B'
+  settings:
+    - 'Ctrl-,'
   reopen-tab:
     - 'Ctrl-Shift-Z'
   toggle-last-tab: []

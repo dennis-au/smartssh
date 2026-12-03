@@ -3,6 +3,10 @@ hotkeys:
     - 'Ctrl+⌘+F'
   close-tab:
     - '⌘-W'
+  toggle-sidebar:
+    - 'Ctrl-B'
+  settings:
+    - 'Ctrl-,'
   reopen-tab:
     - '⌘-Shift-T'
   toggle-last-tab: []

@@ -13,6 +13,7 @@
         opacity: 1;
     }
 
+
     &.minimized {
         opacity: .1;
     }
@@ -33,4 +34,12 @@
 // transition would otherwise repaint the whole layer each frame and flicker.
 ::ng-deep .resizing split-tab > .child {
     transition: none;
+}
+
+// The focused pane carries a 1px accent frame, but only in a real split: a single-pane tab is also a
+// `split-tab > .child`, and drawing the frame there would outline the whole terminal (card E,
+// t_275502a5). `multi-pane` is set by splitTab.component.ts when the tab has more than one pane.
+::ng-deep split-tab > .child.focused.multi-pane {
+    outline: 1px solid var(--sms-accent);
+    outline-offset: -1px;
 }

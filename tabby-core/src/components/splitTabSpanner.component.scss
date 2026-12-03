@@ -8,11 +8,33 @@
         cursor: ns-resize;
         height: 10px;
         margin-top: -5px;
+
+        // 1px visible divider inside the 10px hit area (card E): the hit area stays thumb-friendly
+        // while the line the operator sees is the border token.
+        &::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            right: 0;
+            top: 4px;
+            height: 1px;
+            background: var(--sms-border);
+        }
     }
 
     &.h {
         cursor: ew-resize;
         width: 10px;
         margin-left: -5px;
+
+        &::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 4px;
+            width: 1px;
+            background: var(--sms-border);
+        }
     }
 }

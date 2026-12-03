@@ -29,6 +29,37 @@ import { CASE_IDS } from '../core/metrics.mjs'
 import { isMeasureEnabled, metricsBaseDir, resolveMetricsPath } from './metricsPath.mjs'
 import { parseBuildInfo, formatVersion } from '../core/buildinfo.mjs'
 import { isValidSha256, readExeSha } from './exeSha.mjs'
+import { pushProposalHistory, PROPOSAL_HISTORY_CAP } from '../core/workspaceLayout.mjs'
+
+/**
+ * The workspace toolbar's 「提案歷史」 drawer (card t_275502a5) reads this ring: the last
+ * PROPOSAL_HISTORY_CAP proposals with their terminal outcome. It is UI state only — nothing about the
+ * relay contract or the approval state machine depends on it, and a broken reader cannot affect the
+ * service because `getProposalHistory()` returns copies.
+ */
+let PROPOSAL_HISTORY = []
+
+const HISTORY_LABELS = {
+  executed: '已執行',
+  dismissed: '已略過',
+  proposed: '待批准',
+  counting: '待批准',
+  executing: '執行中',
+  settling: '執行中',
+  offline: '離線',
+  rejected: '已拒絕',
+  hidden: '已收起',
+}
+
+/** @returns {Array<{id: string, command: string, risk: string, state: string, terminal: string, at: number, label: string}>} */
+export function getProposalHistory () {
+  return PROPOSAL_HISTORY.map(entry => ({ ...entry }))
+}
+
+/** Test seam: the ring is module-level so every service in one process shares the drawer. */
+export function resetProposalHistory () {
+  PROPOSAL_HISTORY = []
+}
 
 export const VIEWPORT_TOLERANCE_CSS = 2
 export const DEFAULT_INTERVAL_MS = 120
@@ -519,6 +550,19 @@ export function createProposalService (options = {}) {
       published.cause, published.exitCode, published.autoRun, published.refusal, published.refusalMessage,
     ])
     published = model
+    if (model && model.state) {
+      // UI-only ring behind the toolbar's 「提案歷史」 drawer (t_275502a5). Keyed by proposal id +
+      // mount time so a state change updates the entry instead of appending a duplicate.
+      PROPOSAL_HISTORY = pushProposalHistory(PROPOSAL_HISTORY, {
+        id: `${proposalKey() || '(local)'}:${proposedAt}`,
+        command: model.command,
+        risk: model.risk,
+        state: model.state,
+        terminal: model.terminal ?? '',
+        at: model.at ?? now(),
+        label: HISTORY_LABELS[model.terminal] ?? HISTORY_LABELS[model.state] ?? model.state,
+      })
+    }
     if (key === prev) return
     for (const listener of [...listeners]) {
       try { listener(model) } catch { /* a broken UI listener must not stop the service */ }

@@ -24,6 +24,10 @@ export class AppHotkeyProvider extends HotkeyProvider {
             name: this.translate.instant('Rename tab'),
         },
         {
+            id: 'toggle-sidebar',
+            name: this.translate.instant('Show or hide the workspace sidebar'),
+        },
+        {
             id: 'close-tab',
             name: this.translate.instant('Close tab'),
         },

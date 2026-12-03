@@ -35,6 +35,18 @@ $tabs-height: 28px; // design spec: tab bar is 28px
         box-shadow: inset 0 -2px 0 0 var(--sms-accent);
     }
 
+    // 3s activity dot (card D, t_275502a5): a small accent dot that appears with new output and is
+    // removed by the component timer, so it can never claim activity that has already stopped.
+    .activity-dot {
+        flex: none;
+        align-self: center;
+        width: 8px;
+        height: 8px;
+        margin: 1px 6px 0 0;
+        border-radius: 50%;
+        background: var(--sms-accent);
+    }
+
     // Live connection state: green while the session is open, red once it closed. No session (a
     // non-terminal tab, or one that never connected) draws no dot rather than claiming a state.
     .conn-dot {

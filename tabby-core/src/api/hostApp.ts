@@ -26,6 +26,15 @@ export abstract class HostAppService {
     get settingsUIRequest$ (): Observable<void> { return this.settingsUIRequest }
 
     /**
+     * Ask the Settings plugin to open Preferences. The subject is protected so each host decides
+     * where the request comes from; the workspace toolbar's ⚙ button (card t_275502a5) is one caller
+     * and the macOS menu is the other, so both end in the same `settingsUIRequest$` subscription.
+     */
+    requestSettingsUI (): void {
+        this.settingsUIRequest.next()
+    }
+
+    /**
      * Fired when another window modified the config file
      */
     get configChangeBroadcast$ (): Observable<void> { return this.configChangeBroadcast }

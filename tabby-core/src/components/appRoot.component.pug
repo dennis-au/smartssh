@@ -1,10 +1,32 @@
-title-bar(
+title-bar(id='titlebar',
   *ngIf='ready && !hostWindow.isFullscreen && config.store.appearance.dock == "off" && isTitleBarNeeded()',
   (mousedown)='onTitleBarPointerDown($event)',
   (dblclick)='onTitleBarDblclick($event)',
   [hideControls]='hostApp.platform == Platform.macOS || hostWindow.isFullscreen',
   [class.inset]='hostApp.platform == Platform.macOS && !hostWindow.isFullscreen'
 )
+
+//- B. 工具列 44px — 新連線 / 分割 / 設定 on the left, 提案歷史 on the right.
+//- Every control is a real <button> with an aria-label; the split menu is driven by splitPlan().
+.toolbar#toolbar(role='toolbar', aria-label='SmartSSH 工具列')
+    <button class="tool-btn" type="button" (click)="newConnection()" aria-label="新連線（New connection）" title="新連線"><span class="tool-key">＋</span><span class="tool-label">新連線</span></button>
+    .d-flex.tool-dropdown(ngbDropdown, container='body', #splitDropdown='ngbDropdown')
+        <button class="tool-btn" type="button" ngbDropdownToggle aria-label="分割（Split）" title="分割"><span class="tool-key">⿴</span><span class="tool-label">分割</span></button>
+        .dropdown-menu(ngbDropdownMenu, aria-label='分割方式')
+            button.dropdown-item(type='button', (click)='applySplit("h2")') 2 橫
+            button.dropdown-item(type='button', (click)='applySplit("v2")') 2 直
+            button.dropdown-item(type='button', (click)='applySplit("grid4")') 4 格
+    <button class="tool-btn" type="button" (click)="openSettings()" aria-label="設定（Settings）" title="設定"><span class="tool-key">⚙</span><span class="tool-label">設定</span></button>
+    .tool-spacer
+    <button class="tool-btn hist" type="button" [class.open]="historyOpen" (click)="toggleHistory()" aria-label="提案歷史（Proposal history）" title="提案歷史"><span class="tool-label">提案歷史</span><span class="hist-count" *ngIf="proposalHistory.length">{{proposalHistory.length}}</span></button>
+
+//- The proposal history drawer: the last 20 proposals with their terminal outcome.
+.proposal-history(*ngIf='historyOpen', role='dialog', aria-label='提案歷史')
+    .ph-head 提案歷史 · 最近 20 個
+    .ph-row(*ngFor='let entry of proposalHistory')
+        span.ph-cmd([title]='entry.command') {{entry.command}}
+        span.ph-state([attr.data-terminal]='entry.terminal || "pending"') {{entry.label}}
+    .ph-empty(*ngIf='!proposalHistory.length') 暫無提案
 
 .window.h-100.d-flex
     profile-tree(
@@ -14,6 +36,58 @@ title-bar(
         && config.store.appearance.frame == "thin"'
     )
 
+    //- C. 側欄 260px（--sidebar-w，可拖 200–400，Ctrl+B 收合至 0）
+    aside.sidebar#sidebar([class.collapsed]='sidebarCollapsed', [style.--sidebar-w]='sidebarWidth + "px"')
+        .sidebar-head
+            input.sidebar-search(
+                type='search',
+                name='session-search',
+                [ngModel]='sidebarQuery',
+                (ngModelChange)='onSidebarQuery($event)',
+                placeholder='搜尋 session 或 host',
+                aria-label='搜尋 session 或 host'
+            )
+        .sidebar-tree(role='tree', aria-label='工作階段')
+            .session-group(*ngFor='let group of sessionGroups')
+                button.session-folder(
+                    type='button',
+                    (click)='toggleFolder(group.folder)',
+                    [attr.aria-expanded]='!isFolderCollapsed(group.folder) ? "true" : "false"'
+                )
+                    span.folder-caret {{isFolderCollapsed(group.folder) ? '▸' : '▾'}}
+                    span.folder-name {{group.folder}}
+                button.session-item(
+                    *ngFor='let session of group.children',
+                    type='button',
+                    role='treeitem',
+                    [class.hidden]='isFolderCollapsed(group.folder)',
+                    [class.selected]='session.active',
+                    [attr.aria-selected]='session.active ? "true" : "false"',
+                    (click)='selectSession(session)'
+                )
+                    span.session-icon(aria-hidden='true') 🔌
+                    span.session-text
+                        span.session-name {{session.name}}
+                        span.session-host {{session.host}}
+            .session-empty(*ngIf='!sessions.length')
+                .session-empty-title 未有連線
+                .session-empty-hint 按「新連線」開始
+        .sidebar-ftp(*ngIf='ftpVisible', [class.ftp-collapsed]='ftpCollapsed')
+            button.ftp-head(type='button', (click)='toggleFtp()', [attr.aria-expanded]='!ftpCollapsed ? "true" : "false"')
+                span SSH/SFTP 瀏覽器
+                span.ftp-caret {{ftpCollapsed ? '▸' : '▾'}}
+            .ftp-body(*ngIf='!ftpCollapsed')
+                .ftp-path {{ftpPath}}
+                .ftp-empty 等待目錄清單…
+    //- end sidebar
+    .sidebar-resizer(
+        (mousedown)='startSidebarResize($event)',
+        role='separator',
+        aria-label='調整側欄寬度',
+        aria-orientation='vertical',
+        [class.hidden]='sidebarCollapsed'
+    )
+
     .content.main.h-100(
         *ngIf='ready',
         [class.tabs-on-top]='config.store.appearance.tabsLocation == "top" || config.store.appearance.tabsLocation == "left" || config.store.appearance.tabsLocation == "right"',
@@ -21,7 +95,8 @@ title-bar(
         [class.tabs-titlebar-enabled]='isTitleBarNeeded()',
         [class.tabs-on-right]='hasVerticalTabs() && config.store.appearance.tabsLocation == "right"',
     )
-        .tab-bar(
+        //- D. Tab 列 36px — the row is 36px; a tab header itself keeps its own height.
+        .tab-bar#tabbar(
             *ngIf='!hostWindow.isFullscreen || config.store.appearance.tabsInFullscreen',
             [class.tab-bar-no-controls-overlay]='hostApp.platform == Platform.macOS',
             (dblclick)='!isTitleBarNeeded() && toggleMaximize()'
@@ -48,6 +123,8 @@ title-bar(
                     [class.fully-draggable]='hostApp.platform !== Platform.macOS',
                     [ngbTooltip]='tab.customTitle || tab.title'
                 )
+
+            button.tab-new(type='button', (click)='newConnection()', aria-label='新分頁（New tab）', title='新分頁') ＋
 
             .btn-group.background
                 .d-flex(
@@ -108,7 +185,8 @@ title-bar(
                 && hostApp.platform == Platform.Linux',
             )
 
-        .content
+        //- E. 終端區 — split panes live inside tab-body; the proposal bar floats at its bottom.
+        .content#terminal([class.split-active]='activeTabIsSplit()')
             start-page.content-tab.content-tab-active(*ngIf='ready && app.tabs.length == 0')
 
             tab-body.content-tab(
@@ -118,5 +196,11 @@ title-bar(
                 [active]='tab == app.activeTab',
                 [tab]='tab',
             )
+
+//- G. 狀態列 24px — session + latency, relay URL, version + armed.
+footer.statusbar#statusbar(role='status')
+    <span class="status-left" [title]="status.left">{{status.left}}</span>
+    <span class="status-mid" [title]="status.midFull">{{status.mid}}</span>
+    <span class="status-right">{{status.right}}</span>
 
 ng-template(ngbModalContainer)
