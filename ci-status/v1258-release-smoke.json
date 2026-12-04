@@ -1,0 +1,233 @@
+{
+ "card": "t_49dc5b22 — v1.0.258 release smoke test (draft release assets -> unzip and run -> end to end)",
+ "run_hkt": "2026-12-04 08:43 – 09:30 HKT",
+ "target": {
+  "release_id": 468508116,
+  "tag": "v1.0.258",
+  "commit": "a167fd3",
+  "draft": true,
+  "published": false,
+  "note": "the draft release was NOT published, the tag was NOT touched and no workflow was changed by this run"
+ },
+ "assets": [
+  {
+   "name": "smartssh-1.0.258-portable-zip-x64.zip",
+   "size": 193100731,
+   "gh_digest": "sha256:a4ad034681a9838615a346b6080c818f639cd2fa874dc1473457390fe825058e",
+   "local_sha256": "a4ad034681a9838615a346b6080c818f639cd2fa874dc1473457390fe825058e",
+   "listed_in_artifact_sha256_txt": "A4AD034681A9838615A346B6080C818F639CD2FA874DC1473457390FE825058E",
+   "match": true
+  },
+  {
+   "name": "smartssh-1.0.258-portable-x64.exe",
+   "size": 127878209,
+   "gh_digest": "sha256:632713ad428942e6c783c5cc567deb97ee3b044200cf57eea77035391ab8a56b",
+   "local_sha256": "632713ad428942e6c783c5cc567deb97ee3b044200cf57eea77035391ab8a56b",
+   "listed_in_artifact_sha256_txt": "632713AD428942E6C783C5CC567DEB97EE3B044200CF57EEA77035391AB8A56B",
+   "match": true
+  },
+  {
+   "name": "smartssh-1.0.258-setup-x64.exe",
+   "size": 144829907,
+   "gh_digest": "sha256:8865ad06fd0df20843e1c5d50cbd8a1040eb96fe59839ec5e6345d9938d9468b",
+   "local_sha256": "8865ad06fd0df20843e1c5d50cbd8a1040eb96fe59839ec5e6345d9938d9468b",
+   "listed_in_artifact_sha256_txt": "8865AD06FD0DF20843E1C5D50CBD8A1040EB96FE59839EC5E6345D9938D9468B",
+   "match": true
+  },
+  {
+   "name": "artifact-sha256.txt",
+   "size": 304,
+   "gh_digest": "sha256:f46dbfd786dd2372eebf5be7ea6a92526f39271484eacc4bef293ac017503dd4",
+   "local_sha256": "f46dbfd786dd2372eebf5be7ea6a92526f39271484eacc4bef293ac017503dd4",
+   "listed_in_artifact_sha256_txt": null,
+   "match": true,
+   "note": "the manifest does not list itself; its own hash matches GitHub's digest"
+  }
+ ],
+ "assets_three_way": "GitHub asset digest == local sha256 after download == the hash written inside artifact-sha256.txt (uppercase hex, CRLF in the file, compared case-insensitively), for all three payload assets; no mismatch",
+ "zip_tree": {
+  "guest": "VM 210 win-accept (192.168.0.33), Windows 11 24H2, session 1",
+  "guest_zip_sha256": "A4AD034681A9838615A346B6080C818F639CD2FA874DC1473457390FE825058E",
+  "extracted_path": "C:\\work\\v1258\\SmartSSH-1.0.258",
+  "extract_ms": 52456,
+  "entries": 1889,
+  "unzipped_bytes": 506724426,
+  "exe_path": "C:\\work\\v1258\\SmartSSH-1.0.258\\Smart SSH.exe",
+  "exe_size": 239634432,
+  "exe_sha256": "86db629224684b285cbbec6e4d0c817f6593448b686ed5402816c617cef581a0",
+  "exe_hash_match": true,
+  "exe_hash_note": "guest Get-FileHash == the SHA-256 of the same member read straight out of the downloaded ZIP on this host (python zipfile); this is the unpacked app exe, NOT the 127,878,209 B portable stub that carries the same build",
+  "other_member_hashes_match": {
+   "resources/app.asar": "5b6acc477a2bb76ec8d7f2445b4243e5c5712886985d69cca6336a07d5dc9fab",
+   "resources/builtin-plugins/tabby-terminal/dist/index.js": "c68aab39ff082e6b4f85da69c50a75d7a9e2406dc459b0936218a8c7eb0f6f63",
+   "resources/extras/smartssh-buildinfo.json": "68327faad69ab1c242a81a77ff9627fead99141adc6e8b0b197cdd72a38d2772"
+  },
+  "payload_buildinfo": {
+   "base": "1.0.258",
+   "build": "sms.129",
+   "commit": "a167fd3",
+   "builtAt": "2026-12-03T23:52:07Z"
+  },
+  "launch": "C:\\work\\v1258\\SmartSSH-1.0.258\\Smart SSH.exe started directly (no SFX, not the portable stub) as the interactive user in session 1",
+  "start1_s": 52.1,
+  "start1_detail": "first ever launch, data/ as shipped (README.txt only) -> Welcome tab, so the harness opened one CMD (clink) terminal: t0 -> terminal accepting keystrokes 52.1 s; CDP answered at 30.01 s; the driver joined at 43.5 s, so 52.1 s is an upper bound of the true first-launch figure",
+  "start2_s": 5.44,
+  "start2_detail": "warm relaunch of the same exe with data/config.yaml (enableWelcomeTab:false, terminal.autoOpen:true) -> terminal auto-opened; t0 -> CDP 1.93 s, t0 -> UI shell ready 4.53 s, t0 -> terminal accepting keystrokes 5.44 s (gate <= 10 s PASS)",
+  "start2_gate_10s": "PASS (5.44 s)",
+  "data_dir": "C:\\work\\v1258\\SmartSSH-1.0.258\\data",
+  "data_dir_evidence": "window.smartsshPortable.userDataPath = C:\\work\\v1258\\SmartSSH-1.0.258\\data; the app itself created .updaterId, Local Storage/, Preferences, GPUCache/, ssh-profiles-cache.json, window.json inside the extracted folder (portable)"
+ },
+ "e2e": {
+  "same_instance": true,
+  "relay": "own relay built from a167fd3 (smartssh/relay) on http://127.0.0.1:8801 inside the guest, SMARTSSH_HERMES_PROFILES_DIR with exactly 10 profile dirs; 401 without a token",
+  "relay_url_text": "http://127.0.0.1:8801",
+  "relay_url_text_node": "[data-relay-url] text node content == http://127.0.0.1:8801 (not only an input value); '目前 relay：http://127.0.0.1:8801' readable in the screenshot",
+  "settings_default_pane": "Hermes 連線",
+  "group_titles": [
+   "Relay 位址",
+   "Profile",
+   "憑證"
+  ],
+  "token_input_type": "password",
+  "token_input_state": "placeholder 已設定（留空＝保留）, value empty (write-only by contract)",
+  "chip_text": "成功",
+  "chip_class": "chip chip-success",
+  "chip_code": "ok",
+  "chip_bg": "rgb(34, 197, 94)",
+  "profiles": 10,
+  "profiles_message": "relay http://127.0.0.1:8801 回報 10 個 profile。",
+  "profiles_list": [
+   "analytics",
+   "design",
+   "lab",
+   "ops",
+   "product-tester",
+   "qa",
+   "research",
+   "reviewer",
+   "staging",
+   "writer"
+  ],
+  "profile_selected": "product-tester",
+  "ssh_target": "test01 = 192.168.0.196:22 root (tab opened from the app's own connection list)",
+  "ssh_tab_id": "a0e8b748-17cb-47ca-989c-d65e56e4d85c",
+  "ssh_relay_host": "192.168.0.196",
+  "ssh_prompt_seen": "[root@test01 ~]#",
+  "ssh_echo": "V1258_2026-12-04T09:16:38+08:00",
+  "ssh_echo_cmd": "echo V1258_$(date -Is)",
+  "context_request": "POST /v1/context.request {tab_id, session_id, want_text:true} -> 200 (request_id ea9ecee2-feb3-40ce-be30-4ea985685ec1)",
+  "context_consent": "the app raised its own modal 「Hermes 想讀取此 terminal 的內容」; 允許讀取一次 clicked by a real CDP mouse event (guard: elementFromPoint -> button text 允許讀取一次)",
+  "context_text": "Last login: Fri Dec  4 00:00:53 2026 from 192.168.0.33\n[root@test01 ~]# echo V1258_$(date -Is)\nV1258_2026-12-04T09:16:38+08:00\n[root@test01 ~]# ",
+  "context_text_state": "delivered (read once, entry burned; burned_at 1796347151376)",
+  "context_text_contains_echo": true,
+  "proposal_id": "de36ae7e-31d0-49d5-9dca-935feb7cb1e0",
+  "proposal_bar_state": "proposed -> exited",
+  "proposal_bar_buttons": [
+   "echo V1258_APPROVED_$(date -Is)",
+   "批准 Enter",
+   "略過 Esc",
+   "全文 F"
+  ],
+  "approve_click_guard": "批准 Enter",
+  "executed_chip": "已執行 · 09:23:07",
+  "terminal_printed_approved_output": "V1258_APPROVED_2026-12-04T09:22:49+08:00",
+  "proposal_executed": true,
+  "arming": "the tab had to be armed first (two agreeing prompt samples: samples 1 -> 2, trusted true, chip 信任：開); with trusted:false the proposal is polled but the bar does not mount"
+ },
+ "shots": [
+  {
+   "file": "ci-status/v1258-smoke-01-zip-tree.png",
+   "sha256": "ee54d88e43106e2ca4eca46a0c9ea68d61c1cf67026d5a0f53d61498f6ad7e94",
+   "bytes": 107926,
+   "ppm_size": [
+    1920,
+    1080
+   ],
+   "qmp_screendump": true,
+   "cdp_page_capture": false
+  },
+  {
+   "file": "ci-status/v1258-smoke-02-settings-green.png",
+   "sha256": "fc6b2a293e8bf43d7c09e35904dd4b84c1bc12cd476473ef0d04ba4ca59f2019",
+   "bytes": 125407,
+   "ppm_size": [
+    1920,
+    1080
+   ],
+   "qmp_screendump": true,
+   "cdp_page_capture": false
+  },
+  {
+   "file": "ci-status/v1258-smoke-03-ssh-test01-echo.png",
+   "sha256": "146c9e243dc1f1a0bcb1711436e8465bf4d8851eae1495f60eaf810c7edc8a75",
+   "bytes": 79656,
+   "ppm_size": [
+    1920,
+    1080
+   ],
+   "qmp_screendump": true,
+   "cdp_page_capture": false
+  },
+  {
+   "file": "ci-status/v1258-smoke-04-agent-context-text.png",
+   "sha256": "8c7cd2c10644194c79b4d8b0602c0b18cbda0f3ea1e970e2531cb214f337296c",
+   "bytes": 136384,
+   "ppm_size": [
+    1920,
+    1080
+   ],
+   "qmp_screendump": true,
+   "cdp_page_capture": false
+  },
+  {
+   "file": "ci-status/v1258-smoke-05-approved-executed.png",
+   "sha256": "8183950f7219980e8d8db40ebb02f4513838d2e350a33e4dd370ebbbf9cd887d",
+   "bytes": 111552,
+   "ppm_size": [
+    1920,
+    1080
+   ],
+   "qmp_screendump": true,
+   "cdp_page_capture": false
+  }
+ ],
+ "shots_distinct": true,
+ "findings": [
+  {
+   "id": "F1",
+   "severity": "medium",
+   "title": "Relay-side proposal status never left `proposed` after the bar showed 已執行",
+   "observed": "proposal de36ae7e… created 09:23:06, bar mounted at once, 批准 clicked (guard matched), bar 已執行 · 09:23:07 and the terminal printed V1258_APPROVED_2026-12-04T09:22:49+08:00; GET /v1/proposal/<id> still answered status=proposed at 09:24:xx (≈70 s after the approval) and again later.",
+   "why_it_matters": "the relay flips status to `executing` only inside store.dispatch() (state.mjs), so a status that never moves means no valid POST /v1/command.dispatch reached this relay. A Hermes agent watching the relay therefore cannot tell that the proposal was approved and ran — the audit trail ends at `proposed`. The card's own criterion (bar + terminal output + 已執行 chip) passed, which is why this is a finding, not a FAIL.",
+   "not_verified": "cause not isolated: the shipped bundle does call POST /v1/command.dispatch and carries an Idempotency-Key, so the request either was refused (e.g. tab_id/session_id mismatch, 400) or went to a different endpoint; no relay-side request log was captured and the app swallows the error. Needs one run with the relay logging requests.",
+   "owner": "implementer (SmartSSH app / relay bridge)"
+  },
+  {
+   "id": "F2",
+   "severity": "low",
+   "title": "A proposal polled while the tab is unarmed never mounts the bar and stays `proposed` in the relay",
+   "observed": "first proposal c9f254c2… was polled with prompt.trusted=false; no bar appeared within 22 s and the relay kept status=proposed until expiry. After two agreeing prompt samples (trusted:true) the next proposal mounted in <1 s.",
+   "why_it_matters": "the proposer gets no rejection reason for 'the app was not armed', so it looks like a transport failure.",
+   "owner": "implementer / PM decision (wording)"
+  },
+  {
+   "id": "F3",
+   "severity": "info",
+   "title": "The updater check fails on this offline guest and writes a stack trace into data/main-process-errors.log",
+   "observed": "electron-updater / GitHubProvider.getLatestVersion 404 against api.github.com; the app keeps running, the terminal and the relay are unaffected. Note: a stray harness console inherited that stderr and covered the desktop until it was closed.",
+   "owner": "nobody for release purposes (no network on the acceptance guest)"
+  }
+ ],
+ "environment_notes": [
+  "The relay first ran as a child of an ssh session and died when that session closed: the app then showed chip 失敗 / relay_unreachable and the settings page said 連不上 relay (Failed to fetch). It was restarted as a detached scheduled task (SYSTEM) and the app re-registered its tab within seconds; every number in this file comes from the run after that fix, i.e. the 失敗 chip was a harness artefact, not a product defect.",
+  "The first settings attempt clicked 測試連線 at viewport y=738 while the window was still 800x600, so the click missed and the chip stayed 失敗; the app window is maximised (1920x1032) before any settings click in the runs reported here.",
+  "VM 210 C: free space 18.9 GB before the extract, 18.1 GB after; the ZIP tree leaves no %TEMP% extraction tree (unlike the portable stub).",
+  "Secrets: no token, key or password appears in the screenshots or the logs of this run; the relay token in use is a throw-away local value for the loopback test relay."
+ ],
+ "restore": {
+  "app": "still running on VM 210 for inspection; the harness can close it with kill-app.ps1",
+  "release": "draft release 468508116 left as draft",
+  "publish": "NOT published — the PM decides after reading this file"
+ },
+ "overall": "PASS"
+}
