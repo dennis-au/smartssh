@@ -1,0 +1,147 @@
+{
+  "task": "t_d7ec2803",
+  "product_version": "1.0.261",
+  "tag": "v1.0.261",
+  "tag_object": "e3fcac8746c17ee33936d4d4440f16a61da1ea91",
+  "tag_commit": "4c74365ff47eea6bbe0d98e39f30c4b0362aa074",
+  "ci_run": {
+    "number": 136,
+    "sha": "4c74365ff47eea6bbe0d98e39f30c4b0362aa074",
+    "status": "success",
+    "steps": "install/tests/webpack/buildinfo/portable/setup/portable_zip/hash all success"
+  },
+  "release": {
+    "id": 469112068,
+    "draft": false,
+    "published_at": "2026-12-04T12:25:46Z",
+    "assets_three_way": {
+      "smartssh-1.0.261-portable-x64.exe": {
+        "github_digest": "sha256:346780bb670dddb00e4c9263a3ea4ee7063020e6abc964b39d2fcb349cb6d3f3",
+        "local_sha256": "346780bb670dddb00e4c9263a3ea4ee7063020e6abc964b39d2fcb349cb6d3f3",
+        "artifact_sha256_txt": "346780bb670dddb00e4c9263a3ea4ee7063020e6abc964b39d2fcb349cb6d3f3",
+        "github_size": 127918714,
+        "local_size": 127918714,
+        "match": true
+      },
+      "smartssh-1.0.261-portable-zip-x64.zip": {
+        "github_digest": "sha256:73aed12559e874c370730cbe4c3577c2721291033563b4c7a83f53072549bc03",
+        "local_sha256": "73aed12559e874c370730cbe4c3577c2721291033563b4c7a83f53072549bc03",
+        "artifact_sha256_txt": "73aed12559e874c370730cbe4c3577c2721291033563b4c7a83f53072549bc03",
+        "github_size": 193178788,
+        "local_size": 193178788,
+        "guest_sha256_after_upload": "73AED12559E874C370730CBE4C3577C2721291033563B4C7A83F53072549BC03",
+        "match": true
+      },
+      "smartssh-1.0.261-setup-x64.exe": {
+        "github_digest": "sha256:610fc6d7a69383c1588d20bac49c95255cbe876141eb3ea9f67115b403755338",
+        "local_sha256": "610fc6d7a69383c1588d20bac49c95255cbe876141eb3ea9f67115b403755338",
+        "artifact_sha256_txt": "610fc6d7a69383c1588d20bac49c95255cbe876141eb3ea9f67115b403755338",
+        "github_size": 144892632,
+        "local_size": 144892632,
+        "match": true
+      },
+      "artifact-sha256.txt": {
+        "github_digest": "sha256:1aa07bed21084b1c67e2e4f54adcb487a9c77e0331b9a265673a6c7da6fd2dc4",
+        "local_sha256": "1aa07bed21084b1c67e2e4f54adcb487a9c77e0331b9a265673a6c7da6fd2dc4",
+        "github_size": 304,
+        "local_size": 304,
+        "match": true
+      }
+    }
+  },
+  "host": {
+    "vm": "VM 210 (win-accept)",
+    "ip": "192.168.0.33",
+    "session1_user": "stduser",
+    "launch": "schtasks /ru SYSTEM + WTSQueryUserToken (launch-s1.ps1) -> run-app.ps1 inside console session 1"
+  },
+  "app_tree": {
+    "zip": "smartssh-1.0.261-portable-zip-x64.zip",
+    "extracted_to": "C:\\work\\v1261\\app\\SmartSSH-1.0.261",
+    "buildinfo": {
+      "base": "1.0.261",
+      "build": "sms.136",
+      "commit": "4c74365",
+      "builtAt": "2026-12-04T12:03:03Z"
+    }
+  },
+  "screenshots_note": "Every screenshot is an HMP screendump taken on pve (qm monitor 210, 1920x1080 PPM) and converted losslessly to PNG. No CDP page capture was used.",
+  "steps": [
+    {
+      "step": 1,
+      "name": "ZIP tree direct run",
+      "result": "PASS",
+      "request": "Expand-Archive smartssh-1.0.261-portable-zip-x64.zip -> C:\\work\\v1261\\app; launch Smart SSH.exe in console session 1 (no setup.exe, no SFX exe)",
+      "response": "extract_seconds=53, files=1562, exe present; guest sha256 of the zip 73AED125...BC03 equals the published hash",
+      "observed": "status bar v1.0.261; buildinfo base=1.0.261 build=sms.136 commit=4c74365 builtAt=2026-12-04T12:03:03Z",
+      "screenshot": "v1261-accept-4c74365f-01-launch-v1261.png",
+      "evidence": ["C:\\work\\v1261\\log\\extract.log", "resources\\extras\\smartssh-buildinfo.json"]
+    },
+    {
+      "step": 2,
+      "name": "Launch without SMARTSSH_ALLOWED_TARGETS; empty allowlist sentence",
+      "result": "PASS",
+      "request": "run-app.ps1 dumps Get-ChildItem Env: before Start-Process; open Settings -> Hermes 連線",
+      "response": "run-app.log has_SMARTSSH_ALLOWED_TARGETS=False; session1-env.txt has 37 variables and findstr /i SMARTSSH -> NONE",
+      "observed": "[data-allowlist-empty] = 「未設定任何目標 — Hermes 無法送出任何命令。」, data-allowlist-source=settings, allowlistValue=\"\"",
+      "screenshot": "v1261-accept-4c74365f-02-settings-empty-allowlist.png",
+      "evidence": ["C:\\work\\v1261\\log\\session1-env.txt", "C:\\work\\v1261\\log\\run-app.log"]
+    },
+    {
+      "step": 3,
+      "name": "Add target, save, restart app, list persists (R1)",
+      "result": "PASS",
+      "request": "fill textarea.allowlist-input = 192.168.0.196:22:root -> click 儲存 -> kill app -> relaunch in session 1",
+      "response": "chip 成功: 「允許的目標：1 個（已即時生效）」; config.yaml line 7: allowedTargets: 192.168.0.196:22:root",
+      "observed": "after the relaunch the Settings page still shows 已允許 1 個目標 with the same line; relay http://127.0.0.1:8787 and profile code-guy restored",
+      "screenshot": "v1261-accept-4c74365f-03-allowlist-saved.png + v1261-accept-4c74365f-04-r1-allowlist-after-restart.png",
+      "evidence": ["C:\\work\\v1261\\app\\SmartSSH-1.0.261\\data\\config.yaml (line 7)", "C:\\work\\v1261\\backup\\config-before-profile-merge.yaml"]
+    },
+    {
+      "step": 4,
+      "name": "Real host registration in GET /v1/tabs + prompt trusted",
+      "result": "FAIL",
+      "request": "open the test01 SSH profile (192.168.0.196:22 root) in the app, accept the host key, then GET /v1/tabs on the relay",
+      "response": "relay returned tab_id b60387da-508f-4901-9c04-563973f36d54 host=192.168.0.196 session_id=b60387da-508f-4901-9c04-563973f36d54 first_seen=1796389137916 heartbeat_count=2 prompt=null (other rows were the pre-existing external app tabs, host=local, first_seen 1796388513791/835)",
+      "observed": "host 192.168.0.196 IS registered (not local) and the app status bar showed root@192.168.0.196 — but prompt stayed null (never trusted) and the profile-selector overlay stayed above the terminal pane, so no prompt sample was produced before the tab was lost.",
+      "screenshot": "v1261-accept-4c74365f-05-ssh-tab-connected.png",
+      "why_failed": "The New-connection profile selector overlay ('Select profile or enter an address.') renders no close control; CDP Escape, an outside click and the modal close button were all no-ops. The only dismissal that worked was a real OS Escape sent from console session 1, and it closed the freshly opened SSH tab with the overlay, so no terminal remained to sample the prompt or mount a proposal bar."
+    },
+    {
+      "step": 5,
+      "name": "POST /v1/proposal risk=read whoami -> bar mounts -> click 批准 -> terminal prints root",
+      "result": "NOT RUN",
+      "request": "not reached",
+      "response": "not reached",
+      "observed": "No terminal pane was reachable behind the selector overlay; a proposal would have had no visible bar to approve.",
+      "screenshot": null
+    },
+    {
+      "step": 6,
+      "name": "Visible refusal after removing the target + live re-add without restart",
+      "result": "NOT RUN",
+      "request": "not reached",
+      "response": "not reached",
+      "observed": "Depends on step 5 (a mounted proposal bar is required).",
+      "screenshot": null
+    }
+  ],
+  "overall": "FAIL",
+  "overall_reason": "Steps 1-3 PASS: the release ZIP tree runs and reports v1.0.261 (sms.136 / 4c74365), the process environment has no SMARTSSH_ALLOWED_TARGETS, the empty allowlist shows the required sentence, and the first allowlist save persists across a real app restart (config.yaml line 7 + the same list on screen). Step 4 FAIL: the tab did register host=192.168.0.196 through the relay, but prompt.trusted was never produced and the selector overlay blocked the terminal, so steps 5-6 could not be attempted. Per the card rule (any step FAIL = overall FAIL) the run is FAIL.",
+  "blocked_by": "UI blocker: the New-connection profile selector overlay cannot be dismissed with CDP input, and the only working dismissal (real OS Escape from console session 1) closes the SSH tab that was just opened. A harness that opens the SSH profile without leaving the selector on top of the terminal is needed to finish steps 4-6.",
+  "discipline": {
+    "product_code_changed": false,
+    "contract_tests_changed": false,
+    "tag_moved": false,
+    "release_published_or_deleted": false,
+    "rm_rf_used": false,
+    "token_printed": false
+  },
+  "relay": {
+    "url_in_app": "http://127.0.0.1:8787",
+    "path": "app loopback -> ssh -R 127.0.0.1:8787 -> smartssh-relay.service (127.0.0.1:8787) on the Hermes host",
+    "profile_selected": "code-guy",
+    "token": "<not recorded>"
+  },
+  "captured_at": "2026-12-04T21:06:00+08:00"
+}
