@@ -23,8 +23,8 @@ import {
 import {
     envAllowlist,
     notifyAllowlistChanged,
+    persistAllowlist,
     readStoredAllowlist,
-    writeAllowlistToConfig,
 } from '../../../smartssh/app/allowlistStore.mjs'
 import { allowlistView } from '../../../smartssh/core/allowlistSettings.mjs'
 import { settingsView } from '../../../smartssh/core/settingsView.mjs'
@@ -233,7 +233,7 @@ export class HermesConnectionSettingsTabComponent implements OnInit, OnDestroy {
         })
     }
 
-    save (): void {
+    async save (): Promise<void> {
         this.busy = true
         try {
             // The allowlist is validated and saved first, and an invalid line stops the save: the
@@ -245,13 +245,16 @@ export class HermesConnectionSettingsTabComponent implements OnInit, OnDestroy {
             }
             let allowlistNote = ''
             if (list.editable) {
-                const written = writeAllowlistToConfig(this.config, this.allowlistText)
-                // Persisted in the app config (portable `data/`), and applied to the running window
-                // by the live reader — no restart (agent command path, 2026-12-04).
-                void this.config.save()
+                // R1: the very first save has to be ON DISK before this page says "saved". The
+                // result is awaited (no fire-and-forget write that a window close can cancel) and
+                // read back from the serialised config, so a write that never reached the store
+                // is an error here instead of a green line plus an empty policy.
+                const persisted = await persistAllowlist({ config: this.config, text: this.allowlistText })
+                // Applied to the running window by the live reader — no restart (agent command
+                // path, 2026-12-04).
                 notifyAllowlistChanged({ source: 'settings' })
-                this.allowlistText = written
-                allowlistNote = written.length > 0
+                this.allowlistText = persisted.value
+                allowlistNote = persisted.value.length > 0
                     ? `允許的目標：${list.entries.length} 個（已即時生效）。`
                     : '允許的目標：空白 — Hermes 無法送出任何命令。'
             } else {

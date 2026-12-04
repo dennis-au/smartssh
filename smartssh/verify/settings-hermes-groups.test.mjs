@@ -122,7 +122,7 @@ export function assertSettingsHermesGroups ({ pug, scss, component, theme }) {
   assert.match(allowlist, /\{\{allowlist\.emptyWarning\}\}/, 'the empty-list warning is not rendered')
   assert.match(allowlist, /\{\{allowlist\.invalidMessage\}\}/, 'an invalid line is not reported')
   assert.match(allowlist, /data-allowlist-line\]/, 'a per-line verdict is not rendered')
-  assert.match(component, /writeAllowlistToConfig\(this\.config, this\.allowlistText\)/,
+  assert.match(component, /persistAllowlist\(\{ config: this\.config, text: this\.allowlistText \}\)/,
     'the page does not save the allowlist to the app config')
   assert.match(component, /get allowlist \(\): ReturnType<typeof allowlistView>/, 'the page model is not derived on read')
 

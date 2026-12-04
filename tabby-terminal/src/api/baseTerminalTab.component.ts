@@ -31,8 +31,9 @@ import { attachContextPush, createContextPusher } from '../../../smartssh/app/co
 import { MAX_LINES } from '../../../smartssh/core/pushPayload.mjs'
 import { ALLOWLIST_ENV, checkTarget } from '../../../smartssh/core/allowlist.mjs'
 import {
-    createAllowlistReader, readStoredAllowlist, resolveAllowlist, subscribeAllowlistChanged, writeAllowlistToConfig,
+    createAllowlistReader, persistAllowlist, readStoredAllowlist, resolveAllowlist, subscribeAllowlistChanged,
 } from '../../../smartssh/app/allowlistStore.mjs'
+import { runTask } from '../../../smartssh/app/safeTask.mjs'
 import { registrationFor, tabTarget } from '../../../smartssh/core/tabTarget.mjs'
 import { lockedNotice, rejectionNotice } from '../../../smartssh/core/rejectionNotice.mjs'
 import { addTargetToText } from '../../../smartssh/core/allowlistSettings.mjs'
@@ -1227,7 +1228,7 @@ export class BaseTerminalTabComponent<P extends BaseTerminalProfile> extends Bas
     }
 
     /** 「加入允許」: append this target to the saved list, save, and clear the notice. */
-    allowSmartSSHRejectedTarget (): void {
+    async allowSmartSSHRejectedTarget (): Promise<void> {
         const notice = this.smartsshNotice
         if (!notice || !notice.canAdd) {
             return
@@ -1242,8 +1243,9 @@ export class BaseTerminalTabComponent<P extends BaseTerminalProfile> extends Bas
             const next = addTargetToText(this.smartSSHStoredAllowlist(), notice.targetValue ?? {
                 host: notice.line,
             })
-            writeAllowlistToConfig(this.config, next)
-            void this.config.save()
+            // Same save contract as Settings: awaited, and proved by reading the serialised config
+            // back — a one-click fix that only appears to save is the worst kind (R1).
+            await persistAllowlist({ config: this.config, text: next })
             this.smartsshNotice = null
             this.recordSmartSSHAction({ kind: 'allowlist.add', added: true, target: notice.line })
         } catch (error) {
@@ -1281,12 +1283,20 @@ export class BaseTerminalTabComponent<P extends BaseTerminalProfile> extends Bas
                     const relay = (this.smartsshRelayBridge as any)?.client
                     if (relay && typeof relay.registerTab === 'function') {
                         const reg = registrationFor(this.smartSSHTarget())
-                        void relay.registerTab({
+                        // R2: a bare `registerTab()` promise left the failure to the zone — an
+                        // allowlist save could print `Uncaught (in promise): [object Undefined]`
+                        // when the relay refused the refresh. The refresh is optional, so its
+                        // failure is reported here instead: the reader is live already, and the
+                        // supervisor owns reconnecting.
+                        runTask(relay.registerTab({
                             tabId: this.smartsshRelayContext.tabId || this.smartsshRelayLocalId,
                             sessionId: this.smartsshRelayContext.sessionId || this.smartsshRelayLocalId,
                             host: reg.host,
                             port: reg.port,
                             user: reg.user,
+                        }), error => {
+                            this.logger.warn('SmartSSH allowlist refresh could not re-register the tab', error)
+                            this.smartsshRelaySupervisor?.noteFailure(error)
                         })
                     }
                 })

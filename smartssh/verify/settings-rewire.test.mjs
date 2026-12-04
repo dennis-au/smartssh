@@ -241,7 +241,7 @@ test('the settings component publishes the save to the hub and only when it chan
   assert.match(ts, /import \{[\s\S]{0,200}?applyRelayRewire,[\s\S]{0,200}?\} from '\.\.\/\.\.\/\.\.\/smartssh\/app\/relayRewire\.mjs'/,
     'the settings component does not import the rewire hub')
   assert.match(ts, /subscribeRelayRewire\(/, 'the verdict chip is not bound to the live connection')
-  const save = /save \(\): void \{[\s\S]*?\n    \}/.exec(ts)
+  const save = /save \(\)(: [A-Za-z<>|]+|: Promise<void>)? \{[\s\S]*?\n    \}/.exec(ts)
   assert.ok(save, 'save() not found')
   assert.match(save[0], /connectionChanged\(\{ previous: before, relayUrl: saved\.relayUrl, token: typed \}\)/,
     'save() does not compare the saved connection with the one in use')

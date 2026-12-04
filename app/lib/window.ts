@@ -851,7 +851,14 @@ export class Window {
         })
 
         this.on('updater:check-for-updates', () => {
-            autoUpdater.checkForUpdates()
+            // R2: `checkForUpdates()` returns a promise and used to be started bare. A 404 for
+            // `latest.yml` (the normal answer for this fork) became `unhandledRejection` in the
+            // main process — logged 5 times in data/main-process-errors.log on VM 210. The result
+            // is already delivered through the `error` event below, so only the rejection needs a
+            // handler: no second copy of the error, no unhandled rejection.
+            autoUpdater.checkForUpdates().catch(error => {
+                this.send('updater:error', error)
+            })
         })
 
         this.on('updater:quit-and-install', () => {

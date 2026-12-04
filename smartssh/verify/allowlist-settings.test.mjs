@@ -21,7 +21,7 @@
 
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -39,8 +39,10 @@ import { registrationFor } from '../core/tabTarget.mjs'
 import {
     createAllowlistReader,
     notifyAllowlistChanged,
+    persistAllowlist,
     readStoredAllowlist,
     resolveAllowlist,
+    serialisedAllowlist,
     subscribeAllowlistChanged,
     writeAllowlistToConfig,
 } from '../app/allowlistStore.mjs'
@@ -161,6 +163,101 @@ test('one target per line: an invalid line is red, reported, and blocks the save
 })
 
 /* ------------------------------------------------------------------ 2. persistence */
+
+/* A ConfigService-shaped object over a REAL directory, faithful to Tabby's ConfigProxy: the object
+ * the app reads (`config.store`) is a proxy, and `save()` serialises the *other* object (`_store`),
+ * so a write that only reaches the proxy is lost. That split is how the first save used to vanish.
+ */
+function configProxyOf (real, defaults) {
+    const proxy = {}
+    for (const key of Object.keys(defaults)) {
+        const value = defaults[key]
+        if (value !== null && typeof value === 'object' && !Array.isArray(value) && !value.__nonStructural) {
+            if (!real[key]) real[key] = {}
+            const nested = configProxyOf(real[key], value)
+            Object.defineProperty(proxy, key, { enumerable: true, configurable: false, get: () => nested })
+        } else {
+            Object.defineProperty(proxy, key, {
+                enumerable: true,
+                configurable: false,
+                get: () => (real[key] !== undefined ? real[key] : value),
+                set: newValue => { if (newValue === value) delete real[key]; else real[key] = newValue },
+            })
+        }
+    }
+    return proxy
+}
+
+/** The two-level dump js-yaml produces for our shape (a multi-line value becomes a block scalar). */
+function dumpConfigYaml (store) {
+    const allow = store.smartssh?.allowedTargets ?? ''
+    const lines = [`version: ${store.version ?? 1}`, 'smartssh:']
+    if (allow === '') {
+        lines.push("  allowedTargets: ''")
+    } else if (allow.includes('\n')) {
+        lines.push('  allowedTargets: |-')
+        for (const line of allow.split('\n')) lines.push(`    ${line}`)
+    } else {
+        lines.push(`  allowedTargets: ${allow}`)
+    }
+    return `${lines.join('\n')}\n`
+}
+
+/** A fresh app config directory: `save()` writes the file, `readRaw()` prints the same text. */
+function createConfigService (dir) {
+    const file = join(dir, 'config.yaml')
+    const real = existsSync(file) ? { smartssh: { allowedTargets: serialisedAllowlist(readFileSync(file, 'utf8')) ?? '' } } : { version: 1 }
+    return {
+        file,
+        store: configProxyOf(real, { smartssh: { allowedTargets: '' } }),
+        saves: 0,
+        async save () {
+            this.saves += 1
+            writeFileSync(file, dumpConfigYaml(real))
+        },
+        readRaw () { return dumpConfigYaml(real) },
+    }
+}
+
+/**
+ * R1: a BRAND NEW config directory, the FIRST save, then the file is read at once.
+ *
+ * No second save, no waiting: the promise resolving is the proof that the value is on disk. The
+ * old code printed 「已允許 1 個目標」 and only wrote later (or never), so this assertion is the
+ * contract, not a timing hint.
+ */
+async function assertFirstSaveLandsOnDisk (persistOf) {
+    const dir = mkdtempSync(join(tmpdir(), 'smartssh-first-save-'))
+    roots.push(dir)
+    const config = createConfigService(dir)
+    assert.equal(existsSync(config.file), false, 'the directory is new: there is no config file yet')
+
+    const result = await persistOf({ config, text: `${TARGET_LINE}\n` })
+    assert.equal(result.saved, true)
+    assert.equal(result.value, TARGET_LINE, 'a trailing newline is normalised away')
+
+    // Read the file the instant the save resolved — the "immediately close the app" case.
+    const onDisk = readFileSync(config.file, 'utf8')
+    assert.equal(serialisedAllowlist(onDisk), TARGET_LINE,
+        'the FIRST save is readable from config.yaml before anything else happens')
+
+    // A fresh app start over the same directory reads the same list back.
+    assert.equal(readStoredAllowlist(createConfigService(dir).store), TARGET_LINE,
+        'a restarted app reads the list the first save wrote')
+
+    // A list of several targets survives too (the block-scalar form in the file).
+    const two = `${TARGET_LINE}\n10.0.0.9:22:deploy`
+    await persistOf({ config, text: two })
+    assert.equal(serialisedAllowlist(readFileSync(config.file, 'utf8')), two)
+    // An emptied list is persisted as an explicit empty value, not a missing key.
+    await persistOf({ config, text: '' })
+    assert.equal(serialisedAllowlist(readFileSync(config.file, 'utf8')), '',
+        'clearing the list is written to the file as an empty list')
+}
+
+test('the FIRST allowlist save is on disk before it reports success', async () => {
+    await assertFirstSaveLandsOnDisk(persistAllowlist)
+})
 
 test('the Settings list is persisted and survives an app restart', () => {
     assertPersistsAcrossRestart(writeAllowlistToConfig, readStoredAllowlist)
@@ -285,9 +382,11 @@ test('an allowlist save is broadcast, so a running tab can re-register and clear
 /* ------------------------------------------------------------------ 6. the shipped wiring */
 
 function assertSettingsPageWiresTheAllowlist (component, pug) {
-    assert.match(component, /writeAllowlistToConfig\(this\.config, this\.allowlistText\)/,
-        '儲存 writes the list to the app config')
-    assert.match(component, /void this\.config\.save\(\)/, 'and persists it (portable data/)')
+    assert.match(component, /persistAllowlist\(\{ config: this\.config, text: this\.allowlistText \}\)/,
+        '儲存 writes AND persists the list in one call')
+    assert.match(component, /await persistAllowlist/, 'the save is awaited, not fire-and-forget')
+    assert.doesNotMatch(component, /void this\.config\.save\(\)/,
+        'a fire-and-forget save is how the first save was lost (R1)')
     assert.match(component, /notifyAllowlistChanged\(\{ source: 'settings' \}\)/,
         'the save is announced to the running tabs')
     assert.match(component, /get allowlist \(\): ReturnType<typeof allowlistView>/,
@@ -305,7 +404,7 @@ function assertShippedRefusalNotice (base, tabPug) {
     assert.match(base, /if \(event\?\.type === 'proposal_rejected'\) \{\s*this\.zone\.run\(\(\) => this\.showSmartSSHRejection\(event\)\)/,
         'the tab reacts to a refusal')
     assert.match(base, /notice = rejectionNotice\(\{/, 'through the one notice model')
-    assert.match(base, /allowSmartSSHRejectedTarget \(\): void/, 'with the one-click fix')
+    assert.match(base, /async allowSmartSSHRejectedTarget \(\): Promise<void>/, 'with the one-click fix')
     assert.match(tabPug, /\[attr\.data-smartssh-notice\]='smartsshNotice\.code'/,
         'the template renders the notice')
     assert.match(tabPug, /\(click\)='allowSmartSSHRejectedTarget\(\)'/, 'and its 加入允許 button')
@@ -342,6 +441,22 @@ function mutate (file, from, to) {
 
 const roots = []
 after(() => { for (const root of roots) rmSync(root, { recursive: true, force: true }) })
+
+test('mutant: a delayed (fire-and-forget) save reddens the first-save assertion', async () => {
+    const root = mutatedTree()
+    roots.push(root)
+    const file = join(root, 'app/allowlistStore.mjs')
+    // The exact R1 defect: the save is started but not awaited, so "saved" is reported before the
+    // file exists and closing the window right after the click loses the list.
+    mutate(file,
+        '  try {\n    await config.save()',
+        '  try {\n    setTimeout(() => { void config.save().catch(() => null) }, 60)')
+    const mutated = await import(`${pathToFileURL(file).href}?mutant=${Date.now()}`)
+    await assert.rejects(
+        () => assertFirstSaveLandsOnDisk(mutated.persistAllowlist),
+        'a build whose save is not awaited must be red on "the first save is on disk"',
+    )
+})
 
 test('mutant: no persistence reddens the restart assertion', async () => {
     const root = mutatedTree()
