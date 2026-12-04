@@ -1,0 +1,269 @@
+{
+ "card": "t_ec2abdbb",
+ "release": {
+  "id": 468674787,
+  "tag": "v1.0.259",
+  "commit": "07bd79435d025205059dcb3a35a577ee54140583",
+  "draft": true,
+  "published": false
+ },
+ "tested_at_hkt": "2026-12-04 12:53-13:50 +08:00",
+ "assets": [
+  {
+   "name": "smartssh-1.0.259-portable-zip-x64.zip",
+   "size": 193123443,
+   "gh_size": 193123443,
+   "gh_digest": "sha256:fa5a9fcb4fc017d820967df749ad2aa9a02f450a6d1e0e5b6faf6bb6976967cf",
+   "local_sha256": "fa5a9fcb4fc017d820967df749ad2aa9a02f450a6d1e0e5b6faf6bb6976967cf",
+   "artifact_txt_value": "FA5A9FCB4FC017D820967DF749AD2AA9A02F450A6D1E0E5B6FAF6BB6976967CF",
+   "match_gh": true,
+   "match_local": true,
+   "match_txt_exact": false,
+   "match_txt_caseinsensitive": true,
+   "size_match": true,
+   "match": true,
+   "note": ""
+  },
+  {
+   "name": "smartssh-1.0.259-portable-x64.exe",
+   "size": 127893871,
+   "gh_size": 127893871,
+   "gh_digest": "sha256:37169b19b76fa0d462a5337abc3080e3f3d1d57a8aac36b373fca5826c8333a9",
+   "local_sha256": "37169b19b76fa0d462a5337abc3080e3f3d1d57a8aac36b373fca5826c8333a9",
+   "artifact_txt_value": "37169B19B76FA0D462A5337ABC3080E3F3D1D57A8AAC36B373FCA5826C8333A9",
+   "match_gh": true,
+   "match_local": true,
+   "match_txt_exact": false,
+   "match_txt_caseinsensitive": true,
+   "size_match": true,
+   "match": true,
+   "note": ""
+  },
+  {
+   "name": "smartssh-1.0.259-setup-x64.exe",
+   "size": 144847153,
+   "gh_size": 144847153,
+   "gh_digest": "sha256:f40c06b5ee6969c8cb4f9963e65dd545dd9ffa79e28413f9174367fc491a2154",
+   "local_sha256": "f40c06b5ee6969c8cb4f9963e65dd545dd9ffa79e28413f9174367fc491a2154",
+   "artifact_txt_value": "F40C06B5EE6969C8CB4F9963E65DD545DD9FFA79E28413F9174367FC491A2154",
+   "match_gh": true,
+   "match_local": true,
+   "match_txt_exact": false,
+   "match_txt_caseinsensitive": true,
+   "size_match": true,
+   "match": true,
+   "note": ""
+  },
+  {
+   "name": "artifact-sha256.txt",
+   "size": 304,
+   "gh_size": 304,
+   "gh_digest": "sha256:9baa47be69634a488350a73fa4a8e3f459c1ad057ca1d5c96d3746c9bfb416e5",
+   "local_sha256": "9baa47be69634a488350a73fa4a8e3f459c1ad057ca1d5c96d3746c9bfb416e5",
+   "artifact_txt_value": null,
+   "match_gh": true,
+   "match_local": true,
+   "match_txt_exact": false,
+   "match_txt_caseinsensitive": false,
+   "size_match": true,
+   "match": true,
+   "note": "checksum list does not list itself; matched against the card value + GitHub digest"
+  }
+ ],
+ "zip_tree": {
+  "source": "GitHub release asset smartssh-1.0.259-portable-zip-x64.zip (API, Accept: application/octet-stream)",
+  "guest": "VM 210 / 192.168.0.33 (WIN-ACCEPT, session 1 as stduser)",
+  "extract_dir": "C:\\work\\v1259\\SmartSSH-1.0.259",
+  "zip_entries": 1889,
+  "extract_ms": 16872,
+  "exe": "Smart SSH.exe",
+  "exe_size_bytes": 239634432,
+  "zip_member_sha256": "a09a4177aa963d645a8129ebfddfc652d09c181c2458ad1e0b562210c44b48b7",
+  "guest_get_filehash": "A09A4177AA963D645A8129EBFDDFC652D09C181C2458AD1E0B562210C44B48B7",
+  "guest_hash_matches_zip_member": true,
+  "buildinfo_inside_zip": {
+   "base": "1.0.259",
+   "build": "sms.131",
+   "commit": "07bd794",
+   "builtAt": "2026-12-04T03:59:41Z"
+  },
+  "running_app_version": {
+   "left": "local@本機",
+   "mid": "https://smartssh.dentools.dev",
+   "midTitle": "https://smartssh.dentools.dev",
+   "right": "v1.0.259 · 未武裝"
+  },
+  "data_dir": "C:\\work\\v1259\\SmartSSH-1.0.259\\data",
+  "plugins_present": true,
+  "launch_first": {
+   "t0_to_window_s": 28.18,
+   "start_process_pre_delay_s": 24.1,
+   "process_to_window_s": 4.08,
+   "note": "cold start; Defender/smartscreen scanned the 240 MB exe before Start-Process returned"
+  },
+  "launch_second": {
+   "t0_to_window_s": 2.09,
+   "t0_to_cdp_s": 1.9,
+   "limit_s": 10,
+   "within_limit": true
+  },
+  "ran_from_zip_tree_not_sfx": true
+ },
+ "hosted": {
+  "relay": "https://smartssh.dentools.dev",
+  "chip_text": "成功",
+  "chip_bg": "rgb(34, 197, 94)",
+  "chip_tone": "success",
+  "profiles": 10,
+  "profiles_message": "relay https://smartssh.dentools.dev 回報 10 個 profile。",
+  "picked_profile": "product-tester",
+  "ssh_tab_id": "37d635c6-dc8a-40f6-9ea1-f5b4274d6816",
+  "ssh_echo": "V1259_2026-12-04T13:18:57+08:00",
+  "context_status": 200,
+  "context_bytes": 282,
+  "context_contains_echo": true,
+  "proposal_bar_state_after_approve": "exited",
+  "proposal_bar_text_after_approve": "Hermes 提案 已執行 · 13:42:40 echo V1259_APPROVED_$(date -Is) 收 Esc v1.0.259 acceptance: approve bar end to end",
+  "proposal_relay_status": "executing",
+  "proposal_executed": true,
+  "terminal_printed": "V1259_APPROVED_2026-12-04T13:26:44+08:00 (visible in the frame)"
+ },
+ "f1_rewire": {
+  "instance_restarted": false,
+  "tab_id": "d38b19ed-1a2b-4ab3-a449-330c051bdbbb",
+  "save_sequence_b_to_hosted": [
+   {
+    "tone": "success",
+    "code": "ok",
+    "label": "成功",
+    "status_mid": "http://127.0.0.1:8801",
+    "msg": "已連上 relay http://127.0.0.1:8801（13 個 tab 註冊中）：新設定已生效，不需要重新啟動 app。"
+   },
+   {
+    "tone": "connecting",
+    "code": "rewiring",
+    "label": "連線中",
+    "status_mid": "https://smartssh.dentools.dev（重連中）",
+    "msg": "已停止舊 relay 連線，正在用 https://smartssh.dentools.dev 重連（重連中）。"
+   },
+   {
+    "tone": "success",
+    "code": "ok",
+    "label": "成功",
+    "status_mid": "https://smartssh.dentools.dev",
+    "msg": "已連上 relay https://smartssh.dentools.dev（12 個 tab 註冊中）：新設定已生效，不需要重新啟動 app。"
+   }
+  ],
+  "saw_connecting": true,
+  "instant_green": false,
+  "statusbar_after": {
+   "left": "local@本機",
+   "mid": "https://smartssh.dentools.dev",
+   "midTitle": "https://smartssh.dentools.dev",
+   "right": "v1.0.259 · 未武裝"
+  },
+  "relay_sees_tab_after_b_to_hosted": true,
+  "context_ok": 200,
+  "prompt_samples_series": [
+   {
+    "at": "before",
+    "prompt": {
+     "trusted": false,
+     "samples": 1
+    }
+   },
+   {
+    "at": "cmd1",
+    "prompt": {
+     "trusted": true,
+     "samples": 2
+    }
+   },
+   {
+    "at": "cmd2",
+    "prompt": {
+     "trusted": true,
+     "samples": 3
+    }
+   },
+   {
+    "at": "cmd3",
+    "prompt": {
+     "trusted": true,
+     "samples": 3
+    }
+   }
+  ],
+  "prompt_samples_before": 1,
+  "prompt_samples_after": 3,
+  "prompt_samples_grew": true,
+  "samples_cap_note": "relay caps agreements at 3 (Math.min(3, n+1)); growth was therefore measured on a freshly opened tab (1 -> 2 -> 3)",
+  "context_text_bytes_after_rewire": 282,
+  "context_text_has_echo_after_rewire": true,
+  "proposal_executed_after_rewire": true,
+  "proposal_executed_at": "13:42:40",
+  "reverse_save_sequence_hosted_to_b": [
+   {
+    "tone": "success",
+    "code": "ok",
+    "label": "成功",
+    "status_mid": "https://smartssh.dentools.dev"
+   },
+   {
+    "tone": "connecting",
+    "code": "rewiring",
+    "label": "連線中",
+    "status_mid": "http://127.0.0.1:8801（重連中）"
+   },
+   {
+    "tone": "success",
+    "code": "ok",
+    "label": "成功",
+    "status_mid": "http://127.0.0.1:8801"
+   }
+  ],
+  "relay_b_sees_tab": true,
+  "relay_b_context_status": 200,
+  "reverse_ok": true
+ },
+ "shots": [
+  {
+   "name": "01-zip-tree.png",
+   "desc": "ZIP tree extracted at C:\\work\\v1259\\SmartSSH-1.0.259 (Explorer, details view)",
+   "sha256": "d69340a8c18cb9f0e60f83876fdbc0e0be8aab08adf0ccad95836066ae525b35",
+   "bytes": 109691
+  },
+  {
+   "name": "02-settings-green.png",
+   "desc": "Settings: green chip + relay URL + 10 profiles",
+   "sha256": "5653d4b03bba14ec7c36a6d0649bc74c49d94a9927724d79b337e44ee17f57a5",
+   "bytes": 130999
+  },
+  {
+   "name": "03-ssh-echo.png",
+   "desc": "SSH test01 echo V1259_ (terminal output visible)",
+   "sha256": "907f02139634b4a72c7cfb98161781cd55a7aee56a523b61d3be682b09790e77",
+   "bytes": 83321
+  },
+  {
+   "name": "04-agent-context.png",
+   "desc": "agent-side context read: GET .../context 200 + terminal_text",
+   "sha256": "3c4282f3ed93c87b57099eaefe050fc03b60b3472e91ab71974e5041c85867ef",
+   "bytes": 113360
+  },
+  {
+   "name": "05-rewire-connecting.png",
+   "desc": "after 儲存 (hosted->relay B): chip 連線中 + status bar （重連中）",
+   "sha256": "b9daab79debfb5ba02dcb956fa4485f93c9bc7d324ba5a23df82a3427a839603",
+   "bytes": 141215
+  },
+  {
+   "name": "06-approved.png",
+   "desc": "proposal bar 已執行 chip after rewire",
+   "sha256": "e459828239e00387b8b0c5d4c453d9fb57d533e5ae8503eb6fd7977ec350c0de",
+   "bytes": 126364
+  }
+ ],
+ "shots_distinct_sha": 6,
+ "overall": "PASS"
+}
