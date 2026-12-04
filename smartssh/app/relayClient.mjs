@@ -261,12 +261,21 @@ export function createRelayClient ({ baseUrl, token, fetchImpl, now, timeoutMs }
     return body
   }
 
-  /** POST /v1/tabs -> registers this tab with the relay (no terminal text). */
-  async function registerTab ({ tabId, sessionId, host } = {}) {
+  /**
+   * POST /v1/tabs -> registers this tab with the relay (no terminal text).
+   *
+   * `port`/`user` are the rest of the real target the tab registered. They are additive to the
+   * body — the relay ledger keys on `tab_id` and shows `host`, and it ignores the two extra fields —
+   * so the app can name the machine without a protocol change (agent command path, 2026-12-04).
+   */
+  async function registerTab ({ tabId, sessionId, host, port, user } = {}) {
     if (!nonempty(tabId) || !nonempty(sessionId) || !nonempty(host)) {
       throw new RelayError('bad_request', { relayCode: 'tab_fields_missing' })
     }
-    const { body } = await send('POST', '/v1/tabs', { body: { tab_id: tabId, session_id: sessionId, host } })
+    const entry = { tab_id: tabId, session_id: sessionId, host }
+    if (Number.isSafeInteger(port) && port > 0) entry.port = port
+    if (nonempty(user)) entry.user = user
+    const { body } = await send('POST', '/v1/tabs', { body: entry })
     return body
   }
 

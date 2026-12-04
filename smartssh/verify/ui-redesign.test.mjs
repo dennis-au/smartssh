@@ -181,15 +181,17 @@ export function assertExecutedState (ts, modelText) {
 /* ------------------------------------------------------------------ 4. settings */
 
 export function assertSettingsGroups (pug) {
-  for (const title of ['Relay 位址', 'Profile', '憑證']) {
+  // Contract change (agent command path, 2026-12-04): 「允許的目標」 is the fourth group, and it is
+  // where the operator configures the allowlist. The old shape had three groups and no UI at all.
+  for (const title of ['Relay 位址', 'Profile', '憑證', '允許的目標']) {
     assert.match(pug, new RegExp(`h4[^\\n]*${title}`), `the 「${title}」 group title is missing`)
   }
   const groups = [...pug.matchAll(/section\.settings-group/g)]
-  assert.equal(groups.length, 3, `expected three settings groups, found ${groups.length}`)
+  assert.equal(groups.length, 4, `expected four settings groups, found ${groups.length}`)
 
   // Every group states what it is for.
   const descs = [...pug.matchAll(/p\.group-desc/g)]
-  assert.equal(descs.length, 3, `every group needs one line of explanation, found ${descs.length}`)
+  assert.equal(descs.length, 4, `every group needs one line of explanation, found ${descs.length}`)
 
   // The picker's three states, and the verdict chip.
   for (const state of ['loading', 'empty', 'error']) {

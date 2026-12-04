@@ -1,4 +1,5 @@
 import { Component, HostBinding, OnDestroy, OnInit } from '@angular/core'
+import { ConfigService } from 'tabby-core'
 
 import {
     CODES,
@@ -19,6 +20,13 @@ import {
     savedRewireStatus,
     subscribeRelayRewire,
 } from '../../../smartssh/app/relayRewire.mjs'
+import {
+    envAllowlist,
+    notifyAllowlistChanged,
+    readStoredAllowlist,
+    writeAllowlistToConfig,
+} from '../../../smartssh/app/allowlistStore.mjs'
+import { allowlistView } from '../../../smartssh/core/allowlistSettings.mjs'
 import { settingsView } from '../../../smartssh/core/settingsView.mjs'
 
 /**
@@ -62,6 +70,26 @@ export class HermesConnectionSettingsTabComponent implements OnInit, OnDestroy {
     /** The last verdict: `{ code, message, tone }` — the message comes from statusMessage(). */
     status: { code: string, message: string, tone: string } = { code: '', message: '', tone: '' }
     profilesMessage = ''
+    /**
+     * Settings → 「允許的目標」 (agent command path, 2026-12-04).
+     *
+     * One `host:port[:user]` per line, seeded from the app config and — when
+     * SMARTSSH_ALLOWED_TARGETS is set — from that variable instead, read-only, because the variable
+     * wins. The saved value is what a running tab applies to the very next proposal.
+     */
+    allowlistText = ''
+
+    /**
+     * A field, not a constructor parameter property: `private config: ConfigService` in the
+     * signature is non-erasable TypeScript syntax, and the contract suites load this shipped
+     * component in plain node by stripping types (`settings-restore.test.mjs`). Angular's DI reads
+     * the parameter's type metadata, which a plain parameter keeps.
+     */
+    config: ConfigService
+
+    constructor (config: ConfigService) {
+        this.config = config
+    }
 
     ngOnInit (): void {
         this.reload()
@@ -116,6 +144,11 @@ export class HermesConnectionSettingsTabComponent implements OnInit, OnDestroy {
         this.hasToken = settings.hasToken
         this.configured = settings.configured
         this.tokenInput = ''
+        // The allowlist half of the page: the saved text, or the environment list when it is set.
+        this.allowlistText = allowlistView({
+            text: readStoredAllowlist(this.config?.store),
+            env: envAllowlist(),
+        }).text
         if (!settings.configured) {
             // Fail-closed is stated, never silent: the reason is the whole point.
             this.status = { code: settings.code, message: settings.message, tone: 'warning' }
@@ -188,9 +221,42 @@ export class HermesConnectionSettingsTabComponent implements OnInit, OnDestroy {
         })
     }
 
+    /**
+     * The 「允許的目標」 page model — a getter, not a cached field, so a red line turns red while the
+     * operator types and the lock note appears the moment the environment variable is present.
+     * Named `allowlist` (not `allowlistView`) so the imported pure function stays callable.
+     */
+    get allowlist (): ReturnType<typeof allowlistView> {
+        return allowlistView({
+            text: this.allowlistText,
+            env: envAllowlist(),
+        })
+    }
+
     save (): void {
         this.busy = true
         try {
+            // The allowlist is validated and saved first, and an invalid line stops the save: the
+            // card forbids silently dropping what the operator typed.
+            const list = this.allowlist
+            if (list.hasInvalid) {
+                this.status = { code: 'allowlist_invalid', tone: 'danger', message: list.invalidMessage }
+                return
+            }
+            let allowlistNote = ''
+            if (list.editable) {
+                const written = writeAllowlistToConfig(this.config, this.allowlistText)
+                // Persisted in the app config (portable `data/`), and applied to the running window
+                // by the live reader — no restart (agent command path, 2026-12-04).
+                void this.config.save()
+                notifyAllowlistChanged({ source: 'settings' })
+                this.allowlistText = written
+                allowlistNote = written.length > 0
+                    ? `允許的目標：${list.entries.length} 個（已即時生效）。`
+                    : '允許的目標：空白 — Hermes 無法送出任何命令。'
+            } else {
+                allowlistNote = `允許的目標由 ${envAllowlist() ? 'SMARTSSH_ALLOWED_TARGETS' : '環境變數'} 鎖定（唯讀），以環境變數為準。`
+            }
             const before = readHermesSettings({})
             const typed = this.tokenInput
             const saved = writeHermesSettings({
@@ -207,7 +273,7 @@ export class HermesConnectionSettingsTabComponent implements OnInit, OnDestroy {
             if (!changed) {
                 this.status = {
                     code: CODES.ok,
-                    message: `已儲存：profile ${saved.profile || '（未選擇）'} → ${saved.relayUrl}（連線設定沒有改變，現有 relay 連線保持原狀）。`,
+                    message: `已儲存：profile ${saved.profile || '（未選擇）'} → ${saved.relayUrl}（連線設定沒有改變，現有 relay 連線保持原狀）。${allowlistNote}`,
                     tone: 'success',
                 }
                 return

@@ -30,6 +30,20 @@ smartssh-bar(*ngIf='smartsshProposal', [model]='smartsshProposal', (approve)='ap
     title='SmartSSH relay 連線狀態'
 ) {{ smartsshConnectionLabel }}
 
+//- Agent command path (2026-12-04): a proposal the app refuses must be visible, never silent. The
+//- model (smartssh/core/rejectionNotice.mjs) owns every sentence; this row renders it and offers the
+//- one action that fixes the cause — adding this target to the allowlist — or says why it cannot.
+.smartssh-notice(
+    *ngIf='smartsshNotice',
+    role='alert',
+    [attr.data-smartssh-notice]='smartsshNotice.code',
+    [attr.data-smartssh-notice-target]='smartsshNotice.target'
+)
+    span.notice-text {{smartsshNotice.message}}
+    button.btn.btn-sm.btn-primary.notice-add(*ngIf='smartsshNotice.canAdd', (click)='allowSmartSSHRejectedTarget()') {{smartsshNotice.addLabel}}
+    button.btn.btn-sm.btn-link.notice-dismiss((click)='dismissSmartSSHRejection()') {{smartsshNotice.dismissLabel}}
+    .notice-detail(*ngIf='smartsshNotice.detail') {{smartsshNotice.detail}}
+
 button.btn.btn-sm.btn-link.toolbar-pin-button(
     *ngIf='enableToolbar && !pinToolbar',
     (click)='togglePinToolbar()',

@@ -67,7 +67,7 @@ function sampleCount (prompt) {
 const validWindow = validPushWindow
 
 export function createRelayWork ({
-  client, service, apply, tabId, sessionId, host, capture, sample, onProposal, pollMs = 1000, clock = Date.now, onEvent,
+  client, service, apply, tabId, sessionId, host, registration, capture, sample, onProposal, pollMs = 1000, clock = Date.now, onEvent,
   confirmText, target, allowlist,
 } = {}) {
   if (typeof client?.inbox !== 'function' || typeof client?.pushContext !== 'function' || !service) {
@@ -152,7 +152,20 @@ export function createRelayWork ({
     if (stopped) return
     try {
       if (typeof client.registerTab !== 'function') return
-      await client.registerTab({ tabId: read(tabId), sessionId: read(sessionId), host: read(host) })
+      // `registration` carries the real target (host AND port/user) when the tab can name one;
+      // `host` alone stays the fallback for a local shell. The relay ledger shows the host, and the
+      // allowlist compares the full target, so both halves travel (agent command path, 2026-12-04).
+      let entry = null
+      try {
+        const asked = typeof registration === 'function' ? registration() : null
+        if (asked !== null && typeof asked === 'object' && typeof asked.host === 'string' && asked.host.trim().length > 0) {
+          entry = { host: asked.host.trim() }
+          if (Number.isSafeInteger(asked.port)) entry.port = asked.port
+          if (typeof asked.user === 'string' && asked.user.length > 0) entry.user = asked.user
+        }
+      } catch { /* fall through to the host-only registration */ }
+      if (entry === null) entry = { host: read(host) }
+      await client.registerTab({ tabId: read(tabId), sessionId: read(sessionId), ...entry })
     } catch (error) {
       if (!stopped) routeFailure('register', error)
     }

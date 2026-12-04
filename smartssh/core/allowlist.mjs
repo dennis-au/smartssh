@@ -123,20 +123,21 @@ export function describeTarget (target) {
   return `${user}${host}:${port}`
 }
 
-/** The sentence the human reads. Always mentions the switch, so the fix is obvious. */
+/** The sentence the human reads. Always names the place to fix it, so the next step is obvious. */
 export function allowlistMessage (reason, target, detail = '') {
   const asked = target ? describeTarget(target) : '（未提供目標）'
+  const where = 'Settings → Hermes 連線 → 允許的目標'
   switch (reason) {
     case ALLOW:
       return `目標 ${asked} 在 SSH 目標白名單內。`
     case DENY_EMPTY:
-      return `SSH 目標白名單是空的（${ALLOWLIST_ENV} 未設定或空白），為安全起見所有 SSH 目標一律拒絕；` +
-        `請在 ${ALLOWLIST_ENV} 加入 ${asked}（格式 host:port[:user]）。`
+      return `SSH 目標白名單是空的（${where} 未設定，且 ${ALLOWLIST_ENV} 未設定），為安全起見所有 SSH 目標一律拒絕；` +
+        `請加入 ${asked}（格式 host:port[:user]）。`
     case DENY_INVALID:
-      return `SSH 目標 ${asked} 無法解析（${detail}），已拒絕；請檢查 ${ALLOWLIST_ENV}。`
+      return `SSH 目標 ${asked} 無法解析（${detail}），已拒絕；請檢查 ${where}（或 ${ALLOWLIST_ENV}）。`
     case DENY_TARGET:
     default:
-      return `目標 ${asked} 不在 SSH 目標白名單（${ALLOWLIST_ENV}）內，已拒絕。`
+      return `目標 ${asked} 不在 SSH 目標白名單（${where}）內，已拒絕；請在該處加入它（或設定 ${ALLOWLIST_ENV}）。`
   }
 }
 
