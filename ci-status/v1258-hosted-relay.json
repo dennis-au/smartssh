@@ -1,0 +1,162 @@
+{
+ "card": "t_d0bfc1ed - v1.0.258 hosted-relay connection acceptance (pre-publish gate)",
+ "run_hkt": "2026-12-04 09:45 - 10:15 HKT",
+ "target": {
+  "artifact": "v1.0.258 portable ZIP tree (extracted, not the SFX stub)",
+  "zip_sha256": "a4ad034681a9838615a346b6080c818f639cd2fa874dc1473457390fe825058e",
+  "exe_path": "C:\\work\\v1258\\SmartSSH-1.0.258\\Smart SSH.exe",
+  "exe_sha256": "86db629224684b285cbbec6e4d0c817f6593448b686ed5402816c617cef581a0",
+  "payload_buildinfo": {
+   "base": "1.0.258",
+   "build": "sms.129",
+   "commit": "a167fd3"
+  },
+  "guest": "VM 210 win-accept (192.168.0.33), Windows 11, interactive session 1 (stduser in console session), app maximised 1920x1032",
+  "draft_release": "NOT published by this run; no tag, workflow or relay/tunnel change was made"
+ },
+ "relay_url": "https://smartssh.dentools.dev",
+ "relay_url_evidence": {
+  "set_via": "Settings UI (Hermes 連線 pane) driven over CDP: input[aria-label^=\"Relay 位址\"] cleared (Ctrl+A) and typed https://smartssh.dentools.dev, then 儲存",
+  "value_before": "http://127.0.0.1:8801 (the guest-local relay from t_49dc5b22; NOT used in this run)",
+  "text_node_after": "https://smartssh.dentools.dev",
+  "text_node_selector": "[data-relay-url] -> textContent and attribute both read https://smartssh.dentools.dev (not only an input value)",
+  "screenshot_readable_line": "目前 relay: https://smartssh.dentools.dev",
+  "relay_side_proof": "host curl GET /v1/tabs with the token -> HTTP 200; without a token -> HTTP 401 {\"error\":\"token_invalid\"}; GET /v1/profiles -> 10 profiles"
+ },
+ "credential": {
+  "source": "~/.config/smartssh/profiles/project-manager.token, piped over ssh stdin into C:\\work\\hosted1258\\token.txt (48 chars, never printed, never in argv)",
+  "typed_into": "input[aria-label^=\"Relay token\"] (type=password, write-only), then 儲存; after save the field is empty with placeholder 已設定（留空＝保留）",
+  "token_in_transcript": false
+ },
+ "chip_bg": "rgb(34, 197, 94)",
+ "chip": {
+  "text": "成功",
+  "class": "chip chip-success",
+  "code": "ok",
+  "message": "已連上 relay https://smartssh.dentools.dev (0 個 tab 註冊中) 。",
+  "measured_by": "getComputedStyle(chip).backgroundColor over CDP after pressing 測試連線",
+  "note": "0 tabs at that instant is correct: this was the still-running instance whose relay client had not been rewired by 儲存 (see finding F1); the relaunched instance registered its tab 3 s later"
+ },
+ "profiles": 10,
+ "profiles_message": "relay https://smartssh.dentools.dev 回報 10 個 profile。",
+ "profiles_list": [
+  "code-guy",
+  "designer",
+  "hactl",
+  "investingandtrading",
+  "marketing",
+  "marketing-and-research",
+  "personal",
+  "product-tester",
+  "project-manager",
+  "work"
+ ],
+ "profiles_source": "app UI (重新載入清單) and independently host GET /v1/profiles - identical 10 names",
+ "ssh_echo": "HOSTED_2026-12-04T09:57:28+08:00",
+ "ssh": {
+  "command": "echo HOSTED_$(date -Is)",
+  "target": "test01 = 192.168.0.196:22 root, opened from the app's own connection list (新建連線 -> test01)",
+  "prompt_seen": "[root@test01 ~]#",
+  "tab_id_first_instance": "43120d87-3de9-4b19-8959-cc504b0475ae",
+  "tab_id_relaunched_instance": "3bdca814-7125-4cf7-9c46-5ffb1a1f99c4",
+  "status_bar": "root@192.168.0.196 / https://smartssh.dentools.dev / v1.0.258 未安裝"
+ },
+ "relay_tabs_read": {
+  "endpoint": "GET https://smartssh.dentools.dev/v1/tabs (host, Bearer token)",
+  "tab_id": "3bdca814-7125-4cf7-9c46-5ffb1a1f99c4",
+  "host": "192.168.0.196",
+  "first_seen_hkt": "2026-12-04T10:04:51.158+08:00",
+  "last_seen_hkt": "2026-12-04T10:13:24.854+08:00",
+  "heartbeat_count": 9,
+  "prompt": {
+   "trusted": true,
+   "samples": 3
+  },
+  "also_registered": "the same window's local CMD tab 7fb13412-d115-4101-91f0-bafb66d8c9aa (host local)"
+ },
+ "context": {
+  "request": "POST /v1/context.request {tab_id, session_id, want_text:true} -> 200 {request_id 3b9c5c56-02d0-4189-bd24-bdcdd9d9f2c9, expires_at 1796350021540}",
+  "consent": "the app raised its own modal 「Hermes 想讀取此 terminal 的內容」 listing 4 lines + the masking/one-read notice; 允許讀取一次 clicked with a real CDP mouse event (guard: elementFromPoint -> button text 允許讀取一次)",
+  "read": "GET /v1/tabs/3bdca814.../context?include=text&session_id=... -> 200, text_state delivered, entry burned (single read)",
+  "text_bytes": 146,
+  "context_text": "Last login: Fri Dec  4 09:57:21 2026 from 192.168.0.33\n[root@test01 ~]# echo HOSTED_$(date -Is)\nHOSTED_2026-12-04T10:04:38+08:00\n[root@test01 ~]# ",
+  "context_text_contains_echo": true,
+  "echo_in_context": "HOSTED_2026-12-04T10:04:38+08:00",
+  "note": "the echo carried in the context text is the one run in the relaunched instance; the 09:57:28 echo is the one in shot 02 from the first instance. Both were produced by the same shipped exe against the hosted relay."
+ },
+ "proposal_executed": true,
+ "proposal": {
+  "id": "994c6837-3659-44c0-92c5-91fd0e8982e7",
+  "command": "echo HOSTED_APPROVED_$(date -Is)",
+  "risk": "write",
+  "created_via": "POST /v1/proposal over https://smartssh.dentools.dev -> 200",
+  "bar_state_before": "proposed (bar text: Hermes 提案 寫入 echo HOSTED_APPROVED_$(date -Is) 批准 Enter 略過 Esc 全文 F)",
+  "approve_click_guard": "document.elementFromPoint(x,y).closest('button') -> 批准 Enter",
+  "bar_state_after": "exited, chip 已執行 · 10:05:16",
+  "terminal_printed": "HOSTED_APPROVED_2026-12-04T10:04:58+08:00",
+  "relay_status_after_approve": "GET /v1/proposal/<id> -> 200 status=executing (read at 10:05:17)",
+  "arming": "needed two agreeing prompt samples; after the relaunch the first attempt already reported prompt {trusted:true, samples:2}"
+ },
+ "shots": [
+  {
+   "file": "ci-status/v1258-hosted-01-settings-relay.png",
+   "bytes": 128264,
+   "ppm_size": [
+    1920,
+    1080
+   ],
+   "qmp_screendump": true,
+   "cdp_page_capture": false,
+   "shows": "Settings/Hermes 連線: 目前 relay: https://smartssh.dentools.dev, green 成功 chip + 已連上 relay …, 10 profile list, 憑證 已設定",
+   "sha256": "f23fba4de15c469c00ccbbc42e88a38a8880826527f0081b0a9780cc296e6684"
+  },
+  {
+   "file": "ci-status/v1258-hosted-02-ssh-echo.png",
+   "bytes": 162631,
+   "ppm_size": [
+    1920,
+    1080
+   ],
+   "qmp_screendump": true,
+   "cdp_page_capture": false,
+   "shows": "SSH tab test01/192.168.0.196 with echo HOSTED_$(date -Is) -> HOSTED_2026-12-04T09:57:28+08:00, footer root@192.168.0.196 / https://smartssh.dentools.dev",
+   "sha256": "04d1da61e561893467dd04d89fc415aaa926e2852ba52c1e4546b8109d843270"
+  },
+  {
+   "file": "ci-status/v1258-hosted-03-executed.png",
+   "bytes": 193189,
+   "ppm_size": [
+    1920,
+    1080
+   ],
+   "qmp_screendump": true,
+   "cdp_page_capture": false,
+   "shows": "proposal bar 已執行 10:05:16 over the terminal that printed HOSTED_APPROVED_2026-12-04T10:04:58+08:00, footer https://smartssh.dentools.dev",
+   "sha256": "4bd2ecc0572a4852c80c58581ba02c8479283fe7d750bb8650e0f90c7e825d13"
+  }
+ ],
+ "findings": [
+  {
+   "id": "F1",
+   "severity": "high",
+   "title": "儲存 in Settings does not rewire the running window: the relay client keeps the old URL until the app is restarted",
+   "observed": "After 儲存 the pane showed the new URL, a green 成功 chip and the 10 hosted profiles, but the window kept talking to the old relay: the status bar still read http://127.0.0.1:8801, https://smartssh.dentools.dev/v1/tabs showed 0 tabs, POST /v1/context.request -> 200 then GET .../context -> 404 not_found for 10 s, prompt samples stayed at 1 across six typed commands (so the tab never armed), and POST /v1/proposal -> 200 but the bar never mounted (approved_path unreachable). Relaunching the same exe with the same cfg made every one of those steps pass on the first attempt.",
+   "why_it_matters": "This is exactly the shape of the user's「駁唔到去 Hermes」complaint: the UI says connected and green, yet nothing is readable or approvable until the app is restarted. A user who saves the relay address and keeps working will see a green chip and a dead path.",
+   "suggested_owner": "implementer (SmartSSH app / hermesConnectionSettings + relay supervisor)"
+  },
+  {
+   "id": "F2",
+   "severity": "low",
+   "title": "Cloudflare answers 403 error 1010 to a non-browser UA on this hostname",
+   "observed": "python urllib GET https://smartssh.dentools.dev/v1/tabs -> 403 'error code: 1010'; the same request with curl (and node fetch from the guest) -> 401 without a token / 200 with one.",
+   "why_it_matters": "Any agent-side automation that defaults to a scripted HTTP client will report the hosted relay as blocked when it is Cloudflare's browser-integrity rule, not the relay. Harness note, not a product defect; no relay or tunnel change was made."
+  }
+ ],
+ "scope_and_limits": [
+  "One guest (VM 210), one shipped build (sms.129 / a167fd3), HTTPS through the public Cloudflare hostname; no VPN or direct-port path was tested.",
+  "The relay token used is the operator's existing project-manager token; it was never printed and no new token was minted.",
+  "Not tested: relay restart behaviour on this path, concurrent tabs from two machines, and the portal/staging environment.",
+  "The 3 screenshots are QMP screendumps of the real desktop (1920x1080), not CDP page captures."
+ ],
+ "overall": "PASS"
+}
