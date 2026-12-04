@@ -158,5 +158,6 @@
   "Not tested: relay restart behaviour on this path, concurrent tabs from two machines, and the portal/staging environment.",
   "The 3 screenshots are QMP screendumps of the real desktop (1920x1080), not CDP page captures."
  ],
- "overall": "PASS"
+ "overall": "PASS",
+ "context_text_contains_echo": true
 }
