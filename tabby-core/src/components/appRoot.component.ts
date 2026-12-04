@@ -252,11 +252,19 @@ export class AppRootComponent {
 
             setInterval(() => {
                 if (this.config.store.enableAutomaticUpdates) {
+                    // R2: this promise used to have no rejection handler. A failed update check
+                    // (a 404 for `latest.yml` is the normal answer for a fork) reached the Angular
+                    // zone as `Uncaught (in promise)` — the check is optional, so its failure is
+                    // logged here and nowhere else.
                     this.updater.check().then(available => {
                         this.updatesAvailable = available
+                    }, error => {
+                        this.logger.warn('automatic update check failed', error)
                     })
                 }
             }, 3600 * 12 * 1000)
+        }, error => {
+            this.logger.warn('toolbar buttons could not be loaded', error)
         })
     }
 

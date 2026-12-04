@@ -1,0 +1,76 @@
+{
+  "task": "t_a3598ba1",
+  "title": "R1 first allowlist save lands on disk · R2 no unhandled rejection",
+  "branch": "wt/allowlist-r1r2",
+  "commit": "06c063b1",
+  "product_changes": [
+    "smartssh/app/allowlistStore.mjs: persistAllowlist() writes through the store, awaits config.save(), and proves it by re-reading the serialised config (readRaw) before reporting success; AllowlistSaveError carries a code the page shows",
+    "tabby-terminal hermesConnectionSettingsTab: 儲存 awaits persistAllowlist (no fire-and-forget config.save())",
+    "tabby-terminal baseTerminalTab: 加入允許 awaits persistAllowlist; the allowlist-refresh registerTab goes through runTask() with a reporter",
+    "smartssh/app/safeTask.mjs (new): runTask() — an optional task reports its failure and cannot become an unhandled rejection",
+    "tabby-core appRoot: the automatic update check handles its rejection (it had none)",
+    "tabby-settings settingsTab.checkForUpdates(): catches, logs, always clears the spinner",
+    "app/lib/window.ts: autoUpdater.checkForUpdates().catch(...) — the main-process unhandledRejection logged 5x in data/main-process-errors.log"
+  ],
+  "contract_tests": {
+    "allowlist-settings.test.mjs": "12/12 pass (brand-new config dir, FIRST save, immediate re-read of config.yaml; mutant: delayed/fire-and-forget save is red)",
+    "unhandled-rejection.test.mjs": "8/8 pass (relay stack leaks nothing; failing save is a shown error; runTask; update checks caught; mutants: heartbeat catch removed -> red, runTask catch removed -> red, update-check handler removed -> red)",
+    "suite": "node smartssh/verify/test-all.mjs -> 85/85 test files passed"
+  },
+  "machine": {
+    "vm": "pve/210 win-accept",
+    "ip": "192.168.0.33",
+    "app": "C:\\work\\v1259\\SmartSSH-1.0.259 (shipped v1.0.259 app.asar + this commit's tabby-terminal/tabby-ssh/tabby-core/tabby-settings dist bundles)",
+    "env_SMARTSSH_ALLOWED_TARGETS": "unset",
+    "config_dir": "portable data/ (C:\\work\\v1259\\SmartSSH-1.0.259\\data\\config.yaml)",
+    "deployed_sha256_16": {
+      "tabby-terminal": "7B703047781F939D",
+      "tabby-ssh": "A1A909B5EF5F683C",
+      "tabby-core": "B444156A1F9D0392",
+      "tabby-settings": "BE8C46C4F8E2A3E9"
+    },
+    "screenshots": "QMP screendump of VM 210, 1920x1080, PPM->PNG"
+  },
+  "steps": [
+    {
+      "n": 1,
+      "name": "fresh config -> ONE save via Settings -> close -> reopen, list still there",
+      "request": "smartssh section removed from config.yaml (fresh install state) -> open app -> Settings > Hermes 連線 > 允許的目標 = 192.168.0.196:22:root -> 儲存 (once)",
+      "observed": "2 s after the single click data/config.yaml lines 312-313 read `smartssh:` / `  allowedTargets: 192.168.0.196:22:root` (mtime 19:22:25); UI 成功 + 「已允許 1 個目標」. Window closed and app relaunched: the same two lines were still in the file and the Settings textarea read back 192.168.0.196:22:root (screenshot 01 is AFTER the restart).",
+      "evidence": [
+        "r1r2-01-settings-allowlist.png"
+      ],
+      "result": "PASS"
+    },
+    {
+      "n": 2,
+      "name": "repeat the R1 flow + push whoami, no unhandledRejection",
+      "request": "strip the section again -> relaunch -> ONE save -> open profile test01 -> POST /v1/proposal whoami (risk read) -> 批准",
+      "observed": "save #1 landed immediately (lines 312-313, mtime 19:26:44). GET /v1/tabs: tab 3681d2dd… host=192.168.0.196. POST /v1/proposal -> 200 bc18bf51…; bar mounted 「Hermes 提案 / 讀取 / whoami / 批准 Enter / 略過 Esc」; 批准 -> 「已執行 · 19:29:12」; terminal `[root@test01 ~]# whoami` then `root`. CDP watcher (Runtime.exceptionThrown + Debugger.setPauseOnExceptions(uncaught) + console) for the whole 300 s flow: exceptions 0, pausedTotal 0, unhandledRejection 0 (only pre-existing noise: SSH config ENOENT x5, updater error object).",
+      "evidence": [
+        "r1r2-02-proposal-bar.png",
+        "r1r2-03-root-output.png"
+      ],
+      "result": "PASS"
+    },
+    {
+      "n": 3,
+      "name": "3 QMP 1920x1080 screenshots + this JSON",
+      "request": "qm monitor 210 -> screendump; PPM->PNG via ffmpeg",
+      "observed": "01 Settings 允許的目標 with 192.168.0.196:22:root after an app restart; 02 proposal bar mounted with 「允許的目標：1 個（已即時生效）」; 03 terminal printed root after 批准.",
+      "evidence": [
+        "r1r2-01-settings-allowlist.png",
+        "r1r2-02-proposal-bar.png",
+        "r1r2-03-root-output.png"
+      ],
+      "result": "PASS"
+    }
+  ],
+  "screenshot_sha256_16": {
+    "r1r2-01-settings-allowlist.png": "37e3fb43cda6b783",
+    "r1r2-02-proposal-bar.png": "1ad957d8ad23c9fb",
+    "r1r2-03-root-output.png": "274eeb768a49d15d"
+  },
+  "r2_note": "R2 sources handled: the update check (renderer automatic check, the Settings button, and the main-process autoUpdater call that logged 5 unhandledRejection entries in data/main-process-errors.log) and the allowlist-refresh registerTab that used to be a bare promise. The 300 s acceptance window shows zero unhandled rejections; the exact '[object Undefined]' cadence was not re-triggered there, so the contract tests (plus mutants) pin both paths.",
+  "overall": "PASS (3/3 acceptance steps on VM 210 with no SMARTSSH_ALLOWED_TARGETS env)"
+}

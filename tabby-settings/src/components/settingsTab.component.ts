@@ -15,6 +15,8 @@ import {
     AppService,
     LocaleService,
     TranslateService,
+    LogService,
+    Logger,
 } from 'tabby-core'
 
 import { SettingsTabProvider } from '../api'
@@ -38,6 +40,7 @@ export class SettingsTabComponent extends BaseTabComponent {
     updateAvailable = false
     showConfigDefaults = false
     allLanguages = LocaleService.allLanguages
+    private logger: Logger
     @HostBinding('class.pad-window-controls') padWindowControls = false
 
     constructor (
@@ -49,11 +52,13 @@ export class SettingsTabComponent extends BaseTabComponent {
         public locale: LocaleService,
         public updater: UpdaterService,
         private app: AppService,
+        log: LogService,
         @Inject(SettingsTabProvider) public settingsProviders: SettingsTabProvider[],
         translate: TranslateService,
         injector: Injector,
     ) {
         super(injector)
+        this.logger = log.create('settings')
         this.setTitle(translate.instant(_('Settings')))
         this.settingsProviders = config.enabledServices(this.settingsProviders)
         this.settingsProviders = this.settingsProviders.filter(x => !!x.getComponentType())
@@ -130,8 +135,17 @@ export class SettingsTabComponent extends BaseTabComponent {
 
     async checkForUpdates () {
         this.checkingForUpdate = true
-        this.updateAvailable = await this.updater.check()
-        this.checkingForUpdate = false
+        try {
+            // R2: the rejection of `updater.check()` has to be handled here. Without this the
+            // Angular zone printed `Uncaught (in promise)`, and the button stayed in its spinner
+            // state with no way for the person to tell that the check had failed.
+            this.updateAvailable = await this.updater.check()
+        } catch (error) {
+            this.logger.warn('update check failed', error)
+            this.updateAvailable = false
+        } finally {
+            this.checkingForUpdate = false
+        }
     }
 
     showReleaseNotes () {
