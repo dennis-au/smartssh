@@ -434,7 +434,10 @@ function mutatedTree () {
 }
 
 function mutate (file, from, to) {
-    const original = readFileSync(file, 'utf8')
+    // A Windows checkout (Git for Windows' core.autocrlf=true on the CI runner) hands us CRLF,
+    // while every anchor below is written with '\n'. Normalise before matching so this mutant
+    // works on both platforms — run 134 died on `mutant anchor not found` for exactly that reason.
+    const original = readFileSync(file, 'utf8').replace(/\r\n/g, '\n')
     assert.ok(original.includes(from), `mutant anchor not found in ${file}: ${from}`)
     writeFileSync(file, original.replace(from, to))
 }

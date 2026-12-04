@@ -273,7 +273,8 @@ test('an optional task reports its failure and leaves no unhandled rejection (ev
 test('mutant: dropping runTask\'s catch brings the rejection back (R2)', async () => {
     const root = mutatedTree()
     const file = join(root, 'app/safeTask.mjs')
-    const original = readFileSync(file, 'utf8')
+    // CRLF on a Windows checkout (core.autocrlf=true); the anchor is written with '\n'.
+    const original = readFileSync(file, 'utf8').replace(/\r\n/g, '\n')
     const anchor = [
         '  return Promise.resolve(promise).catch(error => {',
         '    report(onError, error)',
