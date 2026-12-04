@@ -298,7 +298,7 @@ function shorten (text, max) {
  * screenshot cannot disagree: left is `user@host · 12ms` (latency omitted when unknown), middle is
  * the relay URL (shortened, full text kept for the hover title), right is `v1.0.257 · 已武裝`.
  */
-export function statusModel ({ user, host, latencyMs, relayUrl, version, armed } = {}) {
+export function statusModel ({ user, host, latencyMs, relayUrl, relayState, version, armed } = {}) {
   const who = [user, host].filter(Boolean).join('@')
   const latency = Number.isFinite(Number(latencyMs)) && latencyMs !== null && latencyMs !== undefined
     ? `${Math.round(Number(latencyMs))}ms`
@@ -306,8 +306,13 @@ export function statusModel ({ user, host, latencyMs, relayUrl, version, armed }
   const left = [who, latency].filter(Boolean).join(' · ')
 
   const url = relayUrl ? String(relayUrl) : ''
-  const mid = url || 'relay 未連線'
-  const midShort = url ? shorten(url, STATUS_MID_MAX) : mid
+  // F1: the middle field names the relay the window is USING, and while a save is being applied it
+  // says so — a bare (old) URL beside a green chip was the visible half of the defect.
+  const suffix = relayState === 'connecting' ? '（重連中）'
+    : relayState === 'error' ? '（連線失敗）'
+      : ''
+  const mid = url ? `${url}${suffix}` : (relayState === 'connecting' ? 'relay 重連中…' : 'relay 未連線')
+  const midShort = url ? shorten(mid, STATUS_MID_MAX) : mid
 
   const ver = version ? `v${String(version).replace(/^v/, '')}` : ''
   const right = [ver, armed ? '已武裝' : '未武裝'].filter(Boolean).join(' · ')

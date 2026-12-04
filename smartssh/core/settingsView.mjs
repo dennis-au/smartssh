@@ -92,7 +92,10 @@ function verdictOf (status, state) {
 
 /** The chip word — a tone is not self-describing to a screen reader. */
 function toneLabelOf (tone) {
-  return tone === 'success' ? '成功' : tone === 'danger' ? '失敗' : '提示'
+  return tone === 'success' ? '成功'
+    : tone === 'danger' ? '失敗'
+      : tone === 'connecting' ? '連線中'
+        : '提示'
 }
 
 /**

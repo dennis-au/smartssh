@@ -122,6 +122,15 @@ select.form-control {
         border-color: var(--sms-warn);
         color: var(--sms-warn);
     }
+
+    // F1: a save whose handshake has not landed yet. Never the success fill — the operator must not
+    // read 「成功」 while the window is still being rewired.
+    &.chip-connecting,
+    &.chip-warn-connecting {
+        border-color: var(--sms-warn);
+        background-color: transparent;
+        color: var(--sms-warn);
+    }
 }
 
 // The relay endpoint as a readable line under its input: the same value the field edits, printed so

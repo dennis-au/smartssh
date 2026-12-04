@@ -295,11 +295,14 @@ test('the terminal tab wires the supervisor: reconnect = re-register + re-push, 
   assert.match(ts, /import \{ createHeartbeat \} from '\.\.\/\.\.\/\.\.\/smartssh\/app\/heartbeat\.mjs'/)
   assert.match(ts, /import \{ createRelaySupervisor \} from '\.\.\/\.\.\/\.\.\/smartssh\/app\/relaySupervisor\.mjs'/)
   assert.match(ts, /probe: \(\) => this\.smartsshHeartbeat\.tick\(\)/, 'the beat is the probe')
-  const connect = /connect: async \(\) => \{[\s\S]{0,800}?\n                    \}/.exec(ts)
+  // F1 moved the supervisor into attachSmartSSHRelay(), so the closing brace is at a different
+  // indentation; the contract asserted below (registerTab + flush inside connect()) is unchanged.
+  const connect = /connect: async \(\) => \{[\s\S]{0,900}?\n            \},\n            probe:/.exec(ts)
   assert.ok(connect, 'the supervisor must be given a connect() that repairs the registration')
   assert.match(connect[0], /registerTab\(/, 'connect() must re-register the tab')
   assert.match(connect[0], /smartsshContextPusher\?\.flush\(\)/, 'connect() must re-push the context')
-  assert.match(ts, /syncSmartSSHConnection\(event\.state\)/, 'the chip must follow the supervisor state')
+  // F1 passes the failure cause through as well (offline chips name it); the state still drives the chip.
+  assert.match(ts, /syncSmartSSHConnection\(event\.state(?:, event\.cause)?\)/, 'the chip must follow the supervisor state')
   assert.match(ts, /this\.smartsshRelaySupervisor\?\.noteFailure/, 'a failed inbox poll must reach the repair loop')
   assert.match(ts, /this\.smartsshRelaySupervisor\?\.stop\(\)/, 'the loop must be stopped with the tab')
 })

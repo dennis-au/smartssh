@@ -19,9 +19,12 @@ smartssh-bar(*ngIf='smartsshProposal', [model]='smartsshProposal', (approve)='ap
 
 //- R2/I1: the relay connection chip. Red while the supervisor is retrying, green the moment it is
 //- back — the tab re-registers itself, so the operator never has to restart the app to see it.
+//- F1: gated on the relay identity, not on the bridge object, so a save shows 「重連中…」 instead of
+//- making the chip disappear while the new client is being built.
 .smartssh-conn(
-    *ngIf='smartsshRelayBridge',
+    *ngIf='smartsshRelayUrl',
     [attr.data-smartssh-connection]='smartsshConnection',
+    [attr.data-smartssh-relay]='smartsshRelayUrl',
     [class.conn-offline]='smartsshConnection === "offline"',
     [class.conn-online]='smartsshConnection === "online"',
     title='SmartSSH relay 連線狀態'

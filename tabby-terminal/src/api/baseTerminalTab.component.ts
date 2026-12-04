@@ -20,7 +20,10 @@ import { getTerminalBackgroundColor } from '../helpers'
 import { createProposalService } from '../../../smartssh/app/proposalService.mjs'
 import { createProposalActions } from '../../../smartssh/app/barActions.mjs'
 import { isMeasureEnabled } from '../../../smartssh/app/metricsPath.mjs'
-import { createRelayBridgeFromEnv } from '../../../smartssh/app/relayBridge.mjs'
+import { createRelayBridge, createRelayBridgeFromEnv } from '../../../smartssh/app/relayBridge.mjs'
+import { createRelayClientFromConfig } from '../../../smartssh/app/relayClient.mjs'
+import { createRewireSession } from '../../../smartssh/app/relayRewireSession.mjs'
+import { getSharedRelayRewireHub } from '../../../smartssh/app/relayRewire.mjs'
 import { readHermesSettings, relayOverrideFromSettings } from '../../../smartssh/app/hermesSettings.mjs'
 import { createConfirmText } from '../../../smartssh/app/consentDialog.mjs'
 import { createRelayWork } from '../../../smartssh/app/relayWork.mjs'
@@ -164,6 +167,10 @@ export class BaseTerminalTabComponent<P extends BaseTerminalProfile> extends Bas
      * not configured or failed to start; the bar then shows `offline` and the app still works.
      */
     private smartsshRelayBridge: any = null
+    /** The relay this tab is bound to right now (identity only; the token never reaches the DOM). */
+    smartsshRelayUrl = ''
+    /** F1: the save → detach → handshake → attach session; null before the relay exists. */
+    private smartsshRewireSession: any = null
     private smartsshRelayContext = { proposalId: '', tabId: '', sessionId: '' }
     private smartsshRelayConfirmCode = ''
     private smartsshRelayLocalId =
@@ -690,16 +697,8 @@ export class BaseTerminalTabComponent<P extends BaseTerminalProfile> extends Bas
             this.logger.warn('SmartSSH relay bridge failed to start', error)
             this.smartsshRelayBridge = null
         }
-        // The 24px status bar (card G, t_275502a5) shows the relay endpoint the operator configured.
-        // The URL is already known here; the token is never exposed and this is UI state only.
-        try {
-            const relayUrl = String(
-                (hermesConnectionOverrides as any)?.baseUrl ??
-                (globalThis as any)?.process?.env?.SMARTSSH_RELAY_URL ??
-                '',
-            )
-            ;(globalThis as any).__smartsshRelayUrl = relayUrl
-        } catch { /* a locked-down global must not stop the tab from opening */ }
+        // F1: the status bar's relay line is written from the client that is ACTUALLY in use
+        // (attachSmartSSHRelay), never from the settings file the operator may have just replaced.
         // The buttons. Built with the same service the bar subscribes to, so a click moves the one
         // state machine the relay bridge watches: approve -> executing -> command.dispatch.
         try {
@@ -732,117 +731,222 @@ export class BaseTerminalTabComponent<P extends BaseTerminalProfile> extends Bas
         try {
             const relayClient = (this.smartsshRelayBridge as any)?.client
             if (relayClient) {
-                this.smartsshRelayWork = createRelayWork({
-                    client: relayClient,
-                    service: this.smartsshProposalService,
-                    tabId: () => this.smartsshRelayContext.tabId || this.smartsshRelayLocalId,
-                    sessionId: () => this.smartsshRelayContext.sessionId || this.smartsshRelayLocalId,
-                    host: () => this.smartSSHHost(),
-                    // The operator's allowlist: a proposal whose target is not listed is rejected
-                    // back to the relay (reason `target_not_allowed`) and never reaches the bar.
-                    // An unset switch is the empty string, i.e. deny every target.
-                    allowlist: () => ((globalThis as any).process?.env ?? {})[ALLOWLIST_ENV] ?? '',
-                    target: () => {
-                        const options: any = (this.profile as any)?.options ?? {}
-                        // A local tab has no host; it reports the same `local` identity the relay
-                        // registration uses, so the allowlist can name it explicitly.
-                        return { host: options.host ?? this.smartSSHHost(), port: options.port, user: options.user }
-                    },
-                    capture: () => this.smartSSHWindow(),
-                    sample: () => this.takeSmartSSHPromptSample(),
-                    // Contract v3: one terminal-text read needs the consent of the person who owns
-                    // this terminal, and this is the only place the app can ask. The port resolves
-                    // the literal `true` only from 「允許讀取一次」; a 拒絕 click, Esc, the close box,
-                    // a thrown render or a missing modal service is a decline — the rule lives in
-                    // smartssh/app/consentDialog.mjs so node can prove it (consentDialog.test.mjs).
-                    confirmText: createConfirmText({
-                        open: async ({ prompt }: any) => {
-                            const modal = this.injector.get(NgbModal, null, InjectFlags.Optional)
-                            if (!modal) {
-                                throw new Error('consent dialog service is not available')
-                            }
-                            const ref = modal.open(SmartSSHConsentComponent, {
-                                backdrop: 'static',
-                                keyboard: true,
-                                size: 'lg',
-                            })
-                            ref.componentInstance.prompt = prompt
-                            return await ref.result
-                        },
-                    }),
-                    // ONE writer: the relay's echo reaches the app through setSmartSSHProposalToken().
-                    apply: (token: string, trusted: boolean) => this.setSmartSSHProposalToken(token, trusted),
-                    onProposal: (item: any, from?: any) => this.onSmartSSHRelayProposal(item, from),
-                    pollMs: 1000,
-                    onEvent: (event: any) => {
-                        if (event?.type === 'prompt' || event?.type === 'push') {
-                            this.zone.run(() => {
-                                this.syncSmartSSHChip()
-                            })
-                        }
-                        // A failed inbox poll is the same fact as a failed beat: the relay is gone.
-                        // Hand it to the one repair loop instead of letting each caller retry alone.
-                        if (event?.type === 'error') {
-                            this.smartsshRelaySupervisor?.noteFailure({ code: event.code })
-                        }
-                    },
-                })
-                this.smartsshRelayWork.start()
-                // The push side of the same connection. It is created here, next to the client it
-                // uses, and it is attached to `session.output$` below — never to the proposal model,
-                // which publishes only when a proposal exists.
-                this.smartsshContextPusher = createContextPusher({
-                    client: relayClient,
-                    capture: () => this.smartSSHWindow(),
-                    sample: () => this.takeSmartSSHPromptSample(),
-                    tabId: () => this.smartsshRelayContext.tabId || this.smartsshRelayLocalId,
-                    sessionId: () => this.smartsshRelayContext.sessionId || this.smartsshRelayLocalId,
-                    host: () => this.smartSSHHost(),
-                    trigger: 'output',
-                    onEvent: (event: any) => {
-                        if (event?.type === 'push') {
-                            this.zone.run(() => this.syncSmartSSHChip())
-                        }
-                    },
-                })
-                this.attachSmartSSHContextPush()
-                // R1 (UAT F1): the tab beats every <= 5 s whether or not it outputs anything, so a
-                // tab sitting at a prompt is not mistaken for a dead app. The beat is liveness only.
-                this.smartsshHeartbeat = createHeartbeat({
-                    client: relayClient,
-                    tabId: () => this.smartsshRelayContext.tabId || this.smartsshRelayLocalId,
-                    sessionId: () => this.smartsshRelayContext.sessionId || this.smartsshRelayLocalId,
-                    lineCount: () => this.smartSSHLineCount(),
-                })
-                // R2 (UAT I1): one supervisor owns the repair. A failed beat (the relay restarted
-                // and forgot this tab -> 404) or a failed inbox poll reconnects with backoff
-                // 1s/2s/4s/8s (cap 15s), and the reconnect re-registers the tab AND re-pushes its
-                // context, with no user action. Starting it here means the first connect is also
-                // the first registration, so there is exactly one registration path at startup.
-                this.smartsshRelaySupervisor = createRelaySupervisor({
-                    connect: async () => {
-                        await relayClient.registerTab({
-                            tabId: this.smartsshRelayContext.tabId || this.smartsshRelayLocalId,
-                            sessionId: this.smartsshRelayContext.sessionId || this.smartsshRelayLocalId,
-                            host: this.smartSSHHost(),
-                        })
-                        // The context goes back with the registration: a relay restart must not need
-                        // a new terminal, a keystroke, or an app restart to become readable again.
-                        await this.smartsshContextPusher?.flush()
-                        return true
-                    },
-                    probe: () => this.smartsshHeartbeat.tick(),
-                    onEvent: (event: any) => {
-                        if (event?.type === 'state') {
-                            this.zone.run(() => this.syncSmartSSHConnection(event.state))
-                        }
-                    },
-                })
-                this.smartsshRelaySupervisor.start()
+                this.attachSmartSSHRelay(relayClient)
             }
+            // F1: 儲存 in Settings must rewire THIS window, not only the file on disk. The hub owns
+            // the save → handshake sequence; this tab only says how to stop, how to reset its prompt
+            // tracking, and how to build+register the new client.
+            this.smartsshRewireSession = createRewireSession({
+                hub: getSharedRelayRewireHub(),
+                detach: () => this.detachSmartSSHRelay(),
+                resetPrompt: () => this.resetSmartSSHPromptTracking(),
+                attach: (config: any) => this.attachSmartSSHRelayConnection(config),
+                onState: (chip: any) => this.zone.run(() => this.applySmartSSHConnectionChip(chip)),
+                logger: (message: string) => this.logger.warn(message),
+            })
         } catch (error) {
             this.logger.warn('SmartSSH relay work failed to start', error)
         }
+    }
+
+    /**
+     * Wire the whole relay stack for one client: inbound work poll, outbound context push, the beat
+     * and the repair loop. Called once at tab start and again after every save (F1) — one code path,
+     * so a rewired tab is indistinguishable from a freshly started one.
+     */
+    protected attachSmartSSHRelay (relayClient: any): void {
+        this.smartsshRelayWork = createRelayWork({
+            client: relayClient,
+            service: this.smartsshProposalService,
+            tabId: () => this.smartsshRelayContext.tabId || this.smartsshRelayLocalId,
+            sessionId: () => this.smartsshRelayContext.sessionId || this.smartsshRelayLocalId,
+            host: () => this.smartSSHHost(),
+            // The operator's allowlist: a proposal whose target is not listed is rejected
+            // back to the relay (reason `target_not_allowed`) and never reaches the bar.
+            // An unset switch is the empty string, i.e. deny every target.
+            allowlist: () => ((globalThis as any).process?.env ?? {})[ALLOWLIST_ENV] ?? '',
+            target: () => {
+                const options: any = (this.profile as any)?.options ?? {}
+                // A local tab has no host; it reports the same `local` identity the relay
+                // registration uses, so the allowlist can name it explicitly.
+                return { host: options.host ?? this.smartSSHHost(), port: options.port, user: options.user }
+            },
+            capture: () => this.smartSSHWindow(),
+            sample: () => this.takeSmartSSHPromptSample(),
+            // Contract v3: one terminal-text read needs the consent of the person who owns
+            // this terminal, and this is the only place the app can ask. The port resolves
+            // the literal `true` only from 「允許讀取一次」; a 拒絕 click, Esc, the close box,
+            // a thrown render or a missing modal service is a decline — the rule lives in
+            // smartssh/app/consentDialog.mjs so node can prove it (consentDialog.test.mjs).
+            confirmText: createConfirmText({
+                open: async ({ prompt }: any) => {
+                    const modal = this.injector.get(NgbModal, null, InjectFlags.Optional)
+                    if (!modal) {
+                        throw new Error('consent dialog service is not available')
+                    }
+                    const ref = modal.open(SmartSSHConsentComponent, {
+                        backdrop: 'static',
+                        keyboard: true,
+                        size: 'lg',
+                    })
+                    ref.componentInstance.prompt = prompt
+                    return await ref.result
+                },
+            }),
+            // ONE writer: the relay's echo reaches the app through setSmartSSHProposalToken().
+            apply: (token: string, trusted: boolean) => this.setSmartSSHProposalToken(token, trusted),
+            onProposal: (item: any, from?: any) => this.onSmartSSHRelayProposal(item, from),
+            pollMs: 1000,
+            onEvent: (event: any) => {
+                if (event?.type === 'prompt' || event?.type === 'push') {
+                    this.zone.run(() => {
+                        this.syncSmartSSHChip()
+                    })
+                }
+                // A failed inbox poll is the same fact as a failed beat: the relay is gone.
+                // Hand it to the one repair loop instead of letting each caller retry alone.
+                if (event?.type === 'error') {
+                    this.smartsshRelaySupervisor?.noteFailure({ code: event.code })
+                }
+            },
+        })
+        this.smartsshRelayWork.start()
+        // The push side of the same connection. It is created here, next to the client it
+        // uses, and it is attached to `session.output$` below — never to the proposal model,
+        // which publishes only when a proposal exists.
+        this.smartsshContextPusher = createContextPusher({
+            client: relayClient,
+            capture: () => this.smartSSHWindow(),
+            sample: () => this.takeSmartSSHPromptSample(),
+            tabId: () => this.smartsshRelayContext.tabId || this.smartsshRelayLocalId,
+            sessionId: () => this.smartsshRelayContext.sessionId || this.smartsshRelayLocalId,
+            host: () => this.smartSSHHost(),
+            trigger: 'output',
+            onEvent: (event: any) => {
+                if (event?.type === 'push') {
+                    this.zone.run(() => this.syncSmartSSHChip())
+                }
+            },
+        })
+        this.attachSmartSSHContextPush()
+        // R1 (UAT F1): the tab beats every <= 5 s whether or not it outputs anything, so a
+        // tab sitting at a prompt is not mistaken for a dead app. The beat is liveness only.
+        this.smartsshHeartbeat = createHeartbeat({
+            client: relayClient,
+            tabId: () => this.smartsshRelayContext.tabId || this.smartsshRelayLocalId,
+            sessionId: () => this.smartsshRelayContext.sessionId || this.smartsshRelayLocalId,
+            lineCount: () => this.smartSSHLineCount(),
+        })
+        // R2 (UAT I1): one supervisor owns the repair. A failed beat (the relay restarted
+        // and forgot this tab -> 404) or a failed inbox poll reconnects with backoff
+        // 1s/2s/4s/8s (cap 15s), and the reconnect re-registers the tab AND re-pushes its
+        // context, with no user action. Starting it here means the first connect is also
+        // the first registration, so there is exactly one registration path at startup.
+        this.smartsshRelaySupervisor = createRelaySupervisor({
+            connect: async () => {
+                await relayClient.registerTab({
+                    tabId: this.smartsshRelayContext.tabId || this.smartsshRelayLocalId,
+                    sessionId: this.smartsshRelayContext.sessionId || this.smartsshRelayLocalId,
+                    host: this.smartSSHHost(),
+                })
+                // The context goes back with the registration: a relay restart must not need
+                // a new terminal, a keystroke, or an app restart to become readable again.
+                await this.smartsshContextPusher?.flush()
+                return true
+            },
+            probe: () => this.smartsshHeartbeat.tick(),
+            onEvent: (event: any) => {
+                if (event?.type === 'state') {
+                    this.zone.run(() => this.syncSmartSSHConnection(event.state, event.cause))
+                }
+            },
+        })
+        this.smartsshRelaySupervisor.start()
+        // The 24px status bar (card G, t_275502a5) names the relay this tab is ACTUALLY bound to.
+        const actual = String(relayClient?.describe?.().baseUrl ?? '')
+        if (actual.length > 0) {
+            this.smartsshRelayUrl = actual
+            try { (globalThis as any).__smartsshRelayUrl = actual } catch { /* locked-down global */ }
+        }
+    }
+
+    /**
+     * Build a brand-new client from the config the hub handed over, on the SAME tab, without a
+     * restart: new bridge, new poll, re-registration and one context push (F1).
+     */
+    private attachSmartSSHRelayConnection (config: any): void {
+        const client = createRelayClientFromConfig({
+            configured: true,
+            baseUrl: String(config?.baseUrl ?? ''),
+            token: config?.token,
+        })
+        if (!client) {
+            throw new Error('relay client refused the new connection')
+        }
+        this.smartsshRelayBridge = createRelayBridge({
+            service: this.smartsshProposalService,
+            client,
+            config: { configured: true, cause: '' },
+            proposalId: () => this.smartsshRelayContext.proposalId,
+            tabId: () => this.smartsshRelayContext.tabId || this.smartsshRelayLocalId,
+            sessionId: () => this.smartsshRelayContext.sessionId || this.smartsshRelayLocalId,
+            confirmCode: () => this.smartsshRelayConfirmCode,
+        })
+        this.smartsshRelayBridge.start()
+        this.attachSmartSSHRelay(client)
+    }
+
+    /**
+     * Stop every part of the current relay connection before another one exists (F1, requirement 1).
+     * A pending proposal belongs to the old relay (requirement 4): it is dropped here, never carried
+     * across, so an old proposal id cannot collide with the new relay's state.
+     */
+    protected detachSmartSSHRelay (): void {
+        this.smartsshContextUnsubscribe?.()
+        this.smartsshContextUnsubscribe = null
+        this.smartsshContextPusher?.stop()
+        this.smartsshContextPusher = null
+        this.smartsshRelayWork?.stop()
+        this.smartsshRelayWork = null
+        this.smartsshRelaySupervisor?.stop()
+        this.smartsshRelaySupervisor = null
+        this.smartsshHeartbeat?.stop()
+        this.smartsshHeartbeat = null
+        try {
+            this.smartsshProposalService?.dismiss()
+        } catch { /* a bar that refuses to close is reported by its own model */ }
+        this.smartsshRelayContext = { proposalId: '', tabId: '', sessionId: '' }
+        this.smartsshProposalTarget = { tabId: '', sessionId: '' }
+        this.smartsshRelayBridge?.stop()
+        this.smartsshRelayBridge = null
+    }
+
+    /**
+     * Prompt tracking is per connection: an arm state or a sample learned from the old relay must not
+     * survive into the new one (F1, mutant 2). `smartsshFeedSinceSample` is cleared too, so the next
+     * sample is taken from output the new relay actually caused.
+     */
+    protected resetSmartSSHPromptTracking (): void {
+        this.smartsshFeedSinceSample = false
+        this.smartsshProposalToken = ''
+        this.smartsshProposalTokenTrusted = false
+        try {
+            this.smartsshProposalService?.setToken({ token: '', tokenTrusted: false })
+        } catch { /* the service may already be stopped with the tab */ }
+        this.syncSmartSSHChip()
+    }
+
+    /** One writer for the chip from the rewire session's verdict (never a literal). */
+    private applySmartSSHConnectionChip (chip: any): void {
+        const state = String(chip?.state ?? 'connecting')
+        const relayUrl = String(chip?.relayUrl ?? '')
+        if (relayUrl.length > 0) {
+            this.smartsshRelayUrl = relayUrl
+            try { (globalThis as any).__smartsshRelayUrl = relayUrl } catch { /* locked-down global */ }
+        }
+        this.smartsshConnection = state === 'online' ? 'online' : state === 'connecting' ? 'connecting' : 'offline'
+        this.smartsshConnectionLabel = String(chip?.label ?? connectionChip({ state: 'connecting' }).label)
+        try { (globalThis as any).__smartsshRelayState = state } catch { /* locked-down global */ }
     }
 
     /**
@@ -1020,10 +1124,16 @@ export class BaseTerminalTabComponent<P extends BaseTerminalProfile> extends Bas
     }
 
     /** One writer for the connection chip (offline red → online green), from the supervisor's state. */
-    private syncSmartSSHConnection (state?: string): void {
-        const chip = connectionChip({ state: state ?? 'connecting' })
+    private syncSmartSSHConnection (state?: string, cause?: string): void {
+        // The chip names the relay it is describing, so a rewired tab cannot show the old endpoint.
+        const chip = connectionChip({
+            state: state ?? 'connecting',
+            cause: typeof cause === 'string' ? cause : '',
+            relayUrl: this.smartsshRelayUrl,
+        })
         this.smartsshConnection = chip.state
         this.smartsshConnectionLabel = chip.label
+        try { (globalThis as any).__smartsshRelayState = chip.state } catch { /* locked-down global */ }
     }
 
     /** A tab that is not an SSH session still needs a host string for the push contract. */
@@ -1231,6 +1341,9 @@ export class BaseTerminalTabComponent<P extends BaseTerminalProfile> extends Bas
         this.smartsshContextPusher = null
         this.smartsshRelayWork?.stop()
         this.smartsshRelayWork = null
+        // F1: the tab also stops listening for 「儲存」 — a save must not resurrect a stopped tab.
+        this.smartsshRewireSession?.unsubscribe?.()
+        this.smartsshRewireSession = null
         // The repair loop outlives clients it can no longer reach, so it goes first.
         this.smartsshRelaySupervisor?.stop()
         this.smartsshRelaySupervisor = null

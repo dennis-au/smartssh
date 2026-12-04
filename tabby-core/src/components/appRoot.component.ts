@@ -429,6 +429,9 @@ export class AppRootComponent {
             host: endpoint.host,
             latencyMs: (globalThis as any).__smartsshRelayLatencyMs ?? null,
             relayUrl,
+            // F1: the tab/hub publishes the live rewire state, so the status bar can say
+            // 「（重連中）」 instead of showing a URL the window is no longer using.
+            relayState: String((globalThis as any).__smartsshRelayState ?? ''),
             version: this.appVersion,
             armed: anyTab?.smartsshArmed === true,
         })

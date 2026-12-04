@@ -15,11 +15,27 @@ const CHIPS = Object.freeze({
 })
 
 /**
- * @param {{state?: string, cause?: string}} input
+ * @param {{state?: string, cause?: string, relayUrl?: string}} input
+ *   `relayUrl` is the endpoint the app is ACTUALLY using (F1): without it the chip cannot say which
+ *   relay it is describing, and a rewire would leave the old URL on screen.
+ *   `cause` is the machine reason (`token`, `network`, …) a red chip shows.
  * @returns {{state: string, tone: string, label: string, offline: boolean, online: boolean}}
  */
-export function connectionChip ({ state = 'connecting' } = {}) {
+export function connectionChip ({ state = 'connecting', cause = '', relayUrl = '' } = {}) {
   const safe = CONNECTION_STATES.includes(state) ? state : 'offline'
   const chip = CHIPS[safe]
-  return { state: safe, tone: chip.tone, label: chip.label, offline: safe === 'offline', online: safe === 'online' }
+  let label = chip.label
+  if (safe === 'offline' && typeof cause === 'string' && cause.trim().length > 0) {
+    label = `${label}（${cause.trim()}）`
+  }
+  let host = ''
+  try {
+    host = new URL(String(relayUrl)).host
+  } catch {
+    host = ''
+  }
+  if (host) {
+    label = `${label} · ${host}`
+  }
+  return { state: safe, tone: chip.tone, label, offline: safe === 'offline', online: safe === 'online' }
 }

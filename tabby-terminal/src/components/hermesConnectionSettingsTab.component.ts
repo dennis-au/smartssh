@@ -1,4 +1,4 @@
-import { Component, HostBinding, OnInit } from '@angular/core'
+import { Component, HostBinding, OnDestroy, OnInit } from '@angular/core'
 
 import {
     CODES,
@@ -12,6 +12,13 @@ import {
     readHermesSettings,
     writeHermesSettings,
 } from '../../../smartssh/app/hermesSettings.mjs'
+import {
+    applyRelayRewire,
+    connectionChanged,
+    disableRelayRewire,
+    savedRewireStatus,
+    subscribeRelayRewire,
+} from '../../../smartssh/app/relayRewire.mjs'
 import { settingsView } from '../../../smartssh/core/settingsView.mjs'
 
 /**
@@ -31,7 +38,7 @@ import { settingsView } from '../../../smartssh/core/settingsView.mjs'
     templateUrl: './hermesConnectionSettingsTab.component.pug',
     styleUrls: ['./hermesConnectionSettingsTab.component.scss'],
 })
-export class HermesConnectionSettingsTabComponent implements OnInit {
+export class HermesConnectionSettingsTabComponent implements OnInit, OnDestroy {
     @HostBinding('class.content-box') true
 
     DEFAULT_RELAY_URL = DEFAULT_RELAY_URL
@@ -43,6 +50,8 @@ export class HermesConnectionSettingsTabComponent implements OnInit {
     hasToken = false
     configured = false
     busy = false
+    /** F1: the live rewire subscription. The chip follows the connection, never the save. */
+    private rewireUnsubscribe: (() => void)|null = null
     /**
      * The picker's own state, separate from the verdict: `loading` while the relay is being asked,
      * `empty` when it answered with no profiles, `error` when the list could not be fetched, `ready`
@@ -56,6 +65,41 @@ export class HermesConnectionSettingsTabComponent implements OnInit {
 
     ngOnInit (): void {
         this.reload()
+        // F1: the verdict chip is a view of the LIVE connection. A save flips it to 連線中, the
+        // handshake's answer flips it to 成功/失敗 — it can never say 成功 while the window is still
+        // talking to the relay the operator just left.
+        this.rewireUnsubscribe = subscribeRelayRewire((event: any) => {
+            if (event?.type === 'detach') {
+                this.status = {
+                    code: 'rewiring',
+                    tone: 'connecting',
+                    message: `已停止舊 relay 連線，正在用 ${this.relayUrl} 重連（重連中）。`,
+                }
+                return
+            }
+            if (event?.type === 'attach') {
+                const tabs = Number.isFinite(event?.tabs) ? Number(event.tabs) : 0
+                this.status = {
+                    code: CODES.ok,
+                    tone: 'success',
+                    message: `已連上 relay ${this.relayUrl}（${tabs} 個 tab 註冊中）：新設定已生效，不需要重新啟動 app。`,
+                }
+                return
+            }
+            if (event?.type === 'error') {
+                const reason = String(event?.reason ?? 'relay_unreachable')
+                this.status = {
+                    code: reason,
+                    tone: 'danger',
+                    message: `重連失敗（${reason}）：${this.relayUrl} 不接受這次連線。${String(event?.message ?? '')}`.trim(),
+                }
+            }
+        })
+    }
+
+    ngOnDestroy (): void {
+        this.rewireUnsubscribe?.()
+        this.rewireUnsubscribe = null
     }
 
     reload (): void {
@@ -147,21 +191,35 @@ export class HermesConnectionSettingsTabComponent implements OnInit {
     save (): void {
         this.busy = true
         try {
+            const before = readHermesSettings({})
+            const typed = this.tokenInput
             const saved = writeHermesSettings({
                 profile: this.profile,
                 relayUrl: this.relayUrl,
-                token: this.tokenInput,
+                token: typed,
             })
             this.tokenInput = ''
             this.hasToken = saved.hasToken
             this.configured = saved.configured
             this.profile = saved.profile
             this.relayUrl = saved.relayUrl
-            this.status = {
-                code: CODES.ok,
-                message: `已儲存：profile ${saved.profile || '（未選擇）'} → ${saved.relayUrl}（token 只存放在 0600 檔案）。`,
-                tone: 'success',
+            const changed = connectionChanged({ previous: before, relayUrl: saved.relayUrl, token: typed })
+            if (!changed) {
+                this.status = {
+                    code: CODES.ok,
+                    message: `已儲存：profile ${saved.profile || '（未選擇）'} → ${saved.relayUrl}（連線設定沒有改變，現有 relay 連線保持原狀）。`,
+                    tone: 'success',
+                }
+                return
             }
+            // F1: the running window is rewired now — never "restart the app to apply".
+            this.status = savedRewireStatus({ relayUrl: saved.relayUrl, profile: saved.profile })
+            void applyRelayRewire({
+                relayUrl: saved.relayUrl,
+                token: saved.token,
+                profile: saved.profile,
+                reason: 'settings_save',
+            })
         } catch (error: any) {
             this.status = {
                 code: String(error?.code ?? 'save_failed'),
@@ -178,5 +236,10 @@ export class HermesConnectionSettingsTabComponent implements OnInit {
         this.hasToken = settings.hasToken
         this.configured = settings.configured
         this.status = { code: settings.code, message: settings.message, tone: 'warning' }
+        // A removed credential is a connection change too: the running tab must stop, not keep
+        // polling a relay it can no longer authenticate against.
+        try {
+            disableRelayRewire({ reason: 'token_cleared' })
+        } catch { /* the panel keeps working even if the hub is unavailable */ }
     }
 }

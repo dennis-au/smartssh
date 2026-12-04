@@ -89,6 +89,8 @@ div.smartssh-settings
             [class.chip-error]="view.verdict.tone === 'danger'",
             [class.chip-danger]="view.verdict.tone === 'danger'",
             [class.chip-warn]="view.verdict.tone === 'warning'",
+            [class.chip-connecting]="view.verdict.tone === 'connecting'",
             [attr.data-hermes-status]='view.verdict.code',
+            [attr.data-hermes-tone]='view.verdict.tone',
         ) {{view.verdict.label}}
         span.status-message {{view.verdict.message}}

@@ -61,7 +61,7 @@ function erasableSource (source = readRepo(COMPONENT_TS)) {
   let out = source
   out = out.replace(/@Component\(\{[\s\S]*?\}\)\n/, '')
   out = out.replace(/^[ \t]*@HostBinding\([^)]*\).*\n/gm, '')
-  out = out.replace(/^import \{ Component, HostBinding, OnInit \} from '@angular\/core'\n/m, '')
+  out = out.replace(/^import \{[^}]*\} from '@angular\/core'\n/m, '')
   const absolutise = (specifier, rel) => {
     out = out.split(`'${specifier}'`).join(`'${pathToFileURL(join(REPO_ROOT, rel)).href}'`)
   }
@@ -70,6 +70,8 @@ function erasableSource (source = readRepo(COMPONENT_TS)) {
   // The page model (card t_926df9c8). A specifier the eraser does not rewrite resolves against the
   // temp dir and the import fails — the shipped component must still load here.
   absolutise('../../../smartssh/core/settingsView.mjs', 'smartssh/core/settingsView.mjs')
+  // F1: the save path publishes to the shared rewire hub; the temp module must resolve it too.
+  absolutise('../../../smartssh/app/relayRewire.mjs', 'smartssh/app/relayRewire.mjs')
 
   // If the erasure ever stops matching, the import below would fail on decorator syntax; make the
   // reason explicit instead of leaving a mysterious SyntaxError.
