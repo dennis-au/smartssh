@@ -1,0 +1,333 @@
+{
+ "card": "t_007e8de0 — F1 (high): Settings 儲存 must rewire the running window",
+ "commit": "ac274ea9",
+ "run_hkt": "2026-12-04 11:40 - 11:44",
+ "target": {
+  "app": "v1.0.258 portable ZIP tree at C:\\work\\v1258\\SmartSSH-1.0.258 (base build sms.129 / a167fd3)",
+  "patched_renderer_bundles": {
+   "tabby-terminal/dist/index.js": {
+    "bytes": 3688752,
+    "sha256": "4c615a147cf74ea2ea66a54cb83b434ec2eb52c9139898da84ca0fa73a2d66de"
+   },
+   "tabby-core/dist/index.js": {
+    "bytes": 4823050,
+    "sha256": "22269a6d74a28f929583bd3b9efec58bf1390f3b85d3af657b4b3e55e5f021a8"
+   }
+  },
+  "built_from": "wt/f1-rewire source at this commit, webpack build on pi-code (/work/f1build, yarn run build exit 0); shipped bundles backed up beside the originals as *.v1258",
+  "guest": "VM 210 win-accept (192.168.0.33), Windows 11, console session 1, CDP 9338",
+  "restart_between_save_and_verification": false
+ },
+ "observed_before": {
+  "settings_relay_input": "http://127.0.0.1:8801 (relay A) before 儲存",
+  "statusbar_relay": "http://127.0.0.1:8801",
+  "tab_chip": {
+   "text": "連線：正常 · 127.0.0.1:8801",
+   "state": "online",
+   "relay": "http://127.0.0.1:8801"
+  },
+  "relay_a_registered_the_tab": [
+   {
+    "tab_id": "c0a121de-4e63-43d4-9df4-3c5a357ae29b",
+    "host": "192.168.0.196",
+    "last_seen": 1796355698537,
+    "prompt": {
+     "trusted": true,
+     "samples": 2
+    }
+   },
+   {
+    "tab_id": "27cba072-8b52-4182-ab1d-8dcd0cb0e6c8",
+    "host": "local",
+    "last_seen": 1796355642740,
+    "prompt": null
+   },
+   {
+    "tab_id": "eafd8cb5-2c7c-451f-9dc0-bb9e39834a20",
+    "host": "local",
+    "last_seen": 1796355623066,
+    "prompt": {
+     "trusted": true,
+     "samples": 2
+    }
+   }
+  ],
+  "defect_shape_this_fixes": "v1.0.258 F1: after 儲存 the chip went green and the relay B tab list stayed empty (0 tabs) until the app was restarted (ci-status/v1258-hosted-relay.json findings[F1])"
+ },
+ "after_save_sequence": {
+  "saved": {
+   "urlSet": "set:29",
+   "tokSet": "set:48",
+   "clicked": "clicked:2:inView=false",
+   "atMs": 1796355704049
+  },
+  "chip_sequence": [
+   {
+    "t_ms": 0,
+    "chip_text": "連線中",
+    "chip_tone": "connecting",
+    "chip_bg": "rgba(0, 0, 0, 0)",
+    "status_message": "已停止舊 relay 連線，正在用 https://smartssh.dentools.dev 重連（重連中）。",
+    "statusbar_relay": "https://smartssh.dentools.dev（重連中）",
+    "tab_chip": "重連中… · smartssh.dentools.dev"
+   },
+   {
+    "t_ms": 500,
+    "chip_text": "成功",
+    "chip_tone": "success",
+    "chip_bg": "rgb(34, 197, 94)",
+    "status_message": "已連上 relay https://smartssh.dentools.dev（9 個 tab 註冊中）：新設定已生效，不需要重新啟動 app。",
+    "statusbar_relay": "https://smartssh.dentools.dev",
+    "tab_chip": "連線：正常 · smartssh.dentools.dev"
+   },
+   {
+    "t_ms": 1000,
+    "chip_text": "成功",
+    "chip_tone": "success",
+    "chip_bg": "rgb(34, 197, 94)",
+    "status_message": "已連上 relay https://smartssh.dentools.dev（9 個 tab 註冊中）：新設定已生效，不需要重新啟動 app。",
+    "statusbar_relay": "https://smartssh.dentools.dev",
+    "tab_chip": "連線：正常 · smartssh.dentools.dev"
+   },
+   {
+    "t_ms": 1500,
+    "chip_text": "成功",
+    "chip_tone": "success",
+    "chip_bg": "rgb(34, 197, 94)",
+    "status_message": "已連上 relay https://smartssh.dentools.dev（9 個 tab 註冊中）：新設定已生效，不需要重新啟動 app。",
+    "statusbar_relay": "https://smartssh.dentools.dev",
+    "tab_chip": "連線：正常 · smartssh.dentools.dev"
+   },
+   {
+    "t_ms": 2000,
+    "chip_text": "成功",
+    "chip_tone": "success",
+    "chip_bg": "rgb(34, 197, 94)",
+    "status_message": "已連上 relay https://smartssh.dentools.dev（9 個 tab 註冊中）：新設定已生效，不需要重新啟動 app。",
+    "statusbar_relay": "https://smartssh.dentools.dev",
+    "tab_chip": "連線：正常 · smartssh.dentools.dev"
+   },
+   {
+    "t_ms": 2500,
+    "chip_text": "成功",
+    "chip_tone": "success",
+    "chip_bg": "rgb(34, 197, 94)",
+    "status_message": "已連上 relay https://smartssh.dentools.dev（9 個 tab 註冊中）：新設定已生效，不需要重新啟動 app。",
+    "statusbar_relay": "https://smartssh.dentools.dev",
+    "tab_chip": "連線：正常 · smartssh.dentools.dev"
+   },
+   {
+    "t_ms": 3000,
+    "chip_text": "成功",
+    "chip_tone": "success",
+    "chip_bg": "rgb(34, 197, 94)",
+    "status_message": "已連上 relay https://smartssh.dentools.dev（9 個 tab 註冊中）：新設定已生效，不需要重新啟動 app。",
+    "statusbar_relay": "https://smartssh.dentools.dev",
+    "tab_chip": "連線：正常 · smartssh.dentools.dev"
+   },
+   {
+    "t_ms": 3500,
+    "chip_text": "成功",
+    "chip_tone": "success",
+    "chip_bg": "rgb(34, 197, 94)",
+    "status_message": "已連上 relay https://smartssh.dentools.dev（9 個 tab 註冊中）：新設定已生效，不需要重新啟動 app。",
+    "statusbar_relay": "https://smartssh.dentools.dev",
+    "tab_chip": "連線：正常 · smartssh.dentools.dev"
+   }
+  ],
+  "verdict": "chip 連線中 (transparent) at t=0 with statusbar/tab chip naming relay B ⇒ 成功 (rgb(34,197,94)) by t=500 ms; no green was shown before the handshake answered"
+ },
+ "relay_b_tabs": {
+  "endpoint": "https://smartssh.dentools.dev/v1/tabs (Bearer token, never printed)",
+  "registered_without_restart": [
+   {
+    "tab_id": "c0a121de-4e63-43d4-9df4-3c5a357ae29b",
+    "host": "192.168.0.196",
+    "last_seen": 1796355710160,
+    "prompt": null
+   }
+  ],
+  "typing_after_rewire": [
+   {
+    "host": "192.168.0.196",
+    "prompt": null
+   }
+  ]
+ },
+ "prompt_samples": {
+  "before_typing_on_b": null,
+  "after_three_commands_on_b": [
+   null
+  ],
+  "verdict": "prompt samples grew to 3 and trusted=true on relay B ⇒ the tab armed on the new relay"
+ },
+ "context_ok": {
+  "tab": {
+   "tab_id": "c0a121de-4e63-43d4-9df4-3c5a357ae29b",
+   "host": "192.168.0.196",
+   "prompt": {
+    "trusted": true,
+    "samples": 3
+   }
+  },
+  "counters_before": {
+   "status": 200,
+   "line_count": 12,
+   "text_state": "none",
+   "at": 1796355738660
+  },
+  "counters_after_consent": {
+   "status": 200,
+   "line_count": 12,
+   "text_state": "available",
+   "at": 1796355752843
+  },
+  "context": {
+   "status": 200,
+   "error": null,
+   "line_count": 12,
+   "text_state": "delivered",
+   "text_len": 384,
+   "has_echo": true
+  },
+  "terminal_tail": [
+   "F1_B_1_1796355714",
+   "[root@test01 ~]# echo F1_B_2_$(date +%s)",
+   "F1_B_2_1796355717",
+   "[root@test01 ~]# echo F1_B_3_$(date +%s)",
+   "F1_B_3_1796355720",
+   "[root@test01 ~]# "
+  ],
+  "verdict": "POST /v1/context.request 200 → person allowed one read → GET .../context?include=text 200 with real terminal text"
+ },
+ "proposal_executed": {
+  "proposal": {
+   "status": 200,
+   "proposal_id": "4dc4ca6b-b296-4b4c-937d-f79499b47070"
+  },
+  "bar_mounted": true,
+  "bar_mount_ms": 612,
+  "approve_click": "clicked",
+  "bar_terminal": "executed",
+  "terminal_text_has_echo": true,
+  "terminal_tail": [
+   "[root@test01 ~]# echo F1_PRE_$(date +%s)",
+   "F1_PRE_1796355751",
+   "[root@test01 ~]# echo F1_APPROVED_$(date -Is)",
+   "F1_APPROVED_2026-12-04T11:42:35+08:00",
+   "[root@test01 ~]# ",
+   "[root@test01 ~]# "
+  ],
+  "executed": true
+ },
+ "reverse_test": {
+  "saved_back_to": "http://127.0.0.1:8801 (relay A) on the SAME instance",
+  "chip_sequence": [
+   {
+    "t_ms": 0,
+    "chip_text": "連線中",
+    "chip_tone": "connecting",
+    "statusbar_relay": "http://127.0.0.1:8801（重連中）",
+    "tab_chip": "重連中… · 127.0.0.1:8801"
+   },
+   {
+    "t_ms": 500,
+    "chip_text": "成功",
+    "chip_tone": "success",
+    "statusbar_relay": "http://127.0.0.1:8801",
+    "tab_chip": "連線：正常 · 127.0.0.1:8801"
+   },
+   {
+    "t_ms": 1000,
+    "chip_text": "成功",
+    "chip_tone": "success",
+    "statusbar_relay": "http://127.0.0.1:8801",
+    "tab_chip": "連線：正常 · 127.0.0.1:8801"
+   },
+   {
+    "t_ms": 1500,
+    "chip_text": "成功",
+    "chip_tone": "success",
+    "statusbar_relay": "http://127.0.0.1:8801",
+    "tab_chip": "連線：正常 · 127.0.0.1:8801"
+   },
+   {
+    "t_ms": 2000,
+    "chip_text": "成功",
+    "chip_tone": "success",
+    "statusbar_relay": "http://127.0.0.1:8801",
+    "tab_chip": "連線：正常 · 127.0.0.1:8801"
+   },
+   {
+    "t_ms": 2500,
+    "chip_text": "成功",
+    "chip_tone": "success",
+    "statusbar_relay": "http://127.0.0.1:8801",
+    "tab_chip": "連線：正常 · 127.0.0.1:8801"
+   },
+   {
+    "t_ms": 3000,
+    "chip_text": "成功",
+    "chip_tone": "success",
+    "statusbar_relay": "http://127.0.0.1:8801",
+    "tab_chip": "連線：正常 · 127.0.0.1:8801"
+   },
+   {
+    "t_ms": 3500,
+    "chip_text": "成功",
+    "chip_tone": "success",
+    "statusbar_relay": "http://127.0.0.1:8801",
+    "tab_chip": "連線：正常 · 127.0.0.1:8801"
+   }
+  ],
+  "relay_a_tab": [
+   {
+    "tab_id": "c0a121de-4e63-43d4-9df4-3c5a357ae29b",
+    "host": "192.168.0.196",
+    "last_seen": 1796355791567,
+    "prompt": {
+     "trusted": true,
+     "samples": 2
+    }
+   }
+  ],
+  "verdict": "B → A on the same instance: 連線中 → 成功, status bar and tab chip return to relay A and relay A shows the tab again"
+ },
+ "shots": [
+  {
+   "file": "01-after-save-rewiring.png",
+   "bytes": 183224,
+   "sha256": "bd01c61d862a005da77f173ebc905591b65d702e9fcccf9dc78da6d6e495bd9d",
+   "dimensions": "1920x1080 (QMP screendump of the VM console)"
+  },
+  {
+   "file": "02-hosted-tab-live.png",
+   "bytes": 177220,
+   "sha256": "e727380b91d3b2282855bf83d918816a6850aeb64049cc1bb1a17feccfbe5b1d",
+   "dimensions": "1920x1080 (QMP screendump of the VM console)"
+  },
+  {
+   "file": "03-context-text-read.png",
+   "bytes": 177523,
+   "sha256": "32778337431ddc705b8bd552f602b080e8648813a39e5a6d4e09ee545e9d6ff4",
+   "dimensions": "1920x1080 (QMP screendump of the VM console)"
+  },
+  {
+   "file": "04-proposal-executed.png",
+   "bytes": 191539,
+   "sha256": "991b7facc518aac1d7c88c88fd9ca598e27472098281a928ebaba1ed8dfbf1e0",
+   "dimensions": "1920x1080 (QMP screendump of the VM console)"
+  },
+  {
+   "file": "05-reverse-back-to-a.png",
+   "bytes": 186029,
+   "sha256": "5c597b9b8c3ec1728c38909f25c3e99a29deea4d5f4a4fa7c67081bbc0a63cd9",
+   "dimensions": "1920x1080 (QMP screendump of the VM console)"
+  }
+ ],
+ "limitations": [
+  "The acceptance ran the shipped renderer bundles rebuilt from this commit inside the v1.0.258 portable tree; app.asar (main process) is untouched v1.0.258 code and no main-process file changed in this fix.",
+  "chip 「連線中」 is a sub-second transient on loopback; it is captured as DOM evidence at t=0 in after_save_sequence (chip_bg transparent, tone connecting) — the QMP frames show the states that persist (成功, hosted tab, context text, 已執行)."
+ ],
+ "overall": "PASS"
+}
