@@ -62,6 +62,9 @@ function erasableSource (source = readRepo(COMPONENT_TS)) {
   out = out.replace(/@Component\(\{[\s\S]*?\}\)\n/, '')
   out = out.replace(/^[ \t]*@HostBinding\([^)]*\).*\n/gm, '')
   out = out.replace(/^import \{[^}]*\} from '@angular\/core'\n/m, '')
+  // The component takes ConfigService by constructor injection; the eraser removes the
+  // import (a type-only use survives stripping) so the shipped class loads in plain node.
+  out = out.replace(/^import \{[^}]*\} from 'tabby-core'\n/m, '')
   const absolutise = (specifier, rel) => {
     out = out.split(`'${specifier}'`).join(`'${pathToFileURL(join(REPO_ROOT, rel)).href}'`)
   }
@@ -72,6 +75,10 @@ function erasableSource (source = readRepo(COMPONENT_TS)) {
   absolutise('../../../smartssh/core/settingsView.mjs', 'smartssh/core/settingsView.mjs')
   // F1: the save path publishes to the shared rewire hub; the temp module must resolve it too.
   absolutise('../../../smartssh/app/relayRewire.mjs', 'smartssh/app/relayRewire.mjs')
+  // Agent command path (2026-12-04): the page reads/writes the allowlist through these two
+  // modules; a specifier the eraser forgets resolves against the temp dir and the import fails.
+  absolutise('../../../smartssh/app/allowlistStore.mjs', 'smartssh/app/allowlistStore.mjs')
+  absolutise('../../../smartssh/core/allowlistSettings.mjs', 'smartssh/core/allowlistSettings.mjs')
 
   // If the erasure ever stops matching, the import below would fail on decorator syntax; make the
   // reason explicit instead of leaving a mysterious SyntaxError.

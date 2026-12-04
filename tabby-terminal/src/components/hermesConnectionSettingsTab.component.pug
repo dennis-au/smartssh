@@ -72,6 +72,34 @@ div.smartssh-settings
         .mt-2(*ngIf='view.token.clearVisible')
             button.btn.btn-outline-danger.btn-sm((click)='clearToken()', aria-label='清除已儲存的 token（Clear token）') 清除已儲存的 token
 
+    //- Group 4 — the allowlist. Agent command path (2026-12-04): this page is the ONLY place the
+    //- operator configures which targets Hermes may act on. The environment variable is an optional
+    //- lock, never a requirement: with it unset, what is saved here is the whole policy.
+    section.settings-group(aria-labelledby='hermes-group-allowlist', [attr.data-allowlist-source]='allowlist.source')
+        h4.group-title#hermes-group-allowlist 允許的目標
+        span.allowlist-lock-chip(*ngIf='allowlist.locked', data-allowlist-lock-chip='true') 由環境變數鎖定（唯讀）
+        p.group-desc(*ngIf='!allowlist.locked') {{allowlist.hint}}
+        .alert.alert-warning.d-block.py-2(*ngIf='allowlist.locked', data-allowlist-locked='true') {{allowlist.lockedMessage}}
+        textarea.form-control.allowlist-input(
+            [(ngModel)]='allowlistText',
+            [readOnly]='allowlist.locked',
+            rows='4',
+            spellcheck='false',
+            [placeholder]='allowlist.format',
+            aria-label='允許的目標（Allowed targets，一行一個 host:port[:user]）',
+        )
+        .allowlist-lines.mt-1(*ngIf='allowlist.lines.length')
+            .allowlist-line(
+                *ngFor='let line of allowlist.lines',
+                [class.allowlist-line-invalid]='!line.ok',
+                [attr.data-allowlist-line]='line.ok ? "ok" : "invalid"',
+            )
+                code {{line.text}}
+                span.allowlist-line-problem(*ngIf='!line.ok') {{line.problem}}
+        .text-danger.small.mt-1(*ngIf='allowlist.hasInvalid', role='alert') {{allowlist.invalidMessage}}
+        .text-warning.small.mt-1(*ngIf='allowlist.empty && !allowlist.locked', role='status', data-allowlist-empty='true') {{allowlist.emptyWarning}}
+        .text-muted.small.mt-1(*ngIf='allowlist.countLabel') {{allowlist.countLabel}}
+
     .form-line.settings-actions
         .btn-group
             button.btn.btn-primary((click)='save()', [disabled]='busy', aria-label='儲存 Hermes 連線（Save）') 儲存

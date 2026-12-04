@@ -35,8 +35,8 @@ const FILES = {
 /** Windows CI checks out CRLF; every assertion is about tokens, not byte layout. */
 const read = rel => readFileSync(join(REPO_ROOT, rel), 'utf8').replace(/\r\n/g, '\n')
 
-/** The three group titles the product spec fixes, in the order the page renders them. */
-export const GROUP_TITLES = ['Relay 位址', 'Profile', '憑證']
+/** The four group titles the product spec fixes, in the order the page renders them. */
+export const GROUP_TITLES = ['Relay 位址', 'Profile', '憑證', '允許的目標']
 
 /** The three chip states the acceptance reads off the DOM. */
 export const CHIP_STATES = ['chip-idle', 'chip-success', 'chip-error']
@@ -73,16 +73,18 @@ export function settingsSections (pug) {
 }
 
 /**
- * The three groups exist, in order, and each does what its name promises:
- *   - Relay 位址 : an input bound to `relayUrl` AND a text node that prints the same value;
- *   - Profile    : the three-state picker (its hints come from the page model);
- *   - 憑證       : a masked token field and the 「測試連線」 button;
- * plus the verdict chip's three named states with real background colours.
- */
+ * The four groups exist, in order, and each does what its name promises:
+     *   - Relay 位址 : an input bound to `relayUrl` AND a text node that prints the same value;
+     *   - Profile    : the three-state picker (its hints come from the page model);
+     *   - 憑證       : a masked token field and the 「測試連線」 button;
+     *   - 允許的目標  : the operator's allowlist (agent command path, 2026-12-04), one target per line,
+     *                  read-only while SMARTSSH_ALLOWED_TARGETS locks it;
+     * plus the verdict chip's three named states with real background colours.
+     */
 export function assertSettingsHermesGroups ({ pug, scss, component, theme }) {
   const sections = settingsSections(pug)
-  assert.equal(sections.length, 3, `expected three settings groups, found ${sections.length}`)
-  assert.deepEqual(sections.map(s => s.title), GROUP_TITLES, 'the three group titles are not the pinned ones')
+  assert.equal(sections.length, 4, `expected four settings groups, found ${sections.length}`)
+  assert.deepEqual(sections.map(s => s.title), GROUP_TITLES, 'the four group titles are not the pinned ones')
 
   // --- Relay 位址 -------------------------------------------------------------
   const relay = sections[0].text
@@ -108,6 +110,21 @@ export function assertSettingsHermesGroups ({ pug, scss, component, theme }) {
   assert.match(token, /aria-label='Relay token/, 'the token input has no accessible label')
   assert.match(pug, /\(click\)='test\(\)'/, 'there is no test-connection action')
   assert.match(pug, /測試連線/, 'the test-connection button has no label')
+
+  // --- 允許的目標 (agent command path, 2026-12-04) -------------------------------
+  // The only place the operator configures the list; the environment variable is an optional lock.
+  const allowlist = sections[3].text
+  assert.match(allowlist, /textarea\.form-control\.allowlist-input/, 'the allowlist group has no editor')
+  assert.match(allowlist, /\[\(ngModel\)\]='allowlistText'/, 'the editor is not bound to allowlistText')
+  assert.match(allowlist, /\[readOnly\]='allowlist\.locked'/, 'the environment lock does not make it read-only')
+  assert.match(allowlist, /data-allowlist-locked='true'/, 'the lock is not stated on the page')
+  assert.match(allowlist, /data-allowlist-empty='true'/, 'an empty list is not stated on the page')
+  assert.match(allowlist, /\{\{allowlist\.emptyWarning\}\}/, 'the empty-list warning is not rendered')
+  assert.match(allowlist, /\{\{allowlist\.invalidMessage\}\}/, 'an invalid line is not reported')
+  assert.match(allowlist, /data-allowlist-line\]/, 'a per-line verdict is not rendered')
+  assert.match(component, /writeAllowlistToConfig\(this\.config, this\.allowlistText\)/,
+    'the page does not save the allowlist to the app config')
+  assert.match(component, /get allowlist \(\): ReturnType<typeof allowlistView>/, 'the page model is not derived on read')
 
   // --- verdict chip -----------------------------------------------------------
   for (const state of CHIP_STATES) {
@@ -180,7 +197,7 @@ test('mutant: deleting the 「Relay 位址」 group turns this check red', () =>
     '',
   )
   assert.notEqual(mutant, sources.pug, 'the mutant must actually remove the group')
-  assert.throws(() => assertSettingsHermesGroups({ ...sources, pug: mutant }), /three settings groups/,
+  assert.throws(() => assertSettingsHermesGroups({ ...sources, pug: mutant }), /four settings groups/,
     'a Settings page without the Relay 位址 group must fail here')
 })
 

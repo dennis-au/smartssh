@@ -4,6 +4,13 @@ import { DefaultColorSchemes } from './colorSchemes'
 /** @hidden */
 export class TerminalConfigProvider extends ConfigProvider {
     defaults = {
+        // The operator's SSH-target allowlist (agent command path, 2026-12-04). One `host:port[:user]`
+        // per line, edited in Settings → 「Hermes 連線」 → 「允許的目標」. It lives in the app config,
+        // which the portable build keeps next to the executable under `data/` — never %APPDATA%.
+        // An empty value denies every target (fail-closed) and the page says so in words.
+        smartssh: {
+            allowedTargets: '',
+        },
         hotkeys: {
             'copy-current-path': [],
             'debug-save-state': ['Ctrl-Shift-Alt-1'],

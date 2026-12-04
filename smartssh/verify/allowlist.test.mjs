@@ -323,8 +323,16 @@ test('an unlisted proposal is really rejected on a live relay (real client, real
 
 test('the SSH tab gates session setup on the allowlist and shows the reason', () => {
   const tab = readRepo('tabby-ssh/src/components/sshTab.component.ts')
-  assert.match(tab, /import \{ ALLOWLIST_ENV, checkTarget \} from '\.\.\/\.\.\/\.\.\/smartssh\/core\/allowlist\.mjs'/)
-  assert.match(tab, /env\[ALLOWLIST_ENV\] \?\? ''/, 'reads the switch, with the empty string as the default')
+  // Contract change (agent command path, 2026-12-04): the policy is the operator's Settings list,
+  // with SMARTSSH_ALLOWED_TARGETS as an optional lock — not the environment variable alone. The
+  // assertion below used to pin `env[ALLOWLIST_ENV] ?? ''`; it now pins the shared resolver, because
+  // a gate that reads a different list than the proposal path is the silent-refusal defect.
+  assert.match(tab, /import \{ checkTarget \} from '\.\.\/\.\.\/\.\.\/smartssh\/core\/allowlist\.mjs'/)
+  assert.match(tab, /import \{ resolveAllowlist \} from '\.\.\/\.\.\/\.\.\/smartssh\/app\/allowlistStore\.mjs'/,
+    'the session gate reads the same policy the proposal path reads')
+  assert.match(tab, /const policy = resolveAllowlist\(\{ config: this\.config, env \}\)/,
+    'the gate resolves Settings + the optional environment lock')
+  assert.match(tab, /checkTarget\(policy\.raw, \{/, 'and checks the resolved list, never a placeholder')
   const setup = /async setupOneSession[\s\S]*?\n {8}let session/.exec(tab)
   assert.ok(setup, 'setupOneSession is still the session entry point')
   assert.match(setup[0], /assertSmartSSHTargetAllowed\(profile\)/, 'the gate runs before a session exists')
@@ -333,15 +341,19 @@ test('the SSH tab gates session setup on the allowlist and shows the reason', ()
   assert.ok(catchBlock, 'the failure is written to the terminal AND raised as a notification')
 })
 
-test('the terminal tab passes both the allowlist and the tab target to createRelayWork', () => {
+test('the terminal tab passes the live allowlist and the tab\'s real target to createRelayWork', () => {
   const base = readRepo('tabby-terminal/src/api/baseTerminalTab.component.ts')
-  const call = /createRelayWork\(\{[\s\S]*?\n {20}\}\)/.exec(base)
+  const call = /createRelayWork\(\{[\s\S]*?\n {8}\}\)/.exec(base)
   assert.ok(call, 'the single production createRelayWork call is still there')
-  assert.match(call[0], /allowlist: \(\) => \(\(globalThis as any\)\.process\?\.env \?\? \{\}\)\[ALLOWLIST_ENV\] \?\? ''/,
-    'the switch reaches the relay work, empty string when unset')
-  assert.match(call[0], /target: \(\) => \{/, 'the tab reports its real host/port/user, not just a host name')
-  assert.match(call[0], /host: options\.host \?\? this\.smartSSHHost\(\), port: options\.port, user: options\.user/,
-    'a local tab reports `local`, the same identity it registers with the relay')
+  // Contract change (agent command path, 2026-12-04): the allowlist is read live from the app
+  // config (Settings) on every poll, with the environment variable as a lock. The old assertion
+  // pinned the environment-only reader — the exact defect the card names.
+  assert.match(call[0], /allowlist: createAllowlistReader\(\{ config: this\.config \}\)/,
+    'the allowlist reader follows Settings, live')
+  assert.match(call[0], /target: \(\) => this\.smartSSHTarget\(\)/,
+    'the tab reports its real host/port/user, not just a host name')
+  assert.match(call[0], /registration: \(\) => registrationFor\(this\.smartSSHTarget\(\)\)/,
+    'and its registration carries the same real target')
 })
 
 test('relayWork refuses before it proposes, and the refusal is a real POST', () => {

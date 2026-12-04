@@ -11,7 +11,8 @@ import { SSHPortForwardingModalComponent } from './sshPortForwardingModal.compon
 import { SSHProfile } from '../api'
 import { SSHShellSession } from '../session/shell'
 import { SSHMultiplexerService } from '../services/sshMultiplexer.service'
-import { ALLOWLIST_ENV, checkTarget } from '../../../smartssh/core/allowlist.mjs'
+import { checkTarget } from '../../../smartssh/core/allowlist.mjs'
+import { resolveAllowlist } from '../../../smartssh/app/allowlistStore.mjs'
 
 /** @hidden */
 @Component({
@@ -157,18 +158,23 @@ export class SSHTabComponent extends ConnectableTerminalTabComponent<SSHProfile>
     }
 
     /**
-     * The SmartSSH allowlist gate for opening a tab (`SMARTSSH_ALLOWED_TARGETS`).
+     * The SmartSSH allowlist gate for opening a tab.
      *
-     * An SSH target is only reachable when the operator listed it — host, port and (when the list
-     * names one) user. Nothing configured means nothing allowed, so a fresh install connects
-     * nowhere until the user writes the list. The sentence is thrown with the target and the
-     * variable name in it, and initializeSession() renders it in the terminal plus a notification,
-     * so a refused target is loud instead of a tab that quietly never connects.
+     * The policy is the operator's list from Settings → 「Hermes 連線」 → 「允許的目標」 (the app's own
+     * config, portable `data/`), or SMARTSSH_ALLOWED_TARGETS when that is set — the variable then
+     * wins and the page shows it read-only. Nothing configured means nothing allowed, so a fresh
+     * install connects nowhere until the operator writes the list, and the sentence says where.
+     * The sentence is thrown with the target in it, and initializeSession() renders it in the
+     * terminal plus a notification, so a refused target is loud instead of a tab that quietly never
+     * connects.
      */
     private assertSmartSSHTargetAllowed (profile: SSHProfile): void {
         const env = (((globalThis as any).process?.env ?? {}) as Record<string, string|undefined>)
         const options: any = (profile as any)?.options ?? {}
-        const verdict = checkTarget(env[ALLOWLIST_ENV] ?? '', {
+        // One policy for the session gate and for the agent's proposals: read it from the same
+        // place, so "the tab opened" and "a command is allowed" cannot disagree.
+        const policy = resolveAllowlist({ config: this.config, env })
+        const verdict = checkTarget(policy.raw, {
             host: options.host,
             port: options.port,
             user: options.user,

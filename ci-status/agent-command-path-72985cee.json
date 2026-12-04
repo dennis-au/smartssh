@@ -1,0 +1,99 @@
+{
+  "task": "t_a4f74005",
+  "title": "分頁註冊 host=local + 白名單只可經 env 且靜默拒絕 — 真機驗收",
+  "branch": "wt/agent-cmd-path",
+  "commit": "72985cee7547a067571126a5d73cf9128e2fe624",
+  "machine": {
+    "vm": "pve/210 win-accept",
+    "ip": "192.168.0.33",
+    "app": "C:\\work\\v1259\\SmartSSH-1.0.259 (shipped v1.0.259 app.asar + this commit's tabby-terminal/tabby-ssh dist bundles)",
+    "env_SMARTSSH_ALLOWED_TARGETS": "unset (removed by run-app-acp.ps1; launcher log allowlist_env= empty)",
+    "config_dir": "portable data/ (C:\\work\\v1259\\SmartSSH-1.0.259\\data\\config.yaml)",
+    "screenshots": "QMP screendump of VM 210, 1920x1080, converted PPM->PNG"
+  },
+  "verification_window": { "start_local": "2026-12-04T17:44+08:00", "end_local": "2026-12-04T18:03+08:00" },
+  "steps": [
+    {
+      "n": 1,
+      "name": "Settings 加入目標 + SSH tab 註冊真 host",
+      "request": "UI: Hermes 連線 → 允許的目標 textarea = 192.168.0.196:22:root → 儲存; then open profile test01",
+      "response": "GET https://smartssh.dentools.dev/v1/tabs -> tab_id 88b624b3-d334-492f-8c9f-ad8b961a2973 host=192.168.0.196 first_seen=1796377524845 heartbeat_count>=3 prompt={trusted:true,samples:3}",
+      "observed": "The SSH tab registers host 192.168.0.196 (not local) and the prompt sample is trusted. Persisted value after the successful save: data/config.yaml line 103-104 `smartssh:` / `allowedTargets: 192.168.0.196:22:root` (mtime 2026-12-04T18:01:27+08:00).",
+      "evidence": ["ci-status/agent-command-path-72985cee-01-settings-allowlist.png", "ci-status/agent-command-path-72985cee-02-tabs-host.png"],
+      "result": "PASS"
+    },
+    {
+      "n": 2,
+      "name": "推 whoami → bar mount → 批准 → 終端印 root",
+      "request": "POST /v1/proposal {tab_id,session_id,risk:read,command:whoami,why:acceptance t_a4f74005 approve}",
+      "response": "POST -> 200 {\"proposal_id\":\"d2d1f67c-5da0-4b5d-91cb-b6a24464f2a8\"}; bar mounted (DOM: 'Hermes 提案 / 讀取 / whoami / 批准 Enter / 略過 Esc'); click 批准 -> bar '已執行 · 17:58:23'",
+      "observed": "Terminal pane then shows `[root@test01 ~]# whoami` followed by `root`, prompt `[root@test01 ~]#`.",
+      "evidence": ["ci-status/agent-command-path-72985cee-03-bar-mount.png", "ci-status/agent-command-path-72985cee-04-approved-root.png"],
+      "result": "PASS"
+    },
+    {
+      "n": 3,
+      "name": "Settings 刪除目標 → 再推 whoami → 可見拒絕（不准靜默）",
+      "request": "UI: 允許的目標 -> empty -> 儲存 (UI status: 「允許的目標：空白 — Hermes 無法送出任何命令。」); POST /v1/proposal whoami",
+      "response": "POST -> 200 {\"proposal_id\":\"8cd3d0ab-719b-4cef-9f39-2532714fb1ba\"}; GET -> {\"status\":\"rejected\",\"rejection_reason\":\"target_not_allowed: root@192.168.0.196:22 not in SMARTSSH_ALLOWED_TARGETS (allowlist_empty)\"}",
+      "observed": "A visible notice appeared in the SSH tab (data class .smartssh-notice): 「目標 root@192.168.0.196:22 不在允許清單，已拒絕（允許清單是空的）。」 with buttons 加入允許 / 關閉, plus the long sentence naming Settings → Hermes 連線 → 允許的目標. No silent rejection.",
+      "evidence": ["ci-status/agent-command-path-72985cee-05-rejected-notice.png"],
+      "result": "PASS"
+    },
+    {
+      "n": 4,
+      "name": "由 UI 重新加入目標 → 不重啟 → 再推 whoami → 立即允許",
+      "request": "UI: 允許的目標 -> 192.168.0.196:22:root -> 儲存 (no app restart); POST /v1/proposal whoami",
+      "response": "POST -> 200 {\"proposal_id\":\"0cd3cf7d-a961-4d3e-9da7-e3e2bcc2ae19\"}; GET -> {\"status\":\"proposed\",\"rejection_reason\":null}; bar mounted again (DOM contained 批准 + whoami, no 已逾時)",
+      "observed": "Same running app process (pid 7416) and same SSH tab; the policy changed with no restart. This is the live-reader contract.",
+      "evidence": ["ci-status/agent-command-path-72985cee-03-bar-mount.png"],
+      "result": "PASS"
+    },
+    {
+      "n": 5,
+      "name": "5 張 QMP 1920x1080 截圖 + 本 JSON",
+      "request": "QMP screendump on pve for VM 210 (6220817-byte PPM -> PNG), CI status file",
+      "response": "5 PNG at 1920x1080",
+      "observed": "01 Settings allowlist UI, 02 tabs ledger (host 192.168.0.196), 03 proposal bar mounted, 04 approved + root output, 05 visible rejection notice.",
+      "evidence": [
+        "ci-status/agent-command-path-72985cee-01-settings-allowlist.png",
+        "ci-status/agent-command-path-72985cee-02-tabs-host.png",
+        "ci-status/agent-command-path-72985cee-03-bar-mount.png",
+        "ci-status/agent-command-path-72985cee-04-approved-root.png",
+        "ci-status/agent-command-path-72985cee-05-rejected-notice.png"
+      ],
+      "result": "PASS"
+    }
+  ],
+  "residual_defects": [
+    {
+      "id": "R1",
+      "severity": "high",
+      "title": "The FIRST allowlist save can be silently lost",
+      "evidence": "17:40 the Settings page reported 已允許 1 個目標 (success tone) but data/config.yaml mtime stayed 2026-11-29T11:43 and both the SSH-tab gate and POST /v1/proposal still answered allowlist_empty at 17:44/17:52. Later saves (18:00 empty, 18:01 with the target) DID reach the store and the file (smartssh.allowedTargets present, mtime 18:01:27).",
+      "guess": "writeAllowlistToConfig() creates `store.smartssh` by assignment when the section has not been materialised yet; that write may not land on the ConfigProxy's real store, so the live reader still sees ''. Needs a follow-up card: write through the nested ConfigProxy only, and assert config.yaml changes after the very first save."
+    },
+    {
+      "id": "R2",
+      "severity": "medium",
+      "title": "Uncaught (in promise): [object Undefined] once a couple of seconds",
+      "evidence": "Renderer console (CDP) reports ERROR Error: Uncaught (in promise): [object Undefined] every few seconds even with no user action; stack only resolves into the Angular zone + tabby-core __awaiter.",
+      "guess": "A fire-and-forget promise in the relay/widget path rejects with undefined instead of an Error, so the failure is invisible in the log."
+    },
+    {
+      "id": "R3",
+      "severity": "low",
+      "title": "Proposal bar needs a trusted prompt (3 samples) before it mounts",
+      "evidence": "With prompt.trusted=false the proposal stayed 'proposed' and no bar appeared; after three Enter keystrokes (samples=3, trusted=true) the same tab mounted the bar immediately.",
+      "note": "Not a defect of this card, but the acceptance flow must produce terminal output before pushing a proposal."
+    },
+    {
+      "id": "R4",
+      "severity": "info",
+      "title": "Two extra `local` tabs in the ledger with the same relay token",
+      "evidence": "7a50fe77… (first_seen 16:52) and b801e5c3… (first_seen 16:57) heartbeat continuously while only one Smart SSH instance (pid 7416, started 17:28) runs on VM 210 — another client (likely the operator's own Windows box) is connected to the same profile.",
+      "note": "Recorded so the `host: local` entries in the user's report are not mistaken for the fixed SSH-tab path."
+    }
+  ],
+  "overall": "PASS (5/5 acceptance steps on VM 210 with no SMARTSSH_ALLOWED_TARGETS env), with residual defect R1 (first-ever allowlist save can be lost) and R2 (spurious unhandled rejection) to be fixed in a follow-up card."
+}

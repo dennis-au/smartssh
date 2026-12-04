@@ -86,6 +86,42 @@
         }
     }
 
+    // Agent command path (2026-12-04): the refusal row. It sits in the column flow under the
+    // terminal (like the bar), never as an overlay, so it cannot be missed and cannot cover output.
+    > .smartssh-notice {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin: 0 8px 8px;
+        padding: 6px 10px;
+        border: 1px solid var(--theme-yellow, #f0c000);
+        border-left-width: 4px;
+        border-radius: 4px;
+        background: var(--theme-bg-more-2);
+        color: var(--theme-fg);
+        font-size: 12px;
+        line-height: 18px;
+
+        .notice-text {
+            font-weight: 600;
+        }
+
+        .notice-detail {
+            flex-basis: 100%;
+            color: var(--theme-fg-more-2);
+            font-size: 11px;
+        }
+
+        .notice-add {
+            pointer-events: auto;
+        }
+
+        .notice-dismiss {
+            color: var(--theme-fg-more-2);
+        }
+    }
+
     &.toolbar-revealed, &.toolbar-pinned {
         > terminal-toolbar {
             opacity: 1;

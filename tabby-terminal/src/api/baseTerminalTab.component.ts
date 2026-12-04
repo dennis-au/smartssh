@@ -29,7 +29,13 @@ import { createConfirmText } from '../../../smartssh/app/consentDialog.mjs'
 import { createRelayWork } from '../../../smartssh/app/relayWork.mjs'
 import { attachContextPush, createContextPusher } from '../../../smartssh/app/contextPusher.mjs'
 import { MAX_LINES } from '../../../smartssh/core/pushPayload.mjs'
-import { ALLOWLIST_ENV } from '../../../smartssh/core/allowlist.mjs'
+import { ALLOWLIST_ENV, checkTarget } from '../../../smartssh/core/allowlist.mjs'
+import {
+    createAllowlistReader, readStoredAllowlist, resolveAllowlist, subscribeAllowlistChanged, writeAllowlistToConfig,
+} from '../../../smartssh/app/allowlistStore.mjs'
+import { registrationFor, tabTarget } from '../../../smartssh/core/tabTarget.mjs'
+import { lockedNotice, rejectionNotice } from '../../../smartssh/core/rejectionNotice.mjs'
+import { addTargetToText } from '../../../smartssh/core/allowlistSettings.mjs'
 import { promptSample } from '../../../smartssh/core/promptSample.mjs'
 import { trustChip } from '../../../smartssh/core/trustChip.mjs'
 import { createEscapeSkip } from '../../../smartssh/core/escapeSkip.mjs'
@@ -162,6 +168,17 @@ export class BaseTerminalTabComponent<P extends BaseTerminalProfile> extends Bas
      * run. Fixed key set, no command text, no token: see actionRecord() in barActions.mjs.
      */
     smartsshActionLog: any[] = []
+    /**
+     * The visible refusal notice (agent command path, 2026-12-04).
+     *
+     * A proposal whose target is not in the operator's allowlist is rejected back to the relay by
+     * relayWork — correctly — but until this field existed the window said nothing at all: the PM
+     * read `target_not_allowed` while the operator saw no bar and no reason. Non-null means the row
+     * is rendered with the target, the sentence and the 「加入允許」 action.
+     */
+    smartsshNotice: any = null
+    /** Subscription to allowlist saves, so a rejection the save just fixed is cleared. */
+    private smartsshAllowlistUnsubscribe: (() => void)|null = null
     /**
      * Relay side of the same feature: model events -> relay v2 HTTP calls. Null when the relay is
      * not configured or failed to start; the bar then shows `offline` and the app still works.
@@ -761,16 +778,17 @@ export class BaseTerminalTabComponent<P extends BaseTerminalProfile> extends Bas
             tabId: () => this.smartsshRelayContext.tabId || this.smartsshRelayLocalId,
             sessionId: () => this.smartsshRelayContext.sessionId || this.smartsshRelayLocalId,
             host: () => this.smartSSHHost(),
-            // The operator's allowlist: a proposal whose target is not listed is rejected
-            // back to the relay (reason `target_not_allowed`) and never reaches the bar.
-            // An unset switch is the empty string, i.e. deny every target.
-            allowlist: () => ((globalThis as any).process?.env ?? {})[ALLOWLIST_ENV] ?? '',
-            target: () => {
-                const options: any = (this.profile as any)?.options ?? {}
-                // A local tab has no host; it reports the same `local` identity the relay
-                // registration uses, so the allowlist can name it explicitly.
-                return { host: options.host ?? this.smartSSHHost(), port: options.port, user: options.user }
-            },
+            // The ledger entry an SSH tab registers: the real host, and the port/user that go with
+            // it, so `/v1/tabs` names the machine the operator is actually on (never `local`).
+            registration: () => registrationFor(this.smartSSHTarget()),
+            // The operator's allowlist, live: `createAllowlistReader` reads the saved Settings value
+            // (app config) on every poll, and a non-blank SMARTSSH_ALLOWED_TARGETS overrides and
+            // locks it. There is no snapshot anywhere, so a save is in force for the next proposal
+            // without a restart (agent command path, 2026-12-04).
+            allowlist: createAllowlistReader({ config: this.config }),
+            // The target this tab actually is — real host/port/user for an SSH tab, `local` for a
+            // local shell. The allowlist compares against this, so it must not be a placeholder.
+            target: () => this.smartSSHTarget(),
             capture: () => this.smartSSHWindow(),
             sample: () => this.takeSmartSSHPromptSample(),
             // Contract v3: one terminal-text read needs the consent of the person who owns
@@ -803,6 +821,12 @@ export class BaseTerminalTabComponent<P extends BaseTerminalProfile> extends Bas
                         this.syncSmartSSHChip()
                     })
                 }
+                // A refusal the operator would otherwise never see: a proposal for a target outside
+                // the allowlist is answered to the relay, and this window says so out loud, with
+                // 「加入允許」 one click away. Silent rejection is the defect this card fixes.
+                if (event?.type === 'proposal_rejected') {
+                    this.zone.run(() => this.showSmartSSHRejection(event))
+                }
                 // A failed inbox poll is the same fact as a failed beat: the relay is gone.
                 // Hand it to the one repair loop instead of letting each caller retry alone.
                 if (event?.type === 'error') {
@@ -811,6 +835,7 @@ export class BaseTerminalTabComponent<P extends BaseTerminalProfile> extends Bas
             },
         })
         this.smartsshRelayWork.start()
+        this.attachSmartSSHAllowlistChanges()
         // The push side of the same connection. It is created here, next to the client it
         // uses, and it is attached to `session.output$` below — never to the proposal model,
         // which publishes only when a proposal exists.
@@ -844,10 +869,15 @@ export class BaseTerminalTabComponent<P extends BaseTerminalProfile> extends Bas
         // the first registration, so there is exactly one registration path at startup.
         this.smartsshRelaySupervisor = createRelaySupervisor({
             connect: async () => {
+                // The real target: host, and the port/user that name it. A local shell registers
+                // `local` with neither, which is what the allowlist expects of it.
+                const reg = registrationFor(this.smartSSHTarget())
                 await relayClient.registerTab({
                     tabId: this.smartsshRelayContext.tabId || this.smartsshRelayLocalId,
                     sessionId: this.smartsshRelayContext.sessionId || this.smartsshRelayLocalId,
-                    host: this.smartSSHHost(),
+                    host: reg.host,
+                    port: reg.port,
+                    user: reg.user,
                 })
                 // The context goes back with the registration: a relay restart must not need
                 // a new terminal, a keystroke, or an app restart to become readable again.
@@ -1136,10 +1166,134 @@ export class BaseTerminalTabComponent<P extends BaseTerminalProfile> extends Bas
         try { (globalThis as any).__smartsshRelayState = chip.state } catch { /* locked-down global */ }
     }
 
-    /** A tab that is not an SSH session still needs a host string for the push contract. */
+    /**
+     * The target this tab really is, from the profile it opened and (as a fallback) the live
+     * session's profile. `smartssh/core/tabTarget.mjs` holds the rule: an SSH tab answers its real
+     * host/port/user, a local shell answers `local`.
+     */
+    private smartSSHTarget (): { host: string, port: number|null, user: string|null } {
+        return tabTarget({ profile: this.profile, session: this.session })
+    }
+
+    /** The host string the relay ledger and the push contract carry (never `local` for SSH). */
     private smartSSHHost (): string {
-        const host = (this.profile as any)?.options?.host
-        return typeof host === 'string' && host.length > 0 ? host : 'local'
+        return this.smartSSHTarget().host
+    }
+
+    /** What the operator saved in Settings → 允許的目標 (app config). */
+    private smartSSHStoredAllowlist (): string {
+        try {
+            return readStoredAllowlist(this.config?.store)
+        } catch {
+            return ''
+        }
+    }
+
+    /** The optional environment lock: a non-blank value wins over Settings and is read-only. */
+    private smartSSHEnvAllowlist (): string {
+        try {
+            return ((globalThis as any).process?.env ?? {})[ALLOWLIST_ENV] ?? ''
+        } catch {
+            return ''
+        }
+    }
+
+    /** The list in force, as the allowlist reads it (environment when set, else Settings). */
+    private smartSSHAllowlist (): string {
+        return resolveAllowlist({ config: this.config }).raw
+    }
+
+    /**
+     * Show the refusal the operator would otherwise never see.
+     *
+     * `rejectionNotice()` decides whether this event deserves a notice (only allowlist refusals do)
+     * and owns every sentence; this method only publishes it to the template.
+     */
+    private showSmartSSHRejection (event: any): void {
+        let notice = null
+        try {
+            notice = rejectionNotice({
+                reason: event?.reason,
+                target: event?.target,
+                message: event?.message,
+                proposalId: event?.proposalId,
+            })
+        } catch (error) {
+            this.logger.warn('SmartSSH rejection notice could not be built', error)
+        }
+        if (notice) {
+            this.smartsshNotice = notice
+        }
+    }
+
+    /** 「加入允許」: append this target to the saved list, save, and clear the notice. */
+    allowSmartSSHRejectedTarget (): void {
+        const notice = this.smartsshNotice
+        if (!notice || !notice.canAdd) {
+            return
+        }
+        // An environment variable is read-only by contract: say so instead of pretending to save.
+        if (this.smartSSHEnvAllowlist().trim().length > 0) {
+            this.smartsshNotice = lockedNotice(notice, { envName: ALLOWLIST_ENV })
+            this.recordSmartSSHAction({ kind: 'allowlist.add', added: false, reason: 'env_locked', target: notice.line })
+            return
+        }
+        try {
+            const next = addTargetToText(this.smartSSHStoredAllowlist(), notice.targetValue ?? {
+                host: notice.line,
+            })
+            writeAllowlistToConfig(this.config, next)
+            void this.config.save()
+            this.smartsshNotice = null
+            this.recordSmartSSHAction({ kind: 'allowlist.add', added: true, target: notice.line })
+        } catch (error) {
+            this.logger.warn('SmartSSH allowlist could not be saved from the notice', error)
+            this.smartsshNotice = { ...notice, detail: `儲存失敗：${(error as any)?.message ?? String(error)}` }
+        }
+    }
+
+    /** 關閉 on the notice: the refusal already happened; this only clears the row. */
+    dismissSmartSSHRejection (): void {
+        this.smartsshNotice = null
+    }
+
+    /**
+     * A saved allowlist applies to every running tab immediately (the reader is live). This
+     * subscription exists for the visible half: re-register the tab's real target and drop a
+     * rejection notice the save just made obsolete.
+     */
+    private attachSmartSSHAllowlistChanges (): void {
+        if (this.smartsshAllowlistUnsubscribe) {
+            return
+        }
+        try {
+            this.smartsshAllowlistUnsubscribe = subscribeAllowlistChanged(() => {
+                this.zone.run(() => {
+                    const notice = this.smartsshNotice
+                    if (notice?.canAdd) {
+                        const list = this.smartSSHAllowlist()
+                        if (list.length > 0 && checkTarget(list, this.smartSSHTarget()).allowed) {
+                            this.smartsshNotice = null
+                        }
+                    }
+                    // The relay ledger already holds this tab; re-registering refreshes the host the
+                    // allowlist is compared against, with no restart (F1's rule, applied to policy).
+                    const relay = (this.smartsshRelayBridge as any)?.client
+                    if (relay && typeof relay.registerTab === 'function') {
+                        const reg = registrationFor(this.smartSSHTarget())
+                        void relay.registerTab({
+                            tabId: this.smartsshRelayContext.tabId || this.smartsshRelayLocalId,
+                            sessionId: this.smartsshRelayContext.sessionId || this.smartsshRelayLocalId,
+                            host: reg.host,
+                            port: reg.port,
+                            user: reg.user,
+                        })
+                    }
+                })
+            })
+        } catch (error) {
+            this.logger.warn('SmartSSH allowlist change subscription failed', error)
+        }
     }
 
     /**
@@ -1341,6 +1495,9 @@ export class BaseTerminalTabComponent<P extends BaseTerminalProfile> extends Bas
         this.smartsshContextPusher = null
         this.smartsshRelayWork?.stop()
         this.smartsshRelayWork = null
+        // The allowlist change subscription belongs to this tab: a stopped tab must not re-register.
+        this.smartsshAllowlistUnsubscribe?.()
+        this.smartsshAllowlistUnsubscribe = null
         // F1: the tab also stops listening for 「儲存」 — a save must not resurrect a stopped tab.
         this.smartsshRewireSession?.unsubscribe?.()
         this.smartsshRewireSession = null
