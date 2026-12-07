@@ -1,0 +1,128 @@
+{
+  "card": "t_d8781306",
+  "branch": "wt/fix-identity-token",
+  "commit": "f62b4502",
+  "title": "v1.0.261 UAT follow-up: tab identity, wrong-token feedback, refusal latency",
+  "overall": "PASS-local / DEGRADED-vm",
+  "local_verification": {
+    "suite": "node smartssh/verify/test-all.mjs",
+    "files": 88,
+    "passed": 88,
+    "failed": 0,
+    "ms": 33855,
+    "new_contract_suites": [
+      {
+        "file": "smartssh/verify/tab-identity-contract.test.mjs",
+        "tests": 14,
+        "mutants": [
+          "relay stores port:''/user:'' as given",
+          "relay drops the identity fields when building the row (the v1.0.261 shape)",
+          "relay replaces the row instead of merging a host-only repair registration",
+          "registrationFor returns a null port for a real host"
+        ]
+      },
+      {
+        "file": "smartssh/verify/wrong-token-feedback.test.mjs",
+        "tests": 9,
+        "mutants": [
+          "the v1.0.261 rewrite (token_invalid reconciled into the green success sentence)",
+          "a component that reports every probe as success",
+          "the verdict block dropped from the shipped template"
+        ]
+      },
+      {
+        "file": "smartssh/verify/allowlist-deny-latency.test.mjs",
+        "tests": 6,
+        "measurements": {
+          "refusal_visible_ms_fixed_loop": 225,
+          "refusal_visible_ms_after_push_at_150ms": 208,
+          "mutant_artificial_delay_ms": 5740,
+          "mutant_fast_tick_removed_ms": 1068,
+          "promise_ms": 5000
+        },
+        "mutants": [
+          "artificial delay before the refusal (the card's \\u4eba\\u70ba\\u5ef6\\u9072)",
+          "the short start-up tick removed"
+        ]
+      }
+    ],
+    "fixes": {
+      "S17_S25": {
+        "root_cause": "relay/state.mjs built the ledger row from tab_id/session_id/host; the app was already sending port and user, so GET /v1/tabs could never show them",
+        "change": [
+          "smartssh/core/tabIdentity.mjs (new): host required; a real host carries an integer port 1-65535; local carries neither; '' for port/user is refused; mergeIdentity keeps a known identity across a host-only re-registration",
+          "smartssh/relay/state.mjs: registerTab validates through that rule, stores port/user, keeps the v2 response {tab_id}",
+          "smartssh/core/tabTarget.mjs: registrationFor defaults the SSH port for a real host and re-exports the one LOCAL_HOST",
+          "smartssh/relay-contract.md: POST /v1/tabs identity section (additive fields, no existing shape changed)"
+        ]
+      },
+      "S5": {
+        "root_cause": "core/settingsView.mjs treated token_invalid as a stale existence claim and replaced it with the green 「已設定 relay token…」 success sentence, so a 401 reached the page as 成功",
+        "change": [
+          "core/settingsView.mjs: only token_missing is reconciled; a relay refusal (token_invalid) stays danger with the HTTP 401 sentence"
+        ]
+      },
+      "S14": {
+        "root_cause": "the inbox loop waited a full 1 s steady tick after (re)start; the loop is restarted by start-up and by the post-save rewire",
+        "change": [
+          "app/relayWork.mjs: FAST_POLL_MS=200 x FAST_POLLS=5 right after start(), then the unchanged 1 s cadence"
+        ]
+      }
+    }
+  },
+  "vm210_acceptance": {
+    "host": "192.168.0.33",
+    "qmp_display": "1920x1080",
+    "env": {
+      "SMARTSSH_ALLOWED_TARGETS": "absent"
+    },
+    "relay": {
+      "location": "on VM 210, loopback 127.0.0.1:8787, started from the card's tree (C:\\work\\fixid)",
+      "launcher": "node smartssh/hermes/serveRelay.mjs --port 8787 --token-file C:\\work\\fixacc\\relay_token",
+      "log": "serveRelay: listening on http://127.0.0.1:8787 (token from C:\\work\\fixacc\\relay_token; never printed)"
+    },
+    "app": {
+      "exe": "C:\\work\\w44-v1261-uat-a01\\unpacked\\SmartSSH-1.0.261\\Smart SSH.exe",
+      "opened": "profile W44-UAT-SSH via the app's own ProfileCLIHandler (no upstream tab selector)",
+      "profile": "type: ssh, host 192.168.0.196, port 22, user root"
+    },
+    "a_tabs_identity": {
+      "result": "PASS",
+      "raw_response": {
+        "tabs": [
+          {
+            "tab_id": "e2053433-f6d5-4f68-a1c6-60eaab2af5f9",
+            "session_id": "e2053433-f6d5-4f68-a1c6-60eaab2af5f9",
+            "host": "192.168.0.196",
+            "port": 22,
+            "user": "root",
+            "first_seen": 1796623650807,
+            "last_seen": 1796623691774,
+            "heartbeat_count": 10,
+            "prompt": null
+          }
+        ]
+      },
+      "note": "host, port and user present in one row, heartbeat_count moving (10 beats) — the ledger is live, not a stale entry"
+    },
+    "b_wrong_token_feedback": {
+      "result": "DEGRADED",
+      "blocker": "the fixed settings model lives in the renderer bundle (tabby-terminal/dist/index.js). Rebuilding that bundle on VM 210 needs per-package deps the tree has not installed (tabby-core color, tabby-settings ngx-infinite-scroll, tabby-core fuzzy-search, ngx-translate-messageformat-compiler); scripts/install-deps.mjs requires yarn, which the guest does not have, and per-package npm install stops at ENOTEMPTY. No in-app screenshot possible this run."
+    },
+    "c_refusal_latency": {
+      "result": "DEGRADED",
+      "blocker": "same renderer bundle; the app-side cadence fix cannot be exercised on the guest's existing bundle. The measured numbers are the headless ones above (208-225 ms with the fix, 1068 ms with the fast tick removed, 5740 ms with an artificial delay)."
+    },
+    "evidence_png": [
+      "ci-status/fix-identity-token-f62b4502/01-app-tab-identity.png",
+      "ci-status/fix-identity-token-f62b4502/02-app-window.png",
+      "ci-status/fix-identity-token-f62b4502/03-relay-live.png"
+    ],
+    "evidence_png_note": "QMP screendumps (1920x1080) of the console desktop while the app was registered against the new relay; they prove the desktop state of the run, and the identity claim itself is the raw /v1/tabs JSON above."
+  },
+  "not_done": [
+    "S1 cold launch 53 s (separate performance card)",
+    "S19 one-time consent read (test-window SKIP)",
+    "S16 endpoint hot switch"
+  ]
+}
