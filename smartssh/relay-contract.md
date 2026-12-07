@@ -172,6 +172,30 @@ Response `200`:
 | `{"code":"server_truncated","dropped_lines":n}` | the server dropped `n > 0` lines |
 | `{"code":"severity_recorded"}` | `severity !== "none"` (recorded, not acted on) |
 
+### `POST /v1/tabs` — the tab ledger row (identity)
+
+```json
+{"tab_id": "t1", "session_id": "s1", "host": "192.168.0.196", "port": 22, "user": "root"}
+```
+
+| Field | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `tab_id` | string | yes | the id the inbox, the push and the proposal routes use |
+| `session_id` | string | yes | non-empty |
+| `host` | string | yes | 1–200 chars after trim; `local` is the name a tab with no remote target uses |
+| `port` | integer | no | 1–65535. `""`, `0`, `"22"` and `22.5` are `400 bad_request` — a coerced port is a different machine |
+| `user` | string | no | 1–64 chars after trim; `""` is `400 bad_request` |
+| — | — | — | `local` carries **no** port and **no** user (`400 bad_request`), so a local row is exactly the v2 row |
+
+`port`/`user` are optional for compatibility with contract v2 clients, but they are the other half
+of the identity: the app's allowlist compares `host:port[:user]`, and `GET /v1/tabs` is where a
+reader learns what the tab really is (S17/S25). They are stored on the row (absent when not sent)
+and answered by `GET /v1/tabs`; the registration response itself is still `{"tab_id": …}`.
+
+A re-registration for the same `host` that omits `port`/`user` **keeps** the stored values — the app
+re-registers every 60 inbox polls and on every allowlist save, and a host-only repair body used to
+replace the whole row. A re-registration naming a *different* `host` starts a fresh identity.
+
 ### `GET /v1/tabs/:tab_id/context`
 
 Returns the stored metadata for the last push on that tab, flattened (no `received` wrapper):

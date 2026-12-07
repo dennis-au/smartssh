@@ -16,6 +16,14 @@ import { contextPushInput, validPushWindow } from './contextPusher.mjs'
  */
 export const CONSENT_LINES = 200
 
+/**
+ * The short tick the loop uses right after it starts (see `start()`): S14's 5 s promise about a
+ * visible refusal is measured from the operator's push, and a tab that just came up should not wait
+ * a whole steady interval before its first look at the inbox.
+ */
+export const FAST_POLL_MS = 200
+export const FAST_POLLS = 5
+
 export function consentPrompt ({ lines = CONSENT_LINES } = {}) {
   return Object.freeze({
     title: 'Hermes 想讀取此 terminal 的內容',
@@ -111,6 +119,7 @@ export function createRelayWork ({
   let started = false
   let stopped = false
   let timer
+  const fastTimers = []
   let lastTrusted
   let lastSamples
 
@@ -310,6 +319,17 @@ export function createRelayWork ({
     void register()
     void poll()
     if (stopped) return
+    // S14 (UAT v1.0.261, VM 210): the visible refusal of a refused command took 5.137 s against a
+    // 5 s promise. The steady tick is 1 s, and this loop is (re)started by the app's own path
+    // (start-up, and the rewire after a connection change), so the first second after it starts was
+    // spent waiting rather than looking. The first polls therefore run on a short tick — a proposal
+    // that was already queued when the loop began is refused in ≤ FAST_POLL_MS — and the loop then
+    // settles on `pollMs`, so relay traffic per tab is unchanged in the steady state.
+    for (let i = 1; i <= FAST_POLLS; i++) {
+      const fast = setTimeout(poll, FAST_POLL_MS * i)
+      fast.unref?.()
+      fastTimers.push(fast)
+    }
     timer = setInterval(poll, pollMs)
     timer.unref?.()
   }
@@ -317,7 +337,8 @@ export function createRelayWork ({
   function stop () {
     stopped = true
     clearInterval(timer)
+    for (const fast of fastTimers.splice(0)) clearTimeout(fast)
   }
 
-  return { poll, start, stop, armed: () => service.armed(), client }
+  return { poll, start, stop, armed: () => service.armed(), client, schedule: () => ({ fastPollMs: FAST_POLL_MS, fastPolls: FAST_POLLS, pollMs }) }
 }

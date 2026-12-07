@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { randomInt, randomUUID } from 'node:crypto'
 import { redact } from '../core/redact.mjs'
+import { identityFields, mergeIdentity } from '../core/tabIdentity.mjs'
 import { badRequest, error, result } from './response.mjs'
 
 const TTL_MS = 120_000
@@ -115,11 +116,33 @@ export function createStore ({ now = Date.now, textRetention = process.env.RELAY
     tabs,
     get dispatchCount () { return executions.size },
 
-    registerTab ({ tab_id, session_id, host }) {
+    /**
+     * The tab ledger row. The identity is `host:port[:user]` — the exact tuple the app's allowlist
+     * compares — so `port` and `user` are stored beside `host` and answered by `GET /v1/tabs`.
+     *
+     * S17/S25 (UAT v1.0.261): the app had been sending them since the agent command path landed, and
+     * this function built the row from three fields, so the reader saw a host and had to guess the
+     * rest. A registration that carries no port for a real host is still accepted (contract v2
+     * clients), but the fields it *does* carry are now kept, and a wrong-typed value (`port: ''`,
+     * `user: ''`) is refused instead of stored: an empty port in the ledger reads as a machine
+     * nobody can name.
+     *
+     * A re-registration that omits a field keeps what the row already knew for the same host: the
+     * app re-registers every 60 polls and on every allowlist save, and a host-only body used to
+     * replace the whole row — the identity silently degraded after five idle minutes.
+     */
+    registerTab ({ tab_id, session_id, host, port, user }) {
       if (![tab_id, session_id, host].every(nonempty) || host.length > 200) return badRequest()
+      const previous = tabs.get(tab_id) ?? null
+      const identity = mergeIdentity(previous, { host, port, user })
+      if (!identity.ok) return badRequest()
       const last_seen = now()
-      const first_seen = tabs.get(tab_id)?.first_seen ?? last_seen
-      tabs.set(tab_id, { tab_id, session_id, host, first_seen, last_seen })
+      const first_seen = previous?.first_seen ?? last_seen
+      tabs.set(tab_id, {
+        tab_id, session_id, host: identity.host, ...identityFields(identity), first_seen, last_seen,
+      })
+      // The v2 response shape is unchanged on purpose: the identity is read from `GET /v1/tabs`,
+      // and a caller that only registers does not need a second copy of it.
       return result(200, { tab_id })
     },
 

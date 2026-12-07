@@ -57,8 +57,18 @@ export const TOKEN_MESSAGES = Object.freeze({
 export const PROFILE_TOKEN_HINT =
   'relay token 未設定：請先在下方「憑證」貼上 token 並按「儲存」，再按「重新載入清單」載入 profile。'
 
-/** A status code that makes a claim about the token, and therefore may only come from `tokenState`. */
-const TOKEN_STATE_CODES = new Set([CODES.token_missing, CODES.token_invalid])
+/**
+ * Which status codes make a claim *about the token's existence*, and therefore go stale when the
+ * token state changes.
+ *
+ * `token_invalid` is deliberately NOT here. It is a verdict from the relay about the token that was
+ * just tested ("HTTP 401 — this token is not accepted"), not a claim that no token exists, and it
+ * stays true until the next test regardless of what is stored. S5 (UAT v1.0.261): pressing 測試連線
+ * with a wrong token produced a green 《成功》 chip saying 「已設定 relay token：按「測試連線」確認…」
+ * because the 401 was rewritten by this very reconciliation — the failure the operator needed to see
+ * was replaced by a success sentence. A refusal must never be upgraded.
+ */
+const TOKEN_STATE_CODES = new Set([CODES.token_missing])
 
 /** Which token state the page is in. Three inputs, one answer, no fourth state. */
 export function tokenStateOf ({ hasToken = false, tokenInput = '' } = {}) {
@@ -71,21 +81,31 @@ export function tokenStateOf ({ hasToken = false, tokenInput = '' } = {}) {
 /**
  * The verdict, reconciled with the token state.
  *
- * A `status` produced before a save (or before a clear) still names the old token state; showing it
- * beside the new field label is the defect this module exists for. So a token-state code is *replaced*
- * by the sentence the one state owns, and a success verdict beside no token is downgraded — the
- * fail-closed wording always wins. Any other code (relay_unreachable, profile_missing, …) is passed
- * through untouched: it says nothing about whether a token exists.
+ * A `token_missing` produced before a save (or before a clear) still names the old token state;
+ * showing it beside the new field label is the defect this module exists for. So that one code is
+ * *replaced* by the sentence the state owns, and a success verdict beside no token is downgraded —
+ * the fail-closed wording always wins. Everything else passes through untouched: a relay verdict
+ * (`token_invalid`, `relay_unreachable`, …) says nothing about whether a token exists, and a danger
+ * tone is never rewritten into a warning or a success.
  */
 function verdictOf (status, state) {
   const code = String(status?.code ?? '')
   const tone = String(status?.tone ?? '')
   const message = String(status?.message ?? '')
-  const contradicts = TOKEN_STATE_CODES.has(code) || (state !== TOKEN_STATES.set && tone === 'success')
-  if (!contradicts) return { code, tone, message }
+  const tokenSet = state === TOKEN_STATES.set
+  const staleExistenceClaim = TOKEN_STATE_CODES.has(code)
+  const staleSuccess = state !== TOKEN_STATES.set && tone === 'success'
+  // A rejection the relay actually returned stays on the page: only an existence claim is stale.
+  const rejected = code === CODES.token_invalid && state !== TOKEN_STATES.unset
+  if (rejected && !tokenSet) {
+    // The token is typed but unsaved: the 401 is about the token that was tested, so it is shown as
+    // a failure — with the field label already saying the value is not saved yet.
+    return { code, tone: 'danger', message }
+  }
+  if (!staleExistenceClaim && !staleSuccess) return { code, tone, message }
   return {
-    code: state === TOKEN_STATES.set ? CODES.ok : (TOKEN_STATE_CODES.has(code) ? code : CODES.token_missing),
-    tone: state === TOKEN_STATES.set ? 'success' : 'warning',
+    code: tokenSet ? CODES.ok : (staleExistenceClaim ? code : CODES.token_missing),
+    tone: tokenSet ? 'success' : 'warning',
     message: TOKEN_MESSAGES[state],
   }
 }

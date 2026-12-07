@@ -14,8 +14,9 @@
 // Port defaults to the SSH default (22) only for a real host; `local` never has a port, because a
 // port would make the ledger entry look like a target someone could connect to.
 import { DEFAULT_SSH_PORT, normalizePort } from './allowlist.mjs'
+import { LOCAL_HOST } from './tabIdentity.mjs'
 
-export const LOCAL_HOST = 'local'
+export { LOCAL_HOST }
 
 const nonempty = value => typeof value === 'string' && value.trim().length > 0
 
@@ -55,11 +56,17 @@ export function tabTarget ({ profile, session, fallback = LOCAL_HOST } = {}) {
  * The tab-ledger entry for a target. `host` is what `/v1/tabs` reports (and what the acceptance
  * card reads); `port`/`user` travel with it so the registration names the real target, and a
  * local shell registers neither.
+ *
+ * A real host without a port registers the SSH default rather than `null`: the ledger's identity is
+ * `host:port[:user]`, and a row with no port is the half-identity S17/S25 caught. A local shell is
+ * the one row that legitimately has neither.
  */
 export function registrationFor (target) {
   const host = nonempty(target?.host) ? target.host.trim() : LOCAL_HOST
-  const port = Number.isSafeInteger(target?.port) && target.port > 0 ? target.port : null
-  const user = nonempty(target?.user) ? target.user.trim() : null
+  const port = host === LOCAL_HOST
+    ? null
+    : (Number.isSafeInteger(target?.port) && target.port > 0 ? target.port : DEFAULT_SSH_PORT)
+  const user = host === LOCAL_HOST ? null : (nonempty(target?.user) ? target.user.trim() : null)
   return { host, port, user }
 }
 
