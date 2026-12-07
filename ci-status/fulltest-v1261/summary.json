@@ -1,0 +1,177 @@
+[
+  {
+    "id": "S1",
+    "description": "ZIP-tree launch",
+    "expected": "Hash-matched extracted binary usable within 30 s.",
+    "observed": "No usable window at the 53.088 s cold-launch check. Warm windows appeared in 4.790 s and 4.330 s; foreground readiness was confirmed at 92.732 s and 26.601 s, respectively. Original gate remains failed.",
+    "result": "FAIL"
+  },
+  {
+    "id": "S2",
+    "description": "Portable state",
+    "expected": "Fresh adjacent data written with working directory elsewhere.",
+    "observed": "Fresh adjacent app data written; separate settings storage did not contain prior data.",
+    "result": "PASS"
+  },
+  {
+    "id": "S3",
+    "description": "Five work areas",
+    "expected": "Five visible non-overlapping areas; collapse and restore each reflow within 2 s.",
+    "observed": "Five areas verified. Collapse and restore took 300 ms and 97 ms.",
+    "result": "PASS"
+  },
+  {
+    "id": "S4",
+    "description": "Settings controls",
+    "expected": "Three connection groups plus a separate allowlist open within 5 s; credential field masked.",
+    "observed": "Settings and input masking verified; opened in 425 ms.",
+    "result": "PASS"
+  },
+  {
+    "id": "S5",
+    "description": "Invalid credential feedback",
+    "expected": "Uncommitted invalid credential gives auth failure within 10 s; no green status.",
+    "observed": "Original probe returned a prerequisite warning in 199 ms, not an auth verdict. A later probe reached HTTP 401, but the visible auth error was not verified.",
+    "result": "FAIL"
+  },
+  {
+    "id": "S6",
+    "description": "Valid connection",
+    "expected": "Valid selection can be saved and a subsequent probe returns HTTP 200 in 10 s.",
+    "observed": "First save did not complete. After retry and reopening, HTTP 200 and visible success in 110 ms; no credential re-entry.",
+    "result": "PASS"
+  },
+  {
+    "id": "S7",
+    "description": "Empty allowlist denial",
+    "expected": "Empty policy refuses the authorized test destination within 5 s.",
+    "observed": "Target denied in 3.137 s; no remote prompt.",
+    "result": "PASS"
+  },
+  {
+    "id": "S8",
+    "description": "Allowlist create",
+    "expected": "Add exactly the authorized tuple, save and read it back.",
+    "observed": "The single intended rule persisted; empty warning cleared.",
+    "result": "PASS"
+  },
+  {
+    "id": "S9",
+    "description": "Real app SSH",
+    "expected": "App profile produces a live SSH prompt within 20 s; destination verified.",
+    "observed": "Prompt reached within 10.284 s and shell confirmed expected destination identity.",
+    "result": "PASS"
+  },
+  {
+    "id": "S10",
+    "description": "Terminal input and output",
+    "expected": "Exact markers appear within 3 s, including UTF-8 rendering.",
+    "observed": "Exact ASCII and UTF-8 markers verified in 985 ms and 1371 ms.",
+    "result": "PASS"
+  },
+  {
+    "id": "S11",
+    "description": "Terminal resize",
+    "expected": "PTY size changes within 3 s after resize; shell remains responsive.",
+    "observed": "PTY size changed from 36 by 203 to 28 by 151. New output arrived within 1.844 s of resize; shell remained responsive.",
+    "result": "PASS"
+  },
+  {
+    "id": "S12",
+    "description": "Clipboard",
+    "expected": "Select terminal output and copy the exact marker.",
+    "observed": "The copied output exactly matched the selected marker.",
+    "result": "PASS"
+  },
+  {
+    "id": "S13",
+    "description": "Allowlist update",
+    "expected": "New policy applies without restart and restored rule admits a new session.",
+    "observed": "Denial in 3.379 s; original rule restored and prompt reached in 19.321 s on the same process.",
+    "result": "PASS"
+  },
+  {
+    "id": "S14",
+    "description": "Allowlist delete",
+    "expected": "After deleting last row, connection is denied and empty policy survives restart.",
+    "observed": "Empty policy persisted across an app restart and refused the approved target, but visible denial took 5.137 s against a 5 s cutoff.",
+    "result": "FAIL"
+  },
+  {
+    "id": "S15",
+    "description": "Restart persistence",
+    "expected": "Saved policy and selection survive an app restart and permit a new SSH shell.",
+    "observed": "Policy and connection selection persisted across a graceful restart; a fresh SSH prompt appeared in 17.131 s.",
+    "result": "PASS"
+  },
+  {
+    "id": "S16",
+    "description": "Settings activation",
+    "expected": "After saving, same-process relay registration and fresh context within 30 s.",
+    "observed": "Registration observed after 1.717 s; HTTP 200 metadata by 21.520 s. Endpoint switching was not tested.",
+    "result": "PASS"
+  },
+  {
+    "id": "S17",
+    "description": "Metadata freshness",
+    "expected": "Exact live tab reports fresh, increasing counters; no raw text.",
+    "observed": "Metadata refreshed in 756 ms, with line count 5 to 6, trusted prompt, heartbeat age 2.419 s and no terminal text. Remote identity omitted port and user fields required by this test.",
+    "result": "FAIL"
+  },
+  {
+    "id": "S18",
+    "description": "Consent decline",
+    "expected": "Explicit decline leaves no terminal text and produces the documented response.",
+    "observed": "Consent appeared after 764 ms. A simulated test-operator decline produced HTTP 409 with no terminal text.",
+    "result": "PASS"
+  },
+  {
+    "id": "S19",
+    "description": "One-time consent",
+    "expected": "One authorized read succeeds and the next read refuses without retaining text.",
+    "observed": "No clean synthetic window with a verified marker was available at the cutoff. No one-time text read was attempted.",
+    "result": "SKIP"
+  },
+  {
+    "id": "S20",
+    "description": "Proposal pending",
+    "expected": "A benign proposal is visible but does not execute without approval.",
+    "observed": "Proposal appeared in 566 ms with accessible controls. It remained pending for 5.2 s with no execution marker.",
+    "result": "PASS"
+  },
+  {
+    "id": "S21",
+    "description": "Proposal execution",
+    "expected": "An explicit human approval leads to one exact terminal marker.",
+    "observed": "First pointer delivery was not confirmed. On a single retry, a native left click produced HTTP 200 executing; the same proposal read back as executing, and its unique output appeared once within 1.932 s.",
+    "result": "PASS"
+  },
+  {
+    "id": "S22",
+    "description": "Proposal rejection",
+    "expected": "Explicit UI rejection is recorded; output absent and shell still usable.",
+    "observed": "A simulated test-operator rejection was confirmed in 178 ms; no execution marker after 15 s and the shell remained responsive.",
+    "result": "PASS"
+  },
+  {
+    "id": "S23",
+    "description": "Scoped offline state",
+    "expected": "Only app transport isolated; app reports offline and existing shell remains usable.",
+    "observed": "App-only relay isolation produced a visible offline state in 1.105 s; the existing shell stayed responsive.",
+    "result": "PASS"
+  },
+  {
+    "id": "S24",
+    "description": "Scoped recovery",
+    "expected": "Same process and tab recover with new metadata within 30 s.",
+    "observed": "Same process and tab recovered in 1.797 s. HTTP 200 and fresh metadata verified.",
+    "result": "PASS"
+  },
+  {
+    "id": "S25",
+    "description": "Local versus remote identity",
+    "expected": "Local shell and remote shell register distinctly with correct scope.",
+    "observed": "Local and remote tabs registered separately; local registration took 3.425 s. Remote identity lacked its required port and user fields.",
+    "result": "FAIL"
+  }
+]
